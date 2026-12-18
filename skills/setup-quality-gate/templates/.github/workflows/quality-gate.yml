@@ -19,9 +19,8 @@ on:
     branches: [__DEFAULT_BRANCH__]
     types: [opened, synchronize, reopened, labeled, ready_for_review]
 
-permissions:
-  contents: read
-  pull-requests: write
+# Nenhuma permissão por padrão: cada job pede só o que usa.
+permissions: {}
 
 concurrency:
   group: quality-gate-${{ github.event.pull_request.number }}
@@ -34,10 +33,14 @@ jobs:
   # Camada estática: gera os relatórios de lint e duplicação para a catraca
   estatica:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: __NODE_VERSION__
           cache: npm
@@ -67,7 +70,7 @@ jobs:
         if: always()
         run: echo "estatica" > relatorio-estatica.txt
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: relatorios-estatica
           path: |
@@ -78,12 +81,17 @@ jobs:
   # Testes: unidade, cobertura, linhas novas, regressão, mutação e ponta a ponta (skill testes)
   testes:
     uses: ./.github/workflows/testes.yml
-    secrets: inherit
+    permissions:
+      contents: read
 
   # Segurança: Gitleaks, auditoria de pacotes, Semgrep e teste de autorização (skill seguranca)
   seguranca:
     uses: ./.github/workflows/seguranca.yml
-    secrets: inherit
+    permissions:
+      contents: read
+      pull-requests: read
+    secrets:
+      GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # só organização precisa
 
   # Camada de intenção: a IA confere se o PR seguiu o RFC/ADR citado no campo "RFC/ADR:" da
   # descrição. Fica neste workflow para o robô de merge só agir depois dela: se o PR fugiu do
@@ -97,8 +105,9 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false # o token não fica salvo no git do runner
           fetch-depth: 0
 
       - name: Ler o campo RFC/ADR do PR
@@ -120,7 +129,7 @@ jobs:
 
       - name: Conferir o PR contra o RFC/ADR
         if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave == 'true'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           GH_TOKEN: ${{ github.token }}
         with:
@@ -132,7 +141,7 @@ jobs:
 
       - name: Comentário da conferência no PR
         if: always() && hashFiles('.quality-intencao/comentario.md') != ''
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
         with:
           header: intencao
           path: .quality-intencao/comentario.md
@@ -151,17 +160,21 @@ jobs:
     needs: [estatica, testes, seguranca, intencao]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # comentário com o resultado
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false # o token não fica salvo no git do runner
           fetch-depth: 0 # a catraca lê o baseline da branch principal
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: __NODE_VERSION__
 
       - name: Juntar os relatórios das verificações
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: relatorios-*
           merge-multiple: true
@@ -217,14 +230,14 @@ jobs:
 
       - name: Resumo no PR
         if: always() && hashFiles('reports/decisao.md') != ''
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
         with:
           header: quality-gate
           path: reports/decisao.md
 
       - name: Guardar relatórios (o agente lê daqui para corrigir)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: quality-reports
           path: |
@@ -236,8 +249,10 @@ jobs:
 
       - name: Resultado
         if: always()
+        env:
+          APROVADO: ${{ steps.decidir.outputs.aprovado }}
         run: |
-          if [ "${{ steps.decidir.outputs.aprovado }}" = "true" ]; then
+          if [ "$APROVADO" = "true" ]; then
             echo "Todas as verificações passaram."
           else
             echo "::error::Alguma verificação falhou. Veja a tabela no comentário do PR."
