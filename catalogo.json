@@ -16,7 +16,7 @@
       "id": 2,
       "slug": "observabilidade",
       "nome": "Observabilidade",
-      "resumo": "métricas de PR, incidentes, Grafana, Prometheus e Loki",
+      "resumo": "métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki",
       "skills": ["observabilidade"],
       "comece": "/observabilidade",
       "com_voce": [

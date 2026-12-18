@@ -9,11 +9,15 @@
     "leadTimeHorasMax": 48,
     "esperandoVoceMax": 5,
     "prGrandeLinhas": 400,
-    "primeiraRevisaoHorasMax": 24
+    "primeiraRevisaoHorasMax": 24,
+    "acaoPostmortemDiasMax": 30
   },
   "incidente": {
     "lokiQuery": "{app=\"__APP_NOME__\"} |~ \"(?i)(error|erro|exception|fatal)\"",
     "janelaMinutos": 30
+  },
+  "postmortem": {
+    "pasta": "docs/postmortems"
   },
   "ia": {
     "branches": [

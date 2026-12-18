@@ -43,7 +43,24 @@ a mesma do PR. A máquina vigia e só te chama quando precisa.
 | **Painel próprio** (`observabilidade/painel/`) | App React (Vite + Ant Design) no GitHub Pages, com 5 abas: visão geral (6 números, tendências com a régua, merges por risco, fila esperando você), fluxo de PR (tempo por risco, primeira revisão, tamanho, PRs parados, tabela da semana), IA (quanto entra, aceitação, IA x pessoa), produção (incidentes, tempo para resolver, correções) e decisões (PRs com ADR/RFC). Tema claro e escuro, seletor de semana e botão **Abrir Grafana**. O código fica no repo; o workflow faz o build | Não |
 | Workflow `observabilidade-metricas` | Roda o script, faz o build do painel, publica e, se algo sair da régua, a IA olha os poucos PRs envolvidos e abre uma issue com a causa provável | Só quando a régua estoura |
 | `observabilidade/stack/` | Docker compose com **Grafana 13.4, Prometheus 3.17, Loki 3.7 e Alloy 1.23**, já ligados. O Grafana sobe com as fontes de dados, o painel "App · saúde, erros e logs", um alerta de erro 5xx acima de 2% e o contact point que chama o GitHub | Não |
-| Workflow `observabilidade-incidente` + skill `incidente` | Quando o Grafana alerta, a IA lê os logs no Loki, acha o PR provável e abre um PR de correção com `precisa-humano`. O robô não faz merge dele; você aprova, e ele passa pelo gate como qualquer PR | Sim |
+| Workflow `observabilidade-incidente` + skill `incidente` | Quando o Grafana alerta, a IA registra o incidente numa issue, lê os logs no Loki, acha o PR provável e abre um PR de correção com `precisa-humano`. O robô não faz merge dele; você aprova, e ele passa pelo gate como qualquer PR | Sim |
+| Workflow `observabilidade-postmortem` + skill `postmortem` | Quando a issue do incidente é fechada, a IA escreve o postmortem sem culpados (resumo, impacto, linha do tempo, causa, por que o gate deixou passar, o que resolveu, ações) num PR para você revisar. Cada ação vira uma issue: teste de regressão ou aprendizado do gate (`/registrar-aprendizado`) | Sim |
+
+## Postmortem: cada incidente deixa o gate mais forte
+
+```text
+alerta do Grafana → issue "incidente" → PR de correção (Fixes #N) → merge fecha a issue
+→ postmortem num PR (você revisa) → ações viram issues:
+     teste-regressao  → teste na pasta regression/ (o gate passa a cobrir)
+     aprendizado-gate → /registrar-aprendizado (regra nova no projeto ou na skill do gate)
+     deteccao         → alerta, métrica ou log que faltou
+```
+
+O documento segue o que as referências de SRE recomendam (Google SRE Book, Atlassian, incident.io):
+sem culpados, linha do tempo com fonte, causas no plural, ações concretas e acompanhadas. A aba
+Produção do painel mostra quais incidentes têm postmortem e as ações abertas e atrasadas. Detalhes
+em `references/postmortem.md`. Issue fechada como "não planejada" (alarme falso) ou com a label
+`sem-postmortem` não gera postmortem.
 
 ## Dois painéis, cada um com seu papel
 
@@ -82,7 +99,8 @@ docker compose --env-file .env up -d
   - o Grafana provisionou o painel e disparou o alerta;
   - o contact point mandou para um GitHub simulado o corpo certo do `repository_dispatch` (`event_type` `alerta-grafana` e `client_payload` com o alerta) e o cabeçalho `Authorization`.
 - 18/12/2026: o painel em React (versão 2) passou no `tsc` e no `vite build`, foi renderizado em tema claro e escuro com dados de exemplo e com um `metricas.json` antigo (só campos da versão 1), e o script novo rodou contra um repo real. O passo do workflow que troca o app e mantém o `metricas.json` foi simulado localmente.
-- **Ainda não testado:** os workflows rodando no GitHub Actions, o agente de incidente lendo um Loki real e abrindo o PR, e a publicação no Pages.
+- 18/12/2026, postmortem: o `metricas-fluxo.mjs` rodou com respostas simuladas da API (incidente com e sem postmortem, alarme falso, ação atrasada) e gerou os números e o alerta certos; o painel passou no `tsc` e no build e foi renderizado com esses dados e com os de exemplo; o filtro `jq` que monta a linha do tempo foi testado com eventos de exemplo.
+- **Ainda não testado:** os workflows rodando no GitHub Actions (incluindo o postmortem), o agente de incidente lendo um Loki real e abrindo o PR, e a publicação no Pages.
 
 ## Limites
 
@@ -101,8 +119,9 @@ SKILL.md                         instruções que o Claude segue no /observabili
 README.md                        este documento
 fluxo.png / fluxo.svg            quem produz e quem lê
 scripts/instalar.sh              copia os templates sem sobrescrever e lista os placeholders
-scripts/criar_labels.sh          labels metricas, incidente e precisa-humano
+scripts/criar_labels.sh          labels de métricas, incidente, postmortem e ações
 references/metricas-por-stack.md nomes das métricas HTTP em Node, Spring e FastAPI
 references/pesquisa-metricas.md  por que cada métrica do painel existe (DORA, DX Core 4, dados de 2026)
+references/postmortem.md         boas práticas de postmortem e como a skill as aplica
 templates/repo/                  tudo o que vai para o repositório
 ```

@@ -90,7 +90,15 @@ export function gerarExemplo(): Metricas {
       fila,
       incidentes:
         i === 3 || i === 0
-          ? [{ numero: 200 + i, titulo: 'Erro 5xx acima de 2% em /api/pedidos', url: '#', aberto: i === 0 }]
+          ? [
+              {
+                numero: 200 + i,
+                titulo: 'Incidente: Erro 5xx acima de 2% em /api/pedidos',
+                url: '#',
+                aberto: i === 0,
+                postmortem: i === 3 ? { numero: 260, url: '#', revisado: true } : null,
+              },
+            ]
           : [],
       amostragem: { numero: 300 + i, url: '#', aberta: i === 0 },
       alertas: [],
@@ -115,6 +123,21 @@ export function gerarExemplo(): Metricas {
         revertidos: iaPrs.filter((p) => p.revertido).length,
       },
       mttrIncidenteHoras: i === 3 ? 5.5 : i === 2 ? 3 : null,
+      postmortem: {
+        incidentesFechados: i === 3 ? 1 : 0,
+        comPostmortem: i === 3 ? 1 : 0,
+        semPostmortem: [],
+        acoesAbertas: i <= 3 ? 2 : 0,
+        acoesAtrasadas: 0,
+        acoesFechadasSemana: i === 1 ? 1 : 0,
+        acoes:
+          i <= 3
+            ? [
+                { numero: 261, titulo: 'Teste de regressão: pedido com cupom de 100%', url: '#', tipo: 'teste-regressao', dias: 7 * (3 - i) + 2 },
+                { numero: 262, titulo: 'Subir src/pedidos/ para risco alto', url: '#', tipo: 'aprendizado-gate', dias: 7 * (3 - i) + 2 },
+              ]
+            : [],
+      },
       prs,
     };
     if (esperando > 5) sem.alertas.push(`${esperando} PRs esperando você (máx. 5): ${fila.map((p) => '#' + p.numero).slice(0, 6).join(', ')}`);
@@ -133,6 +156,7 @@ export function gerarExemplo(): Metricas {
       esperandoVoceMax: 5,
       prGrandeLinhas: 400,
       primeiraRevisaoHorasMax: 24,
+      acaoPostmortemDiasMax: 30,
     },
     decisoes: [
       { pasta: 'docs/adr', nome: '0007-fila-de-emails', url: '#' },

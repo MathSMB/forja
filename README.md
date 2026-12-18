@@ -8,7 +8,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | # | Bloco | Skills | O que faz |
 |---|---|---|---|
 | 1 | Quality gate | as do [quality-gate-skill](https://github.com/MathSMB/quality-gate-skill) | Julga o PR e faz o merge por risco |
-| 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes, Grafana, Prometheus e Loki |
+| 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
 | 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, vídeo da feature, memória antes do limite acabar |
