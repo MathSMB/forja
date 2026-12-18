@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="900" viewBox="0 0 1640 900"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#55554f"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d98a00"/></marker>
+<marker id="b2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d98a00"/></marker>
+<style>text{font-family:Inter,"DejaVu Sans",sans-serif;fill:#1d1d1b} .h1{font-size:26px;font-weight:700} .sub{font-size:14px;fill:#6b6b66}
+.t{font-size:15px;font-weight:600} .s{font-size:12.5px;fill:#55554f} .l{font-size:12.5px;fill:#55554f;font-style:italic} .lane{font-size:13.5px;font-weight:700;fill:#55554f;letter-spacing:.3px}</style></defs><rect width="1640" height="900" fill="#fff"/>
+<text x="30" y="46" class="h1">Quality gate produz · observabilidade só lê</text>
+<text x="30" y="72" class="sub">A observabilidade nunca decide merge nem muda o fluxo do PR. Ela lê os rastros que o gate deixa e o que o app emite em produção.</text>
+<rect x="20" y="95" width="1600" height="190" rx="14" fill="#f7fbf8" stroke="#1f8a4c" stroke-width="1.5"/>
+<text x="44" y="123" class="lane">QUALITY GATE (quality-gate-skill) · julga e decide</text>
+<rect x="50" y="150" width="150" height="80" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
+<text x="125.0" y="187.0" text-anchor="middle" class="t">PR do agente</text>
+<text x="125.0" y="208.0" text-anchor="middle" class="s">campo RFC/ADR:</text>
+<rect x="240" y="150" width="200" height="80" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="340.0" y="187.0" text-anchor="middle" class="t">quality-gate</text>
+<text x="340.0" y="208.0" text-anchor="middle" class="s">qualidade, segurança</text>
+<rect x="240" y="150" width="0" height="0" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="240.0" y="155.0" text-anchor="middle" class="t"></text>
+<rect x="480" y="150" width="200" height="80" rx="10" fill="#eef3fd" stroke="#2f6fde" stroke-width="2"/>
+<text x="580.0" y="187.0" text-anchor="middle" class="t">job intencao</text>
+<text x="580.0" y="208.0" text-anchor="middle" class="s">PR × RFC/ADR</text>
+<rect x="720" y="150" width="200" height="80" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="820.0" y="187.0" text-anchor="middle" class="t">robô de merge</text>
+<text x="820.0" y="208.0" text-anchor="middle" class="s">risk.mjs: baixo/médio/alto</text>
+<rect x="960" y="150" width="160" height="80" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
+<text x="1040.0" y="195.0" text-anchor="middle" class="t">main</text>
+<rect x="960" y="150" width="0" height="0" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
+<text x="960.0" y="155.0" text-anchor="middle" class="t"></text>
+<rect x="1160" y="150" width="200" height="80" rx="10" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/>
+<text x="1260.0" y="187.0" text-anchor="middle" class="t">VOCÊ revisa</text>
+<text x="1260.0" y="208.0" text-anchor="middle" class="s">alto risco, precisa-humano</text>
+<rect x="1400" y="150" width="200" height="80" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="1500.0" y="187.0" text-anchor="middle" class="t">amostragem</text>
+<text x="1500.0" y="208.0" text-anchor="middle" class="s">segunda, 1 em 5 do médio</text>
+<line x1="200" y1="190" x2="238" y2="190" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="440" y1="190" x2="478" y2="190" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="680" y1="190" x2="718" y2="190" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="920" y1="190" x2="958" y2="190" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<text x="939" y="140" text-anchor="middle" class="l">baixo/médio</text>
+<path d="M820,230 L820,262 L1260,262 L1260,232" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<text x="1040" y="256" text-anchor="middle" class="l">alto</text>
+<rect x="20" y="305" width="1600" height="120" rx="14" fill="#faf8fd" stroke="#6b4fbb" stroke-width="1.5"/>
+<text x="1395" y="357" class="lane">RASTROS QUE O GATE DEIXA</text><text x="1395" y="377" class="s" style="text-anchor:start">só dados: a observabilidade lê</text>
+<rect x="50" y="335" width="250" height="56" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="175.0" y="368.0" text-anchor="middle" class="t">labels risco-* e precisa-humano</text>
+<rect x="330" y="335" width="250" height="56" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="455.0" y="368.0" text-anchor="middle" class="t">execuções do quality-gate</text>
+<rect x="610" y="335" width="250" height="56" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="735.0" y="368.0" text-anchor="middle" class="t">merges do robô (github-actions)</text>
+<rect x="890" y="335" width="250" height="56" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="1015.0" y="368.0" text-anchor="middle" class="t">issues de amostragem e incidente</text>
+<rect x="1170" y="335" width="200" height="56" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="1270.0" y="368.0" text-anchor="middle" class="t">títulos Revert</text>
+<line x1="175" y1="285" x2="175" y2="333" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<line x1="455" y1="285" x2="455" y2="333" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<line x1="735" y1="285" x2="735" y2="333" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<line x1="1015" y1="285" x2="1015" y2="333" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<line x1="1270" y1="285" x2="1270" y2="333" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<rect x="20" y="445" width="1600" height="170" rx="14" fill="#f8fafe" stroke="#2f6fde" stroke-width="1.5"/>
+<text x="1596" y="473" class="lane" style="text-anchor:end">OBSERVABILIDADE (skill observabilidade) · fluxo de PR, toda segunda</text>
+<rect x="50" y="500" width="230" height="80" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="165.0" y="537.0" text-anchor="middle" class="t">metricas-fluxo.mjs</text>
+<text x="165.0" y="558.0" text-anchor="middle" class="s">só lê a API do GitHub</text>
+<rect x="320" y="500" width="200" height="80" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="420.0" y="537.0" text-anchor="middle" class="t">metricas.json</text>
+<text x="420.0" y="558.0" text-anchor="middle" class="s">ramo observabilidade-painel</text>
+<rect x="560" y="500" width="250" height="80" rx="10" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/>
+<text x="685.0" y="537.0" text-anchor="middle" class="t">PAINEL PRÓPRIO</text>
+<text x="685.0" y="558.0" text-anchor="middle" class="s">GitHub Pages · 4 métricas, fila</text>
+<rect x="850" y="500" width="170" height="80" rx="10" fill="#fdecea" stroke="#c8402f" stroke-width="2"/>
+<text x="935.0" y="536.0" text-anchor="middle" class="t">régua</text>
+<text x="935.0" y="554.0" text-anchor="middle" class="t">estourou?</text>
+<rect x="1060" y="500" width="180" height="80" rx="10" fill="#eef3fd" stroke="#2f6fde" stroke-width="2"/>
+<text x="1150.0" y="537.0" text-anchor="middle" class="t">IA analisa</text>
+<text x="1150.0" y="558.0" text-anchor="middle" class="s">causa provável</text>
+<rect x="1280" y="500" width="150" height="80" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
+<text x="1355.0" y="536.0" text-anchor="middle" class="t">issue</text>
+<text x="1355.0" y="554.0" text-anchor="middle" class="t">metricas</text>
+<path d="M175,391 L175,498" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M455,391 L455,435 L175,435" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M735,391 L735,435 L175,435" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M1015,391 L1015,435 L175,435" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M1270,391 L1270,435 L175,435" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<line x1="280" y1="540" x2="318" y2="540" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="520" y1="540" x2="558" y2="540" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<path d="M180,580 C300,612 820,612 930,582" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="1020" y1="540" x2="1058" y2="540" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<text x="1039" y="532" text-anchor="middle" class="l">sim</text>
+<line x1="1240" y1="540" x2="1278" y2="540" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<text x="555" y="590" text-anchor="middle" class="l">compara com a régua do config.json</text>
+<rect x="20" y="635" width="1600" height="240" rx="14" fill="#fffafa" stroke="#c8402f" stroke-width="1.5"/>
+<text x="1596" y="663" class="lane" style="text-anchor:end">OBSERVABILIDADE · produção (stack em docker: Grafana, Prometheus, Loki, Alloy)</text>
+<rect x="50" y="700" width="150" height="80" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
+<text x="125.0" y="737.0" text-anchor="middle" class="t">seu app</text>
+<text x="125.0" y="758.0" text-anchor="middle" class="s">/metrics e logs</text>
+<rect x="240" y="670" width="180" height="60" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="330.0" y="697.0" text-anchor="middle" class="t">Prometheus</text>
+<text x="330.0" y="718.0" text-anchor="middle" class="s">métricas</text>
+<rect x="240" y="760" width="180" height="60" rx="10" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/>
+<text x="330.0" y="787.0" text-anchor="middle" class="t">Alloy → Loki</text>
+<text x="330.0" y="808.0" text-anchor="middle" class="s">logs dos containers</text>
+<rect x="460" y="700" width="220" height="80" rx="10" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/>
+<text x="570.0" y="737.0" text-anchor="middle" class="t">GRAFANA</text>
+<text x="570.0" y="758.0" text-anchor="middle" class="s">painel App · alerta 5xx > 2%</text>
+<rect x="720" y="700" width="220" height="80" rx="10" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/>
+<text x="830.0" y="737.0" text-anchor="middle" class="t">repository_dispatch</text>
+<text x="830.0" y="758.0" text-anchor="middle" class="s">event_type alerta-grafana</text>
+<rect x="980" y="700" width="200" height="80" rx="10" fill="#eef3fd" stroke="#2f6fde" stroke-width="2"/>
+<text x="1080.0" y="737.0" text-anchor="middle" class="t">agente de incidente</text>
+<text x="1080.0" y="758.0" text-anchor="middle" class="s">lê o Loki, acha o PR</text>
+<rect x="1220" y="700" width="200" height="80" rx="10" fill="#eef3fd" stroke="#2f6fde" stroke-width="2"/>
+<text x="1320.0" y="737.0" text-anchor="middle" class="t">PR de correção</text>
+<text x="1320.0" y="758.0" text-anchor="middle" class="s">label precisa-humano</text>
+<line x1="200" y1="725" x2="238" y2="700" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="200" y1="755" x2="238" y2="790" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="420" y1="700" x2="458" y2="730" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="420" y1="790" x2="458" y2="755" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="680" y1="740" x2="718" y2="740" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="940" y1="740" x2="978" y2="740" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<line x1="1180" y1="740" x2="1218" y2="740" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<path d="M1420,740 L1606,740 L1606,272 L1330,272 L1330,232" fill="none" stroke="#55554f" stroke-width="2" marker-end="url(#a)"/>
+<text x="1510" y="730" text-anchor="middle" class="l">volta pelo gate</text>
+<path d="M685,580 C685,640 570,640 570,698" fill="none" stroke="#d98a00" stroke-width="2.5" stroke-dasharray="3 4" marker-end="url(#b)" marker-start="url(#b2)"/>
+<text x="700" y="650" class="l" style="text-anchor:start;fill:#a06700">botão Abrir Grafana / link de volta</text>
+<rect x="860" y="36" width="16" height="16" rx="4" fill="#eef3fd" stroke="#2f6fde" stroke-width="2"/><text x="882" y="49" class="s" style="text-anchor:start">IA (Claude)</text><rect x="975" y="36" width="16" height="16" rx="4" fill="#e9f7ee" stroke="#1f8a4c" stroke-width="2"/><text x="997" y="49" class="s" style="text-anchor:start">automático, sem IA</text><rect x="1150" y="36" width="16" height="16" rx="4" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/><text x="1172" y="49" class="s" style="text-anchor:start">você olha aqui</text><rect x="1285" y="36" width="16" height="16" rx="4" fill="#f3f0fb" stroke="#6b4fbb" stroke-width="2"/><text x="1307" y="49" class="s" style="text-anchor:start">dado / rastro</text><rect x="1425" y="36" width="16" height="16" rx="4" fill="#fdecea" stroke="#c8402f" stroke-width="2"/><text x="1447" y="49" class="s" style="text-anchor:start">régua e alerta</text></svg>

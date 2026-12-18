@@ -1,0 +1,13 @@
+{
+  "name": "forja-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forja: kit de skills de desenvolvimento para qualquer IA que leia SKILL.md",
+  "license": "MIT",
+  "repository": "github:MathSMB/forja",
+  "type": "module",
+  "bin": { "forja": "bin/forja.mjs" },
+  "files": ["bin", "skills", "catalogo.json"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" }
+}

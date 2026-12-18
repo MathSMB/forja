@@ -1,0 +1,65 @@
+{
+  "blocos": [
+    {
+      "id": 1,
+      "slug": "qualidade",
+      "nome": "Quality gate",
+      "resumo": "julga o PR e faz o merge por risco",
+      "repo": "https://github.com/MathSMB/quality-gate-skill.git",
+      "comece": "/setup-quality-gate",
+      "com_voce": [
+        "Revisar e fazer o merge do PR que o /setup-quality-gate abre.",
+        "Deixar o check `decisao` (do workflow quality-gate) obrigatório na branch principal."
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "observabilidade",
+      "nome": "Observabilidade",
+      "resumo": "métricas de PR, incidentes, Grafana, Prometheus e Loki",
+      "skills": ["observabilidade"],
+      "comece": "/observabilidade",
+      "com_voce": [
+        "Cadastrar o secret ANTHROPIC_API_KEY ou CLAUDE_CODE_OAUTH_TOKEN no GitHub.",
+        "Abrir o Docker Desktop, preencher o .env da stack e rodar docker compose up -d.",
+        "Criar o token do GitHub que o Grafana usa para abrir incidentes."
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "painel",
+      "nome": "Painel",
+      "resumo": "painel próprio em React, publicado no GitHub Pages",
+      "skills": ["observabilidade"],
+      "comece": "/observabilidade painel",
+      "com_voce": ["Ligar o GitHub Pages na branch observabilidade-painel."]
+    },
+    {
+      "id": 4,
+      "slug": "decisao",
+      "nome": "Documentação e decisão",
+      "resumo": "do mercado à decisão: brainstorm, grill, PRD, RFC, ADR, features",
+      "skills": ["brainstorm", "grill", "rfc", "features"],
+      "comece": "/brainstorm, ou /rfc se a ideia já está madura",
+      "com_voce": []
+    },
+    {
+      "id": 5,
+      "slug": "rotina",
+      "nome": "Rotina de desenvolvimento",
+      "resumo": "commit e PR, vídeo da feature, memória antes do limite acabar",
+      "skills": ["commit", "gravar-demo", "alerta-de-uso"],
+      "comece": "/commit",
+      "com_voce": ["Para gravar demos: ter o FFmpeg instalado."]
+    },
+    {
+      "id": 6,
+      "slug": "orquestracao",
+      "nome": "Orquestração entre IAs",
+      "resumo": "divide a tarefa entre Claude, Codex e Gemini",
+      "skills": ["orquestrar-ias"],
+      "comece": "/orquestrar-ias",
+      "com_voce": ["Estar logado nas CLIs das IAs que quiser usar (claude, codex, agy)."]
+    }
+  ]
+}

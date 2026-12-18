@@ -1,0 +1,47 @@
+{
+  "grafanaUrl": "__GRAFANA_URL__",
+  "ramoPainel": "observabilidade-painel",
+  "workflowGate": "quality-gate.yml",
+  "regua": {
+    "revertPctMax": 5,
+    "gateBarrouPctMax": 50,
+    "gateBarrouPctMin": 2,
+    "leadTimeHorasMax": 48,
+    "esperandoVoceMax": 5,
+    "prGrandeLinhas": 400,
+    "primeiraRevisaoHorasMax": 24
+  },
+  "incidente": {
+    "lokiQuery": "{app=\"__APP_NOME__\"} |~ \"(?i)(error|erro|exception|fatal)\"",
+    "janelaMinutos": 30
+  },
+  "ia": {
+    "branches": [
+      "claude/",
+      "codex/",
+      "copilot/",
+      "cursor/",
+      "devin/"
+    ],
+    "autores": [
+      "Copilot",
+      "copilot-swe-agent[bot]",
+      "devin-ai-integration[bot]",
+      "claude[bot]"
+    ],
+    "labels": [
+      "ia"
+    ],
+    "corpo": [
+      "Generated with Claude Code",
+      "Co-Authored-By: Claude"
+    ]
+  },
+  "pastasDecisao": [
+    "docs/adr",
+    "docs/rfc",
+    "docs/decisoes",
+    "adr",
+    "rfc"
+  ]
+}

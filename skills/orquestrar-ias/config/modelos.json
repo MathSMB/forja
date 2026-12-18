@@ -1,0 +1,124 @@
+{
+  "_leia": "Catálogo de provedores, níveis e papéis. Pesquisado em 18/12/2026. Os nomes mudam rápido: rode `node scripts/orquestra.mjs detectar` e confira com `claude /model`, `codex /model` e `agy models`. Em cada nível, os candidatos vêm em ordem de preferência; o primeiro que a sua conta tiver é o usado.",
+  "atualizado_em": "2026-12-18",
+
+  "provedores": {
+    "anthropic": {
+      "nome": "Anthropic (Claude)",
+      "cli": "claude",
+      "chave_api": "ANTHROPIC_API_KEY",
+      "como_listar_modelos": "dentro do claude: /model",
+      "niveis": {
+        "maximo":     ["claude-fable-5-2"],
+        "forte":      ["claude-opus-5-5"],
+        "equilibrado":["claude-sonnet-5-5"],
+        "rapido":     ["claude-haiku-5-5"]
+      },
+      "janela_de_limite": "5 h por sessão, mais um limite semanal (assinatura). Na API, limite por minuto.",
+      "espera_padrao_horas": 5,
+      "sinais_de_limite": ["usage limit", "limit reached", "rate_limit", "rate limit", "429", "overloaded", "credit balance is too low", "resets at"]
+    },
+    "openai": {
+      "nome": "OpenAI (GPT / Codex)",
+      "cli": "codex",
+      "chave_api": "OPENAI_API_KEY",
+      "como_listar_modelos": "dentro do codex: /model  (o limite restante aparece em /status)",
+      "niveis": {
+        "maximo":     ["gpt-6.3-astra"],
+        "forte":      ["gpt-6.3-astra", "gpt-6.2-sol"],
+        "equilibrado":["gpt-6.2-sol", "gpt-6.1-terra"],
+        "rapido":     ["gpt-6-luna"]
+      },
+      "janela_de_limite": "Plus/Business: mensagens por 5 h. Pro: franquia semanal. Free/Go: só GPT-6 Luna.",
+      "espera_padrao_horas": 5,
+      "sinais_de_limite": ["usage limit", "rate limit", "rate_limit", "429", "quota", "insufficient_quota", "try again in", "you've hit your"]
+    },
+    "google": {
+      "nome": "Google (Gemini)",
+      "cli": "agy",
+      "cli_alternativo": "gemini",
+      "chave_api": "GEMINI_API_KEY",
+      "como_listar_modelos": "agy models  (a única lista confiável, muda por plano)",
+      "niveis": {
+        "maximo":     ["gemini-4-argon", "gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"],
+        "forte":      ["gemini-4-argon", "gemini-4-neon-high", "gemini-4-hydrogen-high", "gemini-3.1-pro-preview"],
+        "equilibrado":["gemini-3.8-flash-high", "gemini-4-neon-medium", "gemini-3.8-flash"],
+        "rapido":     ["gemini-3.5-flash-lite", "gemini-3.8-flash-low", "gemini-4-hydrogen-low"]
+      },
+      "janela_de_limite": "Google AI Pro/Ultra: renova a cada 5 h até um teto semanal. Free: semanal. Modelos Claude dentro do agy têm cota separada.",
+      "espera_padrao_horas": 5,
+      "codigo_de_saida_limite": 3,
+      "sinais_de_limite": ["quota reached", "individual quota", "resource_exhausted", "rate limit", "429", "upgrade your subscription"]
+    }
+  },
+
+  "papeis": {
+    "planejar": {
+      "o_que_e": "Quebrar um objetivo grande em etapas, escolher arquitetura, escrever plano/RFC, decidir trade-offs.",
+      "nivel": "forte",
+      "ordem": ["anthropic", "openai", "google"],
+      "por_que": "Precisa de raciocínio longo e de seguir instruções à risca. Opus 5.5 e GPT-6.3 Astra são os mais fortes em trabalho agêntico longo."
+    },
+    "codigo": {
+      "o_que_e": "Implementar feature, corrigir bug, refatorar vários arquivos, rodar testes até passar.",
+      "nivel": "forte",
+      "ordem": ["anthropic", "openai", "google"],
+      "por_que": "Opus 5.5 é feito para codar por muito tempo sem se perder; GPT-6.3 Astra (Codex) é o par mais próximo."
+    },
+    "codigo_mecanico": {
+      "o_que_e": "Mudança repetitiva e bem definida: renomear, migrar API, escrever testes que faltam, ajustar lint.",
+      "nivel": "equilibrado",
+      "ordem": ["anthropic", "openai", "google"],
+      "por_que": "Não precisa do modelo mais caro. Sonnet 5.5, GPT-6.2 Sol e Gemini Flash dão conta e gastam menos limite."
+    },
+    "frontend": {
+      "o_que_e": "Tela nova, componente React, layout, CSS, deixar a interface bonita.",
+      "nivel": "forte",
+      "ordem": ["openai", "anthropic", "google"],
+      "por_que": "A OpenAI anuncia o GPT-6.3 Astra como forte em frontend e design; o Claude é a segunda opinião."
+    },
+    "revisao": {
+      "o_que_e": "Revisar um diff, achar bug, conferir se o código bate com o RFC/ADR.",
+      "nivel": "forte",
+      "ordem": ["openai", "google", "anthropic"],
+      "regra_especial": "outro_provedor",
+      "por_que": "Quem escreveu não revisa. A revisão vai sempre para um provedor diferente do autor, porque modelos da mesma família erram nos mesmos lugares."
+    },
+    "documento_longo": {
+      "o_que_e": "Ler PDF enorme, repositório inteiro, vários documentos juntos, e responder ou resumir.",
+      "nivel": "forte",
+      "ordem": ["google", "anthropic", "openai"],
+      "por_que": "Gemini lida bem com contexto enorme e multimodal; Claude também tem 1M de tokens e é a segunda opção."
+    },
+    "multimidia": {
+      "o_que_e": "Entender vídeo, áudio, prints de tela; transcrever; gerar imagem.",
+      "nivel": "equilibrado",
+      "ordem": ["google", "openai", "anthropic"],
+      "por_que": "Gemini é nativo em vídeo e áudio e tem geração de imagem (nano-banana). GPT-6.3 Astra também entende áudio e vídeo. Claude lê imagem, mas não vídeo nem áudio."
+    },
+    "pesquisa_web": {
+      "o_que_e": "Buscar informação atual na internet, comparar opções, checar versões e preços.",
+      "nivel": "equilibrado",
+      "ordem": ["google", "openai", "anthropic"],
+      "por_que": "Gemini usa a busca do Google por baixo. Os outros dois também pesquisam, mas o Google costuma achar mais rápido."
+    },
+    "volume": {
+      "o_que_e": "Muitas tarefas pequenas e iguais: classificar issues, extrair campos, resumir 200 arquivos, traduzir textos curtos.",
+      "nivel": "rapido",
+      "ordem": ["google", "anthropic", "openai"],
+      "por_que": "Haiku 5.5, GPT-6 Luna e Flash-Lite custam ~1/40 do modelo forte. Flash-Lite foi feito para subagentes em massa."
+    },
+    "computador": {
+      "o_que_e": "Mexer em planilha, apresentação, navegador, apps de escritório.",
+      "nivel": "equilibrado",
+      "ordem": ["openai", "anthropic", "google"],
+      "por_que": "GPT-6.1 Terra é o modelo de uso do computador da OpenAI; Claude também opera computador."
+    },
+    "decisao_dificil": {
+      "o_que_e": "Problema que o modelo forte já errou duas vezes, bug muito difícil, prova matemática, segurança.",
+      "nivel": "maximo",
+      "ordem": ["anthropic", "openai", "google"],
+      "por_que": "Só aqui vale o nível máximo (Fable 5.2, Astra no esforço mais alto, Gemini 4 Argon). Custa o dobro do forte."
+    }
+  }
+}

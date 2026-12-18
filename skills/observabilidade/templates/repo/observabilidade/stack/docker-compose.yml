@@ -1,0 +1,60 @@
+# Observabilidade: Grafana + Prometheus + Loki + Alloy, já ligados entre si.
+#   Subir:   docker compose --env-file .env up -d      (nesta pasta)
+#   Grafana: http://localhost:3000  (usuário admin, senha do .env)
+#   Parar:   docker compose down     (os dados ficam nos volumes)
+# Instalado pela skill observabilidade.
+name: observabilidade
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-dados:/prometheus
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: -config.file=/etc/loki/config.yaml
+    volumes:
+      - ./loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki-dados:/loki
+    ports: ["3100:3100"]
+    restart: unless-stopped
+
+  # Coleta os logs dos containers Docker desta máquina e manda para o Loki.
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports: ["12345:12345"]
+    depends_on: [loki]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SENHA:?defina GRAFANA_SENHA no .env}
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+      GITHUB_REPO: ${GITHUB_REPO:?defina GITHUB_REPO no .env}
+      GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-sem-token}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-dados:/var/lib/grafana
+    ports: ["3000:3000"]
+    depends_on: [prometheus, loki]
+    restart: unless-stopped
+
+volumes:
+  prometheus-dados:
+  loki-dados:
+  grafana-dados:

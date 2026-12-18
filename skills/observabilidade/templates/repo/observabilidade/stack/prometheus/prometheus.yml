@@ -1,0 +1,17 @@
+# Prometheus: de onde ele puxa as métricas.
+# A skill observabilidade troca o alvo "app" pela porta e pelo caminho de métricas do projeto.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # O seu app rodando na sua máquina (fora do Docker). Em produção, troque pelo endereço do servidor.
+  - job_name: app
+    metrics_path: __METRICS_PATH__
+    static_configs:
+      - targets: ["host.docker.internal:__APP_PORT__"]
+        labels:
+          app: __APP_NOME__

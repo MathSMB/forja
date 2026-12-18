@@ -1,0 +1,31 @@
+{
+  "name": "observabilidade-painel",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Painel da observabilidade: lê metricas.json e mostra o fluxo de PRs, a IA, a produção e as decisões.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "checar": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@ant-design/plots": "^2.6.8",
+    "antd": "^6.7.4",
+    "dayjs": "^1.11.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}

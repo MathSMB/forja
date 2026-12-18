@@ -1,0 +1,122 @@
+# Observabilidade · métricas da semana: toda segunda às 8h (Brasília) mede o fluxo de PRs e alimenta o painel.
+# Só lê o que o quality gate produz (labels risco-*, precisa-humano, execuções do quality-gate, merges do robô).
+# As 4 métricas: taxa de revert, quanto o gate barra, tempo até o merge e PRs esperando você.
+# Os números vão para metricas.json no ramo do painel (GitHub Pages). O painel é um app React
+# (observabilidade/painel/, Vite + Ant Design): este workflow instala as dependências, faz o build
+# e publica o resultado junto com o metricas.json. Mudou o código do painel? Ele roda sozinho no push.
+# Se algo sair da régua
+# (observabilidade/config.json, chave "regua"), a IA olha os poucos PRs envolvidos e uma issue é aberta.
+# A IA só roda quando a régua estoura, e só se houver o secret ANTHROPIC_API_KEY (ou o token).
+#
+# Instalado pela skill observabilidade.
+name: observabilidade-metricas
+
+on:
+  schedule:
+    - cron: '0 11 * * 1' # segunda, 11h UTC = 8h em Brasília (antes da amostragem)
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'observabilidade/painel/**'
+      - 'observabilidade/metricas-fluxo.mjs'
+      - 'observabilidade/config.json'
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: read
+  actions: read
+  id-token: write
+
+concurrency:
+  group: observabilidade-metricas
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: observabilidade/painel/package-lock.json
+
+      - name: Preparar o ramo do painel
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          ramo=$(jq -r '.ramoPainel // "observabilidade-painel"' observabilidade/config.json)
+          echo "RAMO=$ramo" >> "$GITHUB_ENV"
+          mkdir .painel && cd .painel
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin "$ramo"; then git checkout -q -b "$ramo" FETCH_HEAD; else git checkout -q --orphan "$ramo"; fi
+          touch .nojekyll
+
+      - name: Calcular as métricas
+        id: m
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TEM_CHAVE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          node observabilidade/metricas-fluxo.mjs --saida .painel/metricas.json >> "$GITHUB_OUTPUT"
+          echo "tem_chave=$TEM_CHAVE" >> "$GITHUB_OUTPUT"
+
+      - name: Build do painel (React)
+        working-directory: observabilidade/painel
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          # troca o app antigo pelo novo e mantém o histórico (metricas.json)
+          find ../../.painel -mindepth 1 -maxdepth 1 ! -name .git ! -name metricas.json ! -name .nojekyll -exec rm -rf {} +
+          cp -r dist/. ../../.painel/
+
+      - name: Publicar no ramo do painel
+        working-directory: .painel
+        env:
+          SEMANA: ${{ steps.m.outputs.semana }}
+        run: |
+          git config user.name "observabilidade[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "métricas: semana $SEMANA"
+          git push -q origin "$RAMO"
+
+      - name: IA analisa o que saiu da régua
+        if: github.event_name != 'push' && steps.m.outputs.estourou == 'true' && steps.m.outputs.tem_chave == 'true'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # OBS_AUTH
+          prompt: |
+            Leia .observabilidade-fluxo/alertas.md: são métricas de PR que saíram da régua nesta semana.
+            Olhe só os PRs citados (gh pr view N --json title,files,labels,body e, se preciso, gh pr diff N).
+            Procure o padrão em comum: mesma pasta, mesmo tipo de mudança, área sem teste no gate,
+            pasta classificada num nível de risco baixo demais em quality/risk-paths.json.
+            Escreva em .observabilidade-fluxo/analise.md, em português e em no máximo 20 linhas, a causa provável
+            de cada alerta e uma ação concreta (ex.: "subir src/pagamentos/ para alto", "teste de X no gate").
+            Não altere nenhum outro arquivo.
+          claude_args: |
+            --max-turns 20
+            --allowedTools "Read,Write,Bash(gh pr view:*),Bash(gh pr diff:*)"
+
+      - name: Abrir issue
+        if: github.event_name != 'push' && steps.m.outputs.estourou == 'true'
+        env:
+          SEMANA: ${{ steps.m.outputs.semana }}
+        run: |
+          {
+            cat .observabilidade-fluxo/alertas.md
+            echo
+            echo "## Análise da IA"
+            cat .observabilidade-fluxo/analise.md 2>/dev/null || echo "_Sem análise (falta o secret da Anthropic ou ela falhou; veja o log)._"
+            echo
+            echo "Se o problema foi do gate, pergunte: isso aconteceria em outro projeto? Se sim, rode /registrar-aprendizado."
+          } > corpo.md
+          gh issue create --title "Métricas fora da régua: semana de $SEMANA" --label metricas --body-file corpo.md

@@ -1,0 +1,80 @@
+# Alertas: contact point para o GitHub, política de notificação e uma regra de exemplo.
+# Quando a regra dispara, o Grafana chama POST /repos/<GITHUB_REPO>/dispatches com
+# event_type "alerta-grafana", e o workflow observabilidade-incidente acorda o agente de incidente.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: github-incidente
+    receivers:
+      - uid: github-incidente
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: https://api.github.com/repos/${GITHUB_REPO}/dispatches
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: ${GITHUB_DISPATCH_TOKEN}
+          headers:
+            Accept: application/vnd.github+json
+            X-GitHub-Api-Version: "2022-11-28"
+          payload:
+            template: |-
+              {{ data.ToJSON (coll.Dict
+                "event_type" "alerta-grafana"
+                "client_payload" (coll.Dict
+                  "alertname" .CommonLabels.alertname
+                  "status" .Status
+                  "resumo" .CommonAnnotations.summary
+                  "descricao" .CommonAnnotations.description
+                  "inicio" (index .Alerts 0).StartsAt
+                  "labels" .CommonLabels
+                  "ambiente" .Vars.ambiente
+                )
+              ) }}
+            vars:
+              ambiente: producao
+
+policies:
+  - orgId: 1
+    receiver: github-incidente
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: app
+    folder: Observabilidade
+    interval: 1m
+    rules:
+      - uid: erro-5xx-alto
+        title: Erro 5xx acima de 2%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severidade: alta
+        annotations:
+          summary: "Mais de 2% das requisições do app estão dando erro 5xx há 5 minutos."
+          description: "Veja o painel App no Grafana e os logs no Loki (label app)."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(rate(__REQ_TOTAL__{__STATUS_LABEL__=~"5.."}[5m]))
+                / clamp_min(sum(rate(__REQ_TOTAL__[5m])), 1e-9)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.02] }
