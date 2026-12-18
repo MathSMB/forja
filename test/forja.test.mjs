@@ -60,3 +60,22 @@ test("erros de uso saem com código 2 e sem gravar", () => {
     assert.equal(roda(d, ...a).status, 2, a.join(" "));
   assert.deepEqual(readdirSync(d), []);
 });
+
+test("release: o instalador preenche branch, tipo e versão e não deixa placeholder", { skip: process.platform === "win32" }, () => {
+  const d = nova();
+  const git = (...a) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: d, encoding: "utf8" });
+  git("init", "-q", "-b", "trunk");
+  appendFileSync(join(d, "package.json"), '{"name":"app","version":"1.4.2"}');
+  git("add", "."); git("commit", "-qm", "chore: inicio"); git("tag", "1.4.2");
+  const r = spawnSync("bash", [resolve("skills/release/scripts/instalar.sh")], { cwd: d, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const cfg = JSON.parse(readFileSync(join(d, "release-please-config.json"), "utf8"));
+  assert.equal(cfg.packages["."]["release-type"], "node");
+  assert.equal(cfg["include-v-in-tag"], false);
+  assert.match(cfg["bootstrap-sha"], /^[0-9a-f]{40}$/);
+  assert.deepEqual(JSON.parse(readFileSync(join(d, ".release-please-manifest.json"), "utf8")), { ".": "1.4.2" });
+  assert.match(readFileSync(join(d, ".github/workflows/release.yml"), "utf8"), /branches: \[trunk\]/);
+  for (const f of ["release-please-config.json", ".release-please-manifest.json", ".github/workflows/release.yml", ".github/workflows/titulo-do-pr.yml"])
+    assert.doesNotMatch(readFileSync(join(d, f), "utf8"), /__[A-Z_]+__/, f);
+  assert.match(spawnSync("bash", [resolve("skills/release/scripts/instalar.sh")], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(4\)/);
+});

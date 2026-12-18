@@ -13,6 +13,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
 | 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, vídeo da feature, memória antes do limite acabar |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
+| 7 | Release automática | `release` | Versão, CHANGELOG, tag e release no GitHub a cada merge na principal |
 
 O bloco 1 é baixado do repositório dele na hora da instalação, então vem sempre a versão atual da
 `main`. Precisa de Node 18+, `git` e internet. Os outros vêm dentro do kit. O painel mora dentro da skill
@@ -27,6 +28,17 @@ rfc:        grill completo (todas as decisões) → PRD → RFC → ADR → issu
 
 Pesquisa descobre fatos; o grill tira as decisões. Ele é uma skill só, usada pelas outras duas, e
 também funciona sozinho com `/grill`.
+
+## Como commit, gate e release se encaixam
+
+```text
+commit:   título do PR em Conventional Commits (feat, fix, feat!)
+gate:     julga o PR e faz o merge por squash, então o título vira o commit na principal
+release:  lê esses commits, sobe a versão, escreve o CHANGELOG e cria a tag e a release
+```
+
+A `release` usa o [release-please](https://github.com/googleapis/release-please). O porquê está em
+`skills/release/references/ferramentas.md`.
 
 ## Usar
 

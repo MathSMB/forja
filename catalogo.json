@@ -60,6 +60,18 @@
       "skills": ["orquestrar-ias"],
       "comece": "/orquestrar-ias",
       "com_voce": ["Estar logado nas CLIs das IAs que quiser usar (claude, codex, agy)."]
+    },
+    {
+      "id": 7,
+      "slug": "release",
+      "nome": "Release automática",
+      "resumo": "versão, CHANGELOG, tag e release no GitHub a cada merge na principal",
+      "skills": ["release"],
+      "comece": "/release",
+      "com_voce": [
+        "Criar o GitHub App (variável RELEASE_APP_ID e secret RELEASE_APP_KEY) ou o token fine-grained (secret RELEASE_TOKEN).",
+        "Deixar o check `titulo` (do workflow titulo-do-pr) obrigatório na branch principal."
+      ]
     }
   ]
 }
