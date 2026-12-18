@@ -1,0 +1,44 @@
+# Título do PR no padrão Conventional Commits.
+# O merge é squash, então o título do PR vira o commit na branch principal, e é dele que o
+# release-please tira o número da versão e a linha do CHANGELOG. Título fora do padrão = mudança
+# que some da release.
+#
+# Exemplos válidos: "feat(login): entra com Google", "fix: corrige total do carrinho",
+# "feat!: troca o formato da API" (quebra compatibilidade, sobe o major).
+#
+# Deixe o check "titulo" obrigatório na branch principal.
+# Instalado pela skill release do kit Forja.
+name: titulo-do-pr
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  titulo:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            revert
+            docs
+            refactor
+            test
+            build
+            ci
+            chore
+            style
+          requireScope: false
+          # A descrição pode começar com maiúscula e estar em qualquer idioma.
+          subjectPattern: ^.+$
+          subjectPatternError: 'O título precisa de uma descrição depois de "tipo(escopo): ".'

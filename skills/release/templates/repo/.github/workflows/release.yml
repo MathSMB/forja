@@ -1,0 +1,109 @@
+# Release automática: a cada push na branch principal, o release-please lê os commits desde a
+# última versão e mantém aberto um PR de release (número novo + CHANGELOG). Quando esse PR entra
+# na principal, ele cria a tag e a release no GitHub.
+#
+#   fix:            sobe o patch  (1.4.2 -> 1.4.3)
+#   feat:           sobe o minor  (1.4.2 -> 1.5.0)
+#   feat!: ou BREAKING CHANGE no corpo: sobe o major (1.4.2 -> 2.0.0)
+#   docs, chore, ci, test, refactor, style: não geram versão sozinhos
+#
+# Modo (variável do repositório RELEASE_MODO):
+#   automatico (padrão)  o PR de release entra sozinho assim que os checks obrigatórios passam
+#   pr                   o PR de release fica esperando você fazer o merge
+#
+# Token: o GITHUB_TOKEN não dispara outros workflows, então o PR de release não rodaria o quality
+# gate e o merge dele não criaria a tag. Use um GitHub App (vars.RELEASE_APP_ID + secret
+# RELEASE_APP_KEY) ou um token pessoal fine-grained (secret RELEASE_TOKEN).
+#
+# Instalado pela skill release do kit Forja.
+name: release
+
+on:
+  push:
+    branches: [__DEFAULT_BRANCH__]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false # nunca cortar uma release no meio
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # labels do PR de release
+    outputs:
+      criada: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - name: Token do GitHub App
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Release Please
+        id: rp
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Merge automático do PR de release
+        if: ${{ steps.rp.outputs.prs_created == 'true' && vars.RELEASE_MODO != 'pr' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_JSON: ${{ steps.rp.outputs.pr }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Sem RELEASE_APP_ID nem RELEASE_TOKEN: o PR de release fica esperando você. Com o GITHUB_TOKEN, o merge não criaria a tag."
+            exit 0
+          fi
+          PR=$(jq -r '.number' <<< "$PR_JSON")
+          # --auto espera os checks obrigatórios (o quality gate, se houver). Sem proteção na
+          # branch, o gh faz o merge na hora.
+          gh pr merge "$PR" --auto --squash --delete-branch \
+            || gh pr merge "$PR" --squash --delete-branch
+          echo "PR de release #$PR: merge automático pedido."
+
+      - name: Resumo
+        if: always()
+        env:
+          CRIADA: ${{ steps.rp.outputs.release_created }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+          PRS: ${{ steps.rp.outputs.prs_created }}
+        run: |
+          if [ "$CRIADA" = "true" ]; then
+            echo "Release **$TAG** criada." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$PRS" = "true" ]; then
+            echo "PR de release aberto ou atualizado." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nada para lançar: só commits que não geram versão." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Publicar o que a release gerou (deploy, pacote, imagem). Roda só quando uma tag nova nasce.
+  # Descomente e troque o passo pelo deploy do projeto.
+  # publicar:
+  #   needs: release
+  #   if: ${{ needs.release.outputs.criada == 'true' }}
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: read
+  #   steps:
+  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  #       with:
+  #         ref: ${{ needs.release.outputs.tag }}
+  #         persist-credentials: false
+  #     - run: echo "publicar ${{ needs.release.outputs.tag }}"
