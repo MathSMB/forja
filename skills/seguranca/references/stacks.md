@@ -10,12 +10,25 @@ mudam. Rode localmente antes de colocar no workflow.
 
 | Camada | Ferramenta | Comando típico |
 | --- | --- | --- |
-| Segredos | Gitleaks | `gitleaks/gitleaks-action@v2` |
+| `.env` | `git ls-files` + `git check-ignore` | Passo próprio no workflow |
+| Segredos | Gitleaks | `gitleaks/gitleaks-action` fixada por SHA |
+| Instalação | npm | `npm ci --ignore-scripts` |
+| Lockfile | lockfile-lint | `npx lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity` |
+| Procedência | npm | `npm audit signatures` |
+| Pacote malicioso | OSV-Scanner | `osv-scanner scan source --lockfile package-lock.json --format json` e filtrar ids `MAL-` |
+| Pacotes novos | `pacotes-novos.mjs` | Lê o `package-lock.json` (v2 ou v3) |
 | Dependências | npm audit | `npm audit --audit-level=critical` (alta só avisa) |
+| Workflows | zizmor | `pipx run zizmor --min-severity high <arquivos>` |
 | Análise estática | Semgrep | `--config p/typescript --config p/javascript --config p/nodejs` |
 | Autorização | Jest ou Vitest + supertest | `npx jest tests/authz` |
 
-Com pnpm: `pnpm audit --audit-level critical`. Com yarn: `yarn npm audit --severity critical`.
+Com pnpm: `pnpm audit --audit-level critical`; `pnpm install --frozen-lockfile --ignore-scripts`;
+lockfile-lint não lê `pnpm-lock.yaml`, mas o OSV-Scanner lê. No pnpm 10, os scripts de instalação
+já vêm bloqueados e só rodam os pacotes de `onlyBuiltDependencies`, e `minimumReleaseAge` faz a
+espera de versão nova no próprio pnpm: use os dois e adapte o `pacotes-novos.mjs` para ler o
+lockfile do pnpm ou deixe o passo só avisando.
+
+Com yarn: `yarn npm audit --severity critical`; `lockfile-lint --type yarn`.
 
 ## Java (Maven ou Gradle)
 
@@ -33,7 +46,8 @@ Com pnpm: `pnpm audit --audit-level critical`. Com yarn: `yarn npm audit --sever
 | Análise estática | Semgrep e Bandit | `--config p/python` |
 | Autorização | Teste com o cliente de teste do framework | FastAPI: `app.routes`; Django: `get_resolver()` |
 
-O Gitleaks é o mesmo em qualquer stack.
+O Gitleaks, a checagem do `.env`, o zizmor e o OSV-Scanner (lê `pom.xml`, `gradle.lockfile`,
+`requirements.txt`, `poetry.lock`, `uv.lock`) são os mesmos em qualquer stack.
 
 ## Outras stacks
 

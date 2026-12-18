@@ -12,7 +12,12 @@ em uma frase. Dentro do gate, elas entram na entrevista dele.
 3. **Quer ligar a revisão de segurança por IA no CI?**
    Ela usa a chave de API da Anthropic do usuário e tem custo por PR. Padrão: deixar desligada e
    ligar depois.
-4. **O repositório é de uma organização?**
+4. **Estes pacotes com script de instalação são esperados?**
+   Mostre os que o projeto já usa (`hasInstallScript` no lockfile). Os confirmados vão para
+   `.github/seguranca/pacotes-permitidos.json`; o resto reprova quando entrar.
+5. **Três dias de espera para versão nova de pacote serve?**
+   Padrão: 3 dias no CI e no Dependabot. Projeto que precisa de correção urgente pode baixar para 1.
+6. **O repositório é de uma organização?**
    Se sim, o Gitleaks pede uma licença gratuita (secret `GITLEAKS_LICENSE`).
 
 ## Quando o usuário não souber responder
