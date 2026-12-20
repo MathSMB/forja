@@ -23,6 +23,7 @@
 //   qualidadeRfc           índice de qualidade por RFC/ADR nos últimos 90 dias (ver qualidade.mjs)
 //   abertos, parados       PRs abertos e os parados há mais de 7 dias
 //   mttrIncidenteHoras     mediana entre abrir e fechar os incidentes fechados na semana
+//   postmortem             incidentes fechados com e sem postmortem e as ações que saíram deles
 //   prs                    a lista dos PRs mergeados na semana (para a tabela do painel)
 //
 // Uso (no CI): node observabilidade/metricas-fluxo.mjs --saida .painel/metricas.json >> "$GITHUB_OUTPUT"
@@ -50,6 +51,7 @@ const regua = {
   esperandoVoceMax: 5,
   prGrandeLinhas: 400,
   primeiraRevisaoHorasMax: 24,
+  acaoPostmortemDiasMax: 30,
   ...(fluxo.regua ?? {}),
 };
 const ia = {
@@ -283,6 +285,22 @@ const parados = abertos.filter((p) => horas(p.updated_at, agora) > 7 * 24);
 // Incidentes e amostragem (issues abertas pelos outros workflows)
 const incidentes = await buscar(`repo:${REPO} is:issue label:incidente created:>=${desde}`);
 const incidentesFechados = await buscar(`repo:${REPO} is:issue label:incidente is:closed closed:>=${desde}`);
+// Postmortems: PRs com a label postmortem ligam-se ao incidente pela linha "Incidente: #N" do corpo
+const desde90 = new Date(agora - 90 * 864e5).toISOString().slice(0, 10);
+const postmortemDe = new Map();
+for (const p of await buscar(`repo:${REPO} is:pr label:postmortem created:>=${desde90}`)) {
+  const n = /Incidente:\s*#(\d+)/i.exec(p.body ?? '')?.[1];
+  if (n && !postmortemDe.has(Number(n)))
+    postmortemDe.set(Number(n), { numero: p.number, url: p.html_url, revisado: Boolean(p.pull_request?.merged_at) });
+}
+const precisaPostmortem = (i) => i.state_reason !== 'not_planned' && !(i.labels ?? []).some((l) => l.name === 'sem-postmortem');
+const TIPOS_ACAO = ['teste-regressao', 'aprendizado-gate', 'deteccao'];
+const tipoAcao = (i) => (i.labels ?? []).map((l) => l.name).find((n) => TIPOS_ACAO.includes(n)) ?? 'outra';
+const acoesAbertas = await buscar(`repo:${REPO} is:issue is:open label:acao-postmortem`);
+const acoesFechadas = await buscar(`repo:${REPO} is:issue is:closed label:acao-postmortem closed:>=${desde}`);
+const diasAberta = (i) => Math.floor(horas(i.created_at, agora) / 24);
+const fechadosComPm = incidentesFechados.filter(precisaPostmortem);
+
 const amostra = (await buscar(`repo:${REPO} is:issue in:title "Revisão por amostragem" created:>=${desde}`))[0];
 
 const dado = {
@@ -343,7 +361,27 @@ const dado = {
     horas: r1(horas(p.created_at, agora)),
     motivo: nomes(p).includes('precisa-humano') ? 'precisa-humano' : 'risco-alto',
   })),
-  incidentes: incidentes.map((i) => ({ numero: i.number, titulo: i.title, url: i.html_url, aberto: i.state === 'open' })),
+  incidentes: incidentes.map((i) => ({
+    numero: i.number,
+    titulo: i.title,
+    url: i.html_url,
+    aberto: i.state === 'open',
+    postmortem: postmortemDe.get(i.number) ?? null,
+  })),
+  postmortem: {
+    incidentesFechados: fechadosComPm.length,
+    comPostmortem: fechadosComPm.filter((i) => postmortemDe.has(i.number)).length,
+    semPostmortem: fechadosComPm
+      .filter((i) => !postmortemDe.has(i.number))
+      .map((i) => ({ numero: i.number, titulo: i.title, url: i.html_url })),
+    acoesAbertas: acoesAbertas.length,
+    acoesAtrasadas: acoesAbertas.filter((i) => diasAberta(i) > regua.acaoPostmortemDiasMax).length,
+    acoesFechadasSemana: acoesFechadas.length,
+    acoes: [...acoesAbertas]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .slice(0, 15)
+      .map((i) => ({ numero: i.number, titulo: i.title, url: i.html_url, tipo: tipoAcao(i), dias: diasAberta(i) })),
+  },
   amostragem: amostra ? { numero: amostra.number, url: amostra.html_url, aberta: amostra.state === 'open' } : null,
 };
 
@@ -360,6 +398,11 @@ if (dado.leadTimeHoras != null && dado.leadTimeHoras > regua.leadTimeHorasMax)
   alertas.push(`Tempo até o merge (mediana) em ${br(dado.leadTimeHoras)} h (máx. ${regua.leadTimeHorasMax} h).`);
 if (dado.esperandoVoce > regua.esperandoVoceMax)
   alertas.push(`${dado.esperandoVoce} PRs esperando você (máx. ${regua.esperandoVoceMax}): ${lista(filaLista.map((p) => p.number))}`);
+if (dado.postmortem.acoesAtrasadas > 0)
+  alertas.push(
+    `${dado.postmortem.acoesAtrasadas} ação(ões) de postmortem aberta(s) há mais de ${regua.acaoPostmortemDiasMax} dias: ` +
+      lista(dado.postmortem.acoes.filter((a) => a.dias > regua.acaoPostmortemDiasMax).map((a) => a.numero)),
+  );
 dado.alertas = alertas;
 
 const historico = existsSync(saida) ? JSON.parse(readFileSync(saida, 'utf8')) : { semanas: [] };

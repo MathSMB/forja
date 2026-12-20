@@ -1,6 +1,6 @@
 ---
 name: observabilidade
-description: Instala no repositório atual a observabilidade que só lê o que o quality gate produz (painel de métricas de PR, análise semanal, agente de incidente) e o Grafana, Prometheus, Loki e Alloy prontos em docker. Use só quando o usuário chamar /observabilidade.
+description: Instala no repositório atual a observabilidade que só lê o que o quality gate produz (painel de métricas de PR, análise semanal, agente de incidente e postmortem) e o Grafana, Prometheus, Loki e Alloy prontos em docker. Use só quando o usuário chamar /observabilidade.
 disable-model-invocation: true
 argument-hint: "[tudo | painel | stack | incidente | status]"
 allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" *), Bash(bash "${CLAUDE_SKILL_DIR}/scripts/criar_labels.sh" *), Read, Glob, Grep, Edit, Write
@@ -16,14 +16,15 @@ quality gate (`MathSMB/quality-gate-skill`, `/setup-quality-gate`). A regra que 
   do workflow `quality-gate`, merges do robô, issues) e o que o app em produção emite (métricas e logs).
   Ela nunca muda o fluxo do PR, nunca faz merge e nunca mexe em `quality/`.
 
+Motivação, fluxo e o que cada peça faz: `${CLAUDE_SKILL_DIR}/README.md`.
+
 `${CLAUDE_SKILL_DIR}` é a pasta deste arquivo. O Claude Code preenche sozinho; em outra IA (Codex,
 Gemini, Copilot), troque pelo caminho real, por exemplo `.agents/skills/observabilidade`.
 
-Motivação, fluxo e o que cada peça faz: `${CLAUDE_SKILL_DIR}/README.md`.
-
 Argumento recebido: `$ARGUMENTS`. Vazio = `tudo`. `painel` = só métricas de PR e painel.
 `stack` = só o docker com Grafana, Prometheus, Loki e Alloy. `incidente` = só o agente de incidente
-(precisa do `stack` ou de um Grafana já existente). `status` = só diga o que já está instalado e o que falta.
+e o postmortem (o agente precisa do `stack` ou de um Grafana já existente; o postmortem funciona
+sozinho com qualquer issue `incidente`). `status` = só diga o que já está instalado e o que falta.
 
 Fale em português, de forma simples. Trabalhe numa branch `chore/observabilidade`; nunca na principal.
 
@@ -57,7 +58,7 @@ Fale em português, de forma simples. Trabalhe numa branch `chore/observabilidad
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh"                  # tudo
-bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --sem-incidente  # sem o agente de incidente
+bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --sem-incidente  # sem o agente de incidente e o postmortem
 ```
 
 O script não sobrescreve nada e lista os placeholders que sobraram. Para `painel` ou `stack`
@@ -75,6 +76,9 @@ O que vai para o projeto:
 | `.github/workflows/observabilidade-metricas.yml` | Segunda 8h: métricas, painel, IA se a régua estourar, issue |
 | `.github/workflows/observabilidade-incidente.yml` | Alerta do Grafana → IA lê o Loki e abre PR de correção com `precisa-humano` |
 | `.claude/skills/incidente/SKILL.md` | Roteiro do agente de incidente (roda no CI) |
+| `.github/workflows/observabilidade-postmortem.yml` | Issue `incidente` fechada → IA escreve o postmortem sem culpados, abre PR com `precisa-humano` e uma issue por ação |
+| `.claude/skills/postmortem/SKILL.md` | Roteiro do postmortem (roda no CI) |
+| `observabilidade/postmortem-modelo.md` | Modelo do documento de postmortem |
 | `observabilidade/stack/` | docker compose: Grafana 13.4, Prometheus 3.17, Loki 3.7, Alloy 1.23, já provisionados |
 
 ## 3. Ajustar o que é do projeto
@@ -94,6 +98,8 @@ tem o gate, só as skills `testes` e `seguranca`, use a lista `["testes.yml", "s
 o PR conta como barrado se qualquer uma ficar vermelha. Se o projeto usa outro
 jeito de marcar PR feito por IA (ramo, autor, label) ou guarda ADR/RFC em outra pasta, ajuste `ia` e
 `pastasDecisao` no `config.json`. O que cada métrica do painel quer dizer: `references/pesquisa-metricas.md`.
+Os postmortems vão para `docs/postmortems/`; se o projeto já tem outra pasta de documentação, ajuste
+`postmortem.pasta`. Por que o postmortem é assim: `references/postmortem.md`.
 Nenhum `__XXX__` pode sobrar: `grep -rn "__[A-Z_]*__" observabilidade .github/workflows/observabilidade-*.yml`.
 
 ## 4. Labels
@@ -110,12 +116,14 @@ bash "${CLAUDE_SKILL_DIR}/scripts/criar_labels.sh"
 3. Painel: em `observabilidade/painel/`, `npm ci`, copie `/tmp/metricas.json` para `public/metricas.json`
    e rode `npm run dev` (sem o arquivo, o modo dev mostra dados de exemplo). Confira também `npm run build`.
    Não commite `node_modules/`, `dist/` nem `public/metricas.json` (o `.gitignore` do painel já cuida).
-4. Stack (se pedido e se houver Docker): em `observabilidade/stack/`, `cp .env.exemplo .env`, peça
+4. Postmortem: confira que `observabilidade/postmortem-modelo.md` existe e que o `if` do workflow
+   `observabilidade-postmortem` pede a label `incidente`. Ele só roda de verdade no GitHub.
+5. Stack (se pedido e se houver Docker): em `observabilidade/stack/`, `cp .env.exemplo .env`, peça
    para o usuário preencher a senha e o token (nunca escreva segredo você mesmo), e
    `docker compose --env-file .env up -d`. Confira: Grafana em `http://localhost:3000`, painel
    "App · saúde, erros e logs" na pasta Observabilidade, `up{job="app"}` = 1 no Prometheus.
    Se o app não estiver rodando, "App no ar?" mostra "Não": isso é esperado.
-5. YAML dos workflows válido.
+6. YAML dos workflows válido.
 
 ## 6. Commit e PR
 
@@ -137,3 +145,5 @@ Só o que ainda falta neste repo:
    e `LOKI_TOKEN` no GitHub. Um Loki só na sua máquina não é alcançável pelo GitHub Actions: o agente
    de incidente precisa de um Loki publicado (servidor ou Grafana Cloud).
 5. Se o app ainda não expõe métricas: aprovar a dependência da stack.
+6. Postmortem: nada a configurar além do secret do item 1. Quando um incidente for fechado, revise
+   o PR do postmortem e, para cada issue `aprendizado-gate`, rode `/registrar-aprendizado`.

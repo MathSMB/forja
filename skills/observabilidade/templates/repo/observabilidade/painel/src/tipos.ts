@@ -32,6 +32,20 @@ export interface Incidente {
   titulo: string;
   url: string;
   aberto: boolean;
+  // versão 2 (postmortem)
+  postmortem?: { numero: number; url: string; revisado: boolean } | null;
+}
+
+export type TipoAcao = 'teste-regressao' | 'aprendizado-gate' | 'deteccao' | 'outra';
+
+export interface Postmortem {
+  incidentesFechados: number;
+  comPostmortem: number;
+  semPostmortem: { numero: number; titulo: string; url: string }[];
+  acoesAbertas: number;
+  acoesAtrasadas: number;
+  acoesFechadasSemana: number;
+  acoes: { numero: number; titulo: string; url: string; tipo: TipoAcao; dias: number }[];
 }
 
 export interface Semana {
@@ -72,6 +86,7 @@ export interface Semana {
     revertidos: number;
   };
   mttrIncidenteHoras?: number | null;
+  postmortem?: Postmortem;
   prs?: PrSemana[];
 }
 
@@ -83,6 +98,7 @@ export interface Regua {
   esperandoVoceMax: number;
   prGrandeLinhas?: number;
   primeiraRevisaoHorasMax?: number;
+  acaoPostmortemDiasMax?: number;
 }
 
 export interface Decisao {
