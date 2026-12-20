@@ -1,0 +1,39 @@
+/* Estilo comum das imagens de fluxo da Forja (docs/fluxo/*.html e skills/<nome>/fluxo.html). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap");
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 720px; background: #f5f3ef; color: #1d1d27; font: 400 15px/1.45 Inter, system-ui, sans-serif; padding: 40px 32px 28px; }
+h1 { font-size: 38px; line-height: 1.08; font-weight: 800; letter-spacing: -1px; }
+h1 em { font-style: normal; color: #c2410c; }
+.sub { color: #55556a; font-size: 16.5px; margin: 10px 0 12px; }
+.legenda { display: flex; gap: 14px; align-items: center; font-size: 13.5px; color: #55556a; margin-bottom: 22px; }
+.voce { display: inline-block; background: #1d1d27; color: #fff; font: 700 10.5px Inter; letter-spacing: .5px; padding: 3px 7px; border-radius: 6px; vertical-align: 2px; }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; }
+.bloco { background: #fff; border-radius: 18px; padding: 20px 18px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.titulo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 13px; letter-spacing: 1.2px; margin-bottom: 14px; text-transform: uppercase; }
+.titulo b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; letter-spacing: 0; }
+.cx { border: 2px solid; border-radius: 12px; padding: 11px 13px; font-size: 14px; color: #3d3d4f; }
+.cx h3 { font: 700 15.5px "JetBrains Mono", monospace; color: #1d1d27; margin-bottom: 3px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cx h3.n { font-family: Inter; font-size: 16px; }
+.linha { display: flex; align-items: stretch; gap: 0; }
+.linha > .cx { flex: 1; }
+.seta { display: grid; place-items: center; color: #7a7a8c; font-size: 22px; width: 34px; flex: none; }
+.desce { text-align: center; color: #7a7a8c; font-size: 22px; line-height: 1; margin: 6px 0; }
+.entre { text-align: center; color: #7a7a8c; font-size: 26px; line-height: 1; margin: 10px 0; }
+.rot { font-size: 12.5px; font-weight: 700; color: #55556a; margin: 4px 0 6px; }
+.chip { display: inline-block; border: 1.5px solid #c9c9d6; border-radius: 7px; padding: 2px 9px; font: 600 12.5px Inter; color: #1d1d27; margin-right: 5px; }
+.tag { font: 700 10px Inter; letter-spacing: .4px; padding: 3px 7px; border-radius: 999px; background: #1d1d27; color: #fff; }
+.tag.auto { background: #0f766e; }
+.tag.novo { background: #c2410c; }
+.nota { margin-top: 10px; background: #f1f0f7; border-radius: 8px; padding: 8px 11px; font-size: 13.5px; color: #3d3d4f; }
+.fundo { background: #1d1d27; color: #e7e7ee; border-radius: 14px; padding: 14px 16px; font-size: 14px; margin-top: 24px; }
+.fundo b { color: #fbbf24; }
+.fundo code { color: #fff; }
+.rodape { text-align: right; font-size: 12px; color: #8a8a9c; margin-top: 14px; }
+/* cores por bloco */
+.roxo .titulo { color: #6d28d9; } .roxo .titulo b { background: #6d28d9; } .roxo .cx { border-color: #8b5cf6; background: #f6f2fe; }
+.azul .titulo { color: #1d4ed8; } .azul .titulo b { background: #1d4ed8; } .azul .cx { border-color: #3b6fe0; background: #eef3fe; }
+.laranja .titulo { color: #c2410c; } .laranja .titulo b { background: #c2410c; } .laranja .cx { border-color: #d9692b; background: #fff4ec; }
+.verde .titulo { color: #0f766e; } .verde .titulo b { background: #0f766e; } .verde .cx { border-color: #148f7f; background: #eef8f5; }
+.rosa .titulo { color: #be185d; } .rosa .titulo b { background: #be185d; } .rosa .cx { border-color: #d6336c; background: #fdf0f4; }
+.cx.branca { background: #fff !important; }
+.cx.ciano { border-color: #0e7490 !important; background: #ecf7fa !important; }

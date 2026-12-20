@@ -12,15 +12,19 @@
 //   node orquestra.mjs liberar <provedor>
 //   node orquestra.mjs status
 //   node orquestra.mjs papeis
+//   node orquestra.mjs custo [--branch <nome>|--todas] [--desde AAAA-MM-DD] [--json|--bloco|--publicar]
+//   node orquestra.mjs registrar --provedor <p> --modelo <id> [--entrada N --saida N --cache-leitura N]
+//                             [--usd 0.12] [--tarefa <id>] [--papel <papel>]
 //
 // Códigos de saída de `chamar`: 0 = resultado gravado; 10 = a vez é sua (o orquestrador
 // faz a tarefa ele mesmo); 20 = todos os provedores esgotados ou indisponíveis; 1 = erro.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import * as custo from "./custo.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const CATALOGO_PADRAO = join(AQUI, "..", "config", "modelos.json");
@@ -170,16 +174,28 @@ function promptPara(briefingAbs, escrever) {
   ].join(" ");
 }
 function argsCli(p, cli, modelo, prompt, escrever, saidaTmp) {
-  if (p === "anthropic") return ["-p", prompt, "--model", modelo, "--output-format", "text",
+  if (p === "anthropic") return ["-p", prompt, "--model", modelo, "--output-format", "json",
     "--permission-mode", escrever ? "acceptEdits" : "default"];
-  if (p === "openai") return ["exec", "-m", modelo, "--sandbox", escrever ? "workspace-write" : "read-only", "-o", saidaTmp, prompt];
+  if (p === "openai") return ["exec", "-m", modelo, "--sandbox", escrever ? "workspace-write" : "read-only", "--json", "-o", saidaTmp, prompt];
   if (cli === "agy") return ["-p", prompt, "--model", modelo, "--output-format", "json"];
   return ["-p", prompt, "-m", modelo, "--output-format", "json", "--approval-mode", escrever ? "auto_edit" : "default"]; // gemini cli
 }
+// Devolve o texto da resposta e, quando a CLI informa, os tokens gastos (e o custo, no caso do claude).
 function extrair(p, cli, r, saidaTmp) {
-  if (p === "openai" && existsSync(saidaTmp)) { const t = readFileSync(saidaTmp, "utf8"); if (t.trim()) return t; }
-  if (p === "google") { try { return JSON.parse(r.out).response ?? r.out; } catch { return r.out; } }
-  return r.out;
+  const json = () => { try { return JSON.parse(r.out); } catch { return null; } };
+  if (p === "anthropic") {
+    const j = json();
+    if (!j) return { texto: r.out };
+    return { texto: j.result ?? "", ...custo.usoClaudeCli(j), erro: j.is_error ? String(j.result ?? "erro") : null };
+  }
+  if (p === "openai") {
+    const uso = custo.usoCodexJsonl(r.out);
+    const t = existsSync(saidaTmp) ? readFileSync(saidaTmp, "utf8") : "";
+    return { texto: t.trim() ? t : r.out, uso };
+  }
+  const j = json();
+  if (!j) return { texto: r.out };
+  return { texto: j.response ?? r.out, uso: custo.usoGoogleCli(j) };
 }
 function bateuLimite(p, r) {
   const c = catalogo().provedores[p];
@@ -214,11 +230,32 @@ async function chamarApi(p, modelo, texto) {
   const resp = await fetch(url, { method: "POST", ...init });
   const corpo = await resp.text();
   if (!resp.ok) return { code: resp.status === 429 ? 429 : 1, out: "", err: `HTTP ${resp.status} ${corpo.slice(0, 500)}` };
-  try { return { code: 0, out: pega(JSON.parse(corpo)) ?? "", err: "" }; } catch (e) { return { code: 1, out: "", err: String(e) }; }
+  try { const j = JSON.parse(corpo); return { code: 0, out: pega(j) ?? "", err: "", uso: custo.usoApi(p, j) }; } catch (e) { return { code: 1, out: "", err: String(e) }; }
 }
+
+// Pasta .orquestra do repo: a do briefing, se ele estiver dentro de uma; senão a raiz do git (ou a pasta atual).
+function pastaOrquestra(briefing) {
+  const partes = resolve(briefing ?? ".").split(/[\\/]/);
+  const i = partes.lastIndexOf(".orquestra");
+  if (i >= 0) return partes.slice(0, i + 1).join("/") || "/";
+  const g = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
+  return join(g.status === 0 ? g.stdout.trim() : process.cwd(), ".orquestra");
+}
+function branchAtual() {
+  const g = spawnSync("git", ["branch", "--show-current"], { encoding: "utf8" });
+  return g.status === 0 && g.stdout.trim() ? g.stdout.trim() : null;
+}
+const arquivoCustos = (briefing) => join(pastaOrquestra(briefing), "custos.jsonl");
 
 function log(saida, evento) {
   try { appendFileSync(join(dirname(saida), "log.jsonl"), JSON.stringify({ em: new Date().toISOString(), ...evento }) + "\n"); } catch {}
+}
+
+// Na revisão, guarda os achados ("Achados: alto=N medio=N baixo=N") e quem escreveu o código revisado.
+function achadosDaRevisao(papel, r, op) {
+  if (papel !== "revisao" || r.code !== 0) return {};
+  const achados = custo.lerAchados(r.out);
+  return achados ? { achados, ...(prov(op.autor) ? { autor: prov(op.autor) } : {}) } : {};
 }
 
 async function chamar(papel, op) {
@@ -241,21 +278,41 @@ async function chamar(papel, op) {
       return;
     }
     const inicio = Date.now();
-    let r;
+    let r, gasto = {};
     if (passo.modo === "api") {
       r = await chamarApi(passo.provedor, passo.modelo, readFileSync(briefing, "utf8"));
+      if (r.uso) gasto = { uso: r.uso, usd: custo.custoUsd(passo.modelo, r.uso, { porRequisicao: true }), fonte_usd: "tabela" };
     } else {
       const cli = det.provedores[passo.provedor].cli;
       const tmp = saida + `.${passo.provedor}.tmp`;
       r = rodar(cli, argsCli(passo.provedor, cli, passo.modelo, promptPara(briefing, escrever), escrever, tmp), { timeoutMs });
-      if (r.code === 0) r.out = extrair(passo.provedor, cli, r, tmp);
+      const x = extrair(passo.provedor, cli, r, tmp);
+      if (x.uso) {
+        // O claude já calcula o próprio custo; para os outros, a tabela de preços (config/precos.json).
+        const usd = x.usd ?? custo.custoUsd(passo.modelo, x.uso);
+        gasto = { uso: x.uso, usd, fonte_usd: x.usd != null ? "cli" : usd != null ? "tabela" : null };
+      }
+      if (r.code === 0 && x.erro) { r.code = 1; r.err = x.erro; }
+      if (r.code === 0) r.out = x.texto;
     }
     const seg = Math.round((Date.now() - inicio) / 1000);
+    if (gasto.uso) {
+      // Registra também chamadas que falharam: o token foi gasto do mesmo jeito.
+      try {
+        custo.registrar(arquivoCustos(briefing), {
+          em: new Date().toISOString(), branch: branchAtual(), tarefa: basename(dirname(briefing)), papel,
+          provedor: passo.provedor, modelo: passo.modelo, modo: passo.modo, ...gasto, segundos: seg, ok: r.code === 0,
+          ...achadosDaRevisao(papel, r, op),
+        });
+      } catch {}
+    }
     if (r.code === 0 && r.out.trim()) {
-      const cab = `<!-- orquestra: papel=${papel} provedor=${passo.provedor} modelo=${passo.modelo} modo=${passo.modo} segundos=${seg} em=${new Date().toISOString()} -->\n`;
+      const usdCab = gasto.usd != null ? ` usd=${gasto.usd} tokens=${custo.totalTokens(gasto.uso)}` : "";
+      const cab = `<!-- orquestra: papel=${papel} provedor=${passo.provedor} modelo=${passo.modelo} modo=${passo.modo} segundos=${seg}${usdCab} em=${new Date().toISOString()} -->\n`;
       mkdirSync(dirname(saida), { recursive: true });
       writeFileSync(saida, cab + r.out.trim() + "\n");
-      const ok = { acao: "feito", papel, provedor: passo.provedor, modelo: passo.modelo, modo: passo.modo, saida, segundos: seg, tentativas, pulados: plano.pulados };
+      const ok = { acao: "feito", papel, provedor: passo.provedor, modelo: passo.modelo, modo: passo.modo, saida, segundos: seg,
+        uso: gasto.uso ?? null, usd: gasto.usd ?? null, tentativas, pulados: plano.pulados };
       log(saida, ok);
       console.log(JSON.stringify(ok, null, 2));
       return;
@@ -286,6 +343,48 @@ function mostrarDeteccao(d) {
   }
 }
 
+// ---------- custo ----------
+// Resume .orquestra/custos.jsonl: por padrão só a branch atual (o PR que você está fazendo).
+function mostrarCusto(op) {
+  const todas = custo.lerRegistro(arquivoCustos());
+  const branch = op.todas ? null : typeof op.branch === "string" ? op.branch : branchAtual();
+  const chamadas = todas.filter((c) => (!branch || c.branch === branch) && (!op.desde || c.em >= op.desde));
+  const res = custo.resumir(chamadas);
+  if (op.json) return console.log(JSON.stringify({ branch, ...res }, null, 2));
+  if (op.bloco) return console.log(custo.bloco(res));
+  if (op.publicar) return publicarNoPr(branch, res);
+  if (!chamadas.length) return console.log(`Nenhuma chamada registrada${branch ? ` na branch ${branch}` : ""}.`);
+  console.log(`Custo de IA${branch ? ` na branch ${branch}` : ""}: US$ ${res.total_usd} em ${res.chamadas} chamada(s) (preço de API)\n`);
+  for (const x of res.por_ia) console.log(`  ${x.provedor.padEnd(10)} ${x.modelo.padEnd(24)} ${String(x.chamadas).padStart(3)}x  ${String(x.tokens).padStart(10)} tokens  US$ ${x.usd}`);
+  if (res.sem_preco) console.log(`\n  ${res.sem_preco} chamada(s) sem preço em config/precos.json ficaram fora do total.`);
+}
+
+// Põe (ou atualiza) o bloco de custo no corpo do PR aberto da branch. Precisa do gh logado.
+function publicarNoPr(branch, res) {
+  if (!branch) throw new Error("não sei a branch; use --branch <nome>");
+  const v = spawnSync("gh", ["pr", "view", branch, "--json", "number,body"], { encoding: "utf8", shell: WIN });
+  if (v.status !== 0) throw new Error(`não achei PR aberto para ${branch} (gh pr view): ${(v.stderr || "").trim().slice(0, 200)}`);
+  const pr = JSON.parse(v.stdout);
+  const arq = join(pastaOrquestra(), `corpo-pr-${pr.number}.md`);
+  mkdirSync(dirname(arq), { recursive: true });
+  writeFileSync(arq, custo.corpoComBloco(pr.body, custo.bloco(res)));
+  const e = spawnSync("gh", ["pr", "edit", String(pr.number), "--body-file", arq], { encoding: "utf8", shell: WIN });
+  if (e.status !== 0) throw new Error(`gh pr edit falhou: ${(e.stderr || "").trim().slice(0, 200)}`);
+  console.log(`PR #${pr.number}: custo de IA atualizado (US$ ${res.total_usd}, ${res.chamadas} chamada(s)).`);
+}
+
+// Para o orquestrador anotar o que ele mesmo gastou (a parte que fez sem chamar outra IA).
+function registrarManual(op) {
+  const provedor = prov(op.provedor);
+  if (!provedor || !op.modelo) throw new Error("use --provedor <p> --modelo <id>");
+  const uso = { entrada: Number(op.entrada) || 0, cache_leitura: Number(op["cache-leitura"]) || 0, cache_escrita: Number(op["cache-escrita"]) || 0, saida: Number(op.saida) || 0 };
+  const usd = op.usd != null ? Number(op.usd) : custo.custoUsd(op.modelo, uso);
+  const linha = { em: new Date().toISOString(), branch: branchAtual(), tarefa: op.tarefa ?? "orquestrador", papel: op.papel ?? "orquestrar",
+    provedor, modelo: op.modelo, modo: "eu", uso, usd, fonte_usd: op.usd != null ? "informado" : usd != null ? "tabela" : null };
+  custo.registrar(arquivoCustos(), linha);
+  console.log(`registrado: ${provedor}/${op.modelo} US$ ${usd ?? "sem preço"}`);
+}
+
 // ---------- main ----------
 const { pos, op } = args(process.argv.slice(2));
 const cmd = pos[0];
@@ -305,6 +404,8 @@ try {
   else if (cmd === "chamar") await chamar(pos[1], op);
   else if (cmd === "esgotado") { const ate = marcarEsgotado(prov(pos[1]), parseFloat(op.horas) || catalogo().provedores[prov(pos[1])].espera_padrao_horas, op.motivo || "marcado à mão"); console.log(`${prov(pos[1])} esgotado até ${ate}`); }
   else if (cmd === "liberar") { liberar(prov(pos[1])); console.log(`${prov(pos[1])} liberado`); }
+  else if (cmd === "custo") mostrarCusto(op);
+  else if (cmd === "registrar") registrarManual(op);
   else if (cmd === "papeis") { for (const [k, v] of Object.entries(catalogo().papeis)) console.log(`${k.padEnd(16)} ${v.nivel.padEnd(12)} ${v.ordem.join(" > ")}  — ${v.o_que_e}`); }
   else { console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 17).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")); process.exitCode = cmd ? 1 : 0; }
 } catch (e) { console.error(`erro: ${e.message}`); process.exitCode = 1; }

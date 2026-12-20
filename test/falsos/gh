@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// gh falso para os testes do deploy: guarda Deployments do GitHub num JSON (FAKE_GH_DB).
+// Entende só o que deploy/versoes.sh e deploy/comentar-preview.sh usam.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const db = process.env.FAKE_GH_DB;
+const dados = existsSync(db) ? JSON.parse(readFileSync(db, "utf8")) : { deployments: [], seq: 0 };
+const a = process.argv.slice(2);
+if (a[0] !== "api") process.exit(0);
+let metodo = "GET", caminho = "", jq = null, silencioso = false; const campos = {};
+for (let i = 1; i < a.length; i++) {
+  if (a[i] === "-X") metodo = a[++i];
+  else if (a[i] === "-f" || a[i] === "-F") { const [k, ...v] = a[++i].split("="); campos[k] = v.join("="); }
+  else if (a[i] === "--jq") jq = a[++i];
+  else if (a[i] === "--input") i++;
+  else if (a[i] === "--silent") silencioso = true;
+  else if (!caminho) caminho = a[i];
+}
+const [rota, qs] = caminho.split("?");
+const params = new URLSearchParams(qs ?? "");
+const salvar = () => writeFileSync(db, JSON.stringify(dados));
+const responder = (v) => {
+  if (silencioso) return;
+  const json = JSON.stringify(v);
+  process.stdout.write(jq ? execFileSync("jq", ["-r", jq], { input: json, encoding: "utf8" }) : json + "\n");
+};
+let m;
+if (metodo === "POST" && /\/deployments$/.test(rota)) {
+  const corpo = JSON.parse(readFileSync(0, "utf8"));
+  const d = { id: ++dados.seq, ref: corpo.ref, environment: corpo.environment, payload: corpo.payload,
+              created_at: new Date().toISOString(), statuses: [] };
+  dados.deployments.unshift(d); salvar(); responder(d);
+} else if ((m = rota.match(/\/deployments\/(\d+)\/statuses$/))) {
+  const d = dados.deployments.find((x) => x.id === Number(m[1]));
+  if (metodo === "POST") {
+    const st = { state: campos.state, environment_url: campos.environment_url ?? "", description: campos.description ?? "" };
+    if (st.state === "success" && campos.auto_inactive !== "false")
+      for (const o of dados.deployments)
+        if (o !== d && o.environment === d.environment && o.statuses[0]?.state === "success")
+          o.statuses.unshift({ state: "inactive", environment_url: "" });
+    d.statuses.unshift(st); salvar(); responder(st);
+  } else responder(d.statuses.slice(0, Number(params.get("per_page") ?? 30)));
+} else if (/\/deployments$/.test(rota)) {
+  responder(dados.deployments.filter((d) => d.environment === params.get("environment")));
+} else responder([]);

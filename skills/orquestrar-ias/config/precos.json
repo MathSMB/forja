@@ -1,0 +1,43 @@
+{
+  "_leia": "Preço por milhão de tokens, em US$, no plano pago padrão de cada API. Conferido nas páginas oficiais em 20/12/2026 (links em 'fontes'). O orquestra.mjs usa estes valores para estimar o custo de cada chamada. Na CLI com assinatura (claude, codex, agy logados na conta) você não paga por token: o valor é o equivalente se fosse pela API. Campos: entrada (sem cache), cache_leitura, cache_escrita (0 quando o provedor não cobra a escrita), saida (inclui raciocínio). 'desde' escolhe o preço pela data da chamada. 'acima_de' é o preço quando o prompt de UMA requisição passa do limite (só dá para aplicar na API; na CLI o uso vem somado e fica no preço base). Modelo com sufixo de esforço (-low, -high...) usa o preço do modelo base.",
+  "conferido_em": "2026-12-20",
+  "fontes": {
+    "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "openai": "https://developers.openai.com/api/docs/pricing",
+    "google": "https://ai.google.dev/gemini-api/docs/pricing"
+  },
+  "modelos": {
+    "claude-fable-5-2":  { "provedor": "anthropic", "precos": [{ "desde": "2026-01-01", "entrada": 8,    "cache_leitura": 0.2,   "cache_escrita": 10,    "saida": 40 }] },
+    "claude-opus-5-5":   { "provedor": "anthropic", "precos": [{ "desde": "2026-01-01", "entrada": 4,    "cache_leitura": 0.2,   "cache_escrita": 5,     "saida": 20 }] },
+    "claude-sonnet-5-5": { "provedor": "anthropic", "precos": [{ "desde": "2026-01-01", "entrada": 2,    "cache_leitura": 0.1,   "cache_escrita": 2.5,   "saida": 10 }] },
+    "claude-haiku-5-5":  { "provedor": "anthropic", "precos": [{ "desde": "2026-01-01", "entrada": 0.1,  "cache_leitura": 0.01,  "cache_escrita": 0.125, "saida": 0.5,
+                           "acima_de": { "tokens": 100000, "entrada": 0.5, "cache_leitura": 0.05, "cache_escrita": 0.625, "saida": 2.5 } }] },
+
+    "gpt-6.3-astra": { "provedor": "openai", "precos": [{ "desde": "2026-01-01", "entrada": 8,   "cache_leitura": 0.4,  "cache_escrita": 0, "saida": 40,
+                       "acima_de": { "tokens": 272000, "entrada": 16,  "cache_leitura": 0.8,  "cache_escrita": 0, "saida": 60 } }] },
+    "gpt-6.2-sol":   { "provedor": "openai", "precos": [{ "desde": "2026-01-01", "entrada": 2,   "cache_leitura": 0.1,  "cache_escrita": 0, "saida": 10,
+                       "acima_de": { "tokens": 272000, "entrada": 4,   "cache_leitura": 0.2,  "cache_escrita": 0, "saida": 15 } }] },
+    "gpt-6.1-terra": { "provedor": "openai", "precos": [{ "desde": "2026-01-01", "entrada": 1,   "cache_leitura": 0.05, "cache_escrita": 0, "saida": 5,
+                       "acima_de": { "tokens": 272000, "entrada": 2,   "cache_leitura": 0.1,  "cache_escrita": 0, "saida": 7.5 } }] },
+    "gpt-6-luna":    { "provedor": "openai", "precos": [{ "desde": "2026-01-01", "entrada": 0.1, "cache_leitura": 0.01, "cache_escrita": 0, "saida": 0.5,
+                       "acima_de": { "tokens": 272000, "entrada": 0.2, "cache_leitura": 0.02, "cache_escrita": 0, "saida": 0.75 } }] },
+
+    "gemini-4-carbon":   { "provedor": "google", "precos": [
+                           { "desde": "2026-01-01", "entrada": 4,   "cache_leitura": 0.2,   "cache_escrita": 0,     "saida": 20 },
+                           { "desde": "2027-01-12", "entrada": 4,   "cache_leitura": 0.2,   "cache_escrita": 5,     "saida": 20 }] },
+    "gemini-4-neon":     { "provedor": "google", "precos": [
+                           { "desde": "2026-01-01", "entrada": 3,   "cache_leitura": 0.15,  "cache_escrita": 0,     "saida": 15 },
+                           { "desde": "2027-01-12", "entrada": 3,   "cache_leitura": 0.15,  "cache_escrita": 3.75,  "saida": 15 }] },
+    "gemini-4-hydrogen": { "provedor": "google", "precos": [
+                           { "desde": "2026-01-01", "entrada": 1.5, "cache_leitura": 0.075, "cache_escrita": 0,     "saida": 7.5 },
+                           { "desde": "2027-01-12", "entrada": 1.5, "cache_leitura": 0.075, "cache_escrita": 1.875, "saida": 7.5 }] },
+    "gemini-helium":     { "provedor": "google", "precos": [{ "desde": "2026-01-01", "entrada": 1.5, "cache_leitura": 0.075, "cache_escrita": 0, "saida": 7.5 }] },
+    "gemini-3.8-flash":  { "provedor": "google", "precos": [
+                           { "desde": "2026-01-01", "entrada": 0.75, "cache_leitura": 0.075, "cache_escrita": 0, "saida": 3.75 },
+                           { "desde": "2027-01-01", "entrada": 1.5,  "cache_leitura": 0.15,  "cache_escrita": 0, "saida": 7.5 }] },
+    "gemini-3.5-flash-lite": { "provedor": "google", "precos": [{ "desde": "2026-01-01", "entrada": 0.3, "cache_leitura": 0.03, "cache_escrita": 0, "saida": 2.5 }] },
+    "gemini-3.1-pro-preview": { "provedor": "google", "precos": [{ "desde": "2026-01-01", "entrada": 2, "cache_leitura": 0.2, "cache_escrita": 0, "saida": 12,
+                           "acima_de": { "tokens": 200000, "entrada": 4, "cache_leitura": 0.4, "cache_escrita": 0, "saida": 18 } }] },
+    "gemini-4-argon": { "provedor": "google", "precos": [], "_nota": "Não aparece na página de preços do Gemini Developer API em 20/12/2026 (é oferecido para contas Google Cloud). Sem preço, o custo fica de fora e o painel marca como estimativa incompleta." }
+  }
+}

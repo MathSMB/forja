@@ -96,12 +96,32 @@ node $ORQ chamar codigo --briefing .orquestra/tarefas/x/briefing.md --eu anthrop
 node $ORQ esgotado google --horas 3    # marcar à mão que acabou
 node $ORQ liberar google
 node $ORQ status
+node $ORQ custo                       # quanto a IA gastou na branch atual (--todas, --desde, --json)
+node $ORQ custo --publicar            # põe o bloco "Custo de IA" no corpo do PR da branch (precisa do gh)
+node $ORQ registrar --provedor anthropic --modelo claude-opus-5-5 --usd 0.80   # o que o orquestrador gastou
 ```
+
+## Custo de cada IA
+
+Toda chamada grava em `.orquestra/custos.jsonl` os tokens (entrada, cache, saída) e o custo em US$,
+com a branch e a tarefa. O `claude` informa o próprio custo; para o Codex, o Gemini e as APIs, o script
+usa `config/precos.json`, conferido nas páginas oficiais de preço de cada provedor (data e links no
+arquivo). Quando um preço mudar, edite o JSON: ele aceita preço com data de início (`desde`) e preço
+de prompt longo (`acima_de`).
+
+Na CLI com assinatura você não paga por token: o valor é o equivalente se fosse pela API, útil para
+comparar IAs e tarefas. `ORQ custo --publicar` leva o resumo para o PR, e a aba IA do painel da
+observabilidade mostra o gasto por semana, por IA, por PR e o custo por PR aceito.
 
 ## Limites desta versão
 
-- Os nomes de modelo foram conferidos nas páginas oficiais da Anthropic, OpenAI e Google em 19/12/2026.
-  Mudam a cada poucos meses; quando `detectar` não achar um modelo, atualize `config/modelos.json`.
+- Os nomes de modelo foram conferidos nas páginas oficiais da Anthropic, OpenAI e Google em 19/12/2026;
+  os quatro ids da OpenAI foram confirmados na página oficial de preços em 20/12/2026. Mudam a cada
+  poucos meses; quando `detectar` não achar um modelo, atualize `config/modelos.json`.
+- O `gemini-4-argon` não aparece na página de preços do Gemini Developer API (é de conta Google
+  Cloud), então o custo dele fica de fora do total e o bloco do PR avisa.
+- O formato de uso de cada CLI (`claude` JSON, `codex exec --json`, `agy` JSON) veio da documentação
+  oficial e foi testado com CLIs simuladas; confira na primeira rodada real.
 - O teste foi feito com CLIs simuladas (limite, troca, revisão por outro provedor, todos esgotados).
   A primeira rodada real com as três CLIs no seu PC ainda precisa ser feita.
 - Login do Claude Code não é checado (não há comando para isso); se a CLI existir, conta como liberada

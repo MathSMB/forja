@@ -1,7 +1,8 @@
 # Observabilidade · agente de incidente (para projeto em produção).
 # Alerta do Grafana -> webhook -> POST /repos/OWNER/REPO/dispatches (event_type: alerta-grafana)
-# -> este workflow -> a IA lê os logs no Loki, acha o PR provável e abre um PR de correção
+# -> este workflow -> a IA registra o incidente numa issue, lê os logs no Loki, acha o PR provável e abre um PR de correção
 #    com a label precisa-humano (o robô de merge não faz merge dele; você aprova).
+# Quando a issue do incidente é fechada, o workflow observabilidade-postmortem escreve o postmortem.
 # O contact point do Grafana já vem pronto em observabilidade/stack/grafana/provisioning/alerting/.
 #
 # Instalado pela skill observabilidade.
@@ -45,4 +46,4 @@ jobs:
           prompt: "/incidente .observabilidade-incidente/alerta.json"
           claude_args: |
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(curl:*),Bash(git:*),Bash(jq:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh issue create:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(curl:*),Bash(git:*),Bash(jq:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh issue create:*),Bash(gh issue list:*),Bash(gh issue comment:*)"

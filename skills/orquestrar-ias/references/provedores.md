@@ -1,6 +1,6 @@
 # Provedores: modelos, CLIs e limites
 
-Conferido nas páginas oficiais em 19/12/2026. Nomes de modelo mudam a cada poucos meses: o que manda é o que
+Conferido nas páginas oficiais em 19/12/2026. Preços por token, com cache e prompt longo: `config/precos.json` (conferido em 20/12/2026). Nomes de modelo mudam a cada poucos meses: o que manda é o que
 `ORQ detectar`, `claude /model`, `codex /model` e `agy models` mostram na sua conta. Para
 atualizar, edite `config/modelos.json`; o script lê dele.
 
@@ -35,8 +35,9 @@ Fonte: [visão geral dos modelos](https://platform.claude.com/docs/en/about-clau
 | equilibrado (computador) | GPT-6.1 Terra | `gpt-6.1-terra` | US$ 1 / 5 | "rápido e eficiente para raciocínio visual, uso preciso do computador e escrita natural" |
 | rápido | GPT-6 Luna | `gpt-6-luna` | US$ 0,10 / 0,50 | "o mais eficiente, para tarefas focadas e de alto volume" |
 
-Todos com 1,05M de contexto e 128K de saída na API. Esforço de raciocínio: `low` a `max`
-(Terra e Luna também aceitam `none`). Não há mais variantes mini, nano ou codex.
+Os quatro ids estão na página oficial de preços da API da OpenAI (conferido em 20/12/2026). Todos com
+1,05M de contexto e 128K de saída na API. Esforço de raciocínio: `low` a `max` (Terra e Luna também
+aceitam `none`). Não há mais variantes mini, nano ou codex.
 
 No Codex, os ids são os mesmos e o contexto padrão é menor: Astra 272K, Sol 500K. O Codex também
 aceita os anteriores `gpt-6.2-astra`, `gpt-6-astra` e `gpt-6.1-sol`. O Sol substituiu o GPT-5.5

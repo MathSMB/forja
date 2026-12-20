@@ -1,0 +1,10 @@
+{
+  "fly": { "estrategia": "canary" },
+  "preview": { "ativo": true, "app": "app-preview" },
+  "ambientes": {
+    "homologacao": { "ativo": false, "url": "", "app": "app-homologacao" },
+    "producao": { "url": "", "app": "app" }
+  },
+  "etapas": [100],
+  "construir": null
+}

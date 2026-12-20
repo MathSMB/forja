@@ -1,0 +1,93 @@
+# Observabilidade · postmortem de incidente.
+# Quando uma issue com a label "incidente" é fechada como resolvida, a IA escreve o postmortem sem
+# culpados (o que aconteceu, linha do tempo, causa, por que o gate deixou passar, o que resolveu,
+# ações), abre um PR com o documento (labels postmortem e precisa-humano: você revisa) e abre uma
+# issue para cada ação. As ações viram teste de regressão ou aprendizado do gate
+# (/registrar-aprendizado). Assim cada problema de produção deixa o gate mais forte.
+#
+# Não roda quando a issue é fechada como "não planejada" (alarme falso) ou tem a label sem-postmortem.
+# Para refazer ou rodar à mão: aba Actions › observabilidade-postmortem › Run workflow, com o número.
+#
+# Instalado pela skill observabilidade.
+name: observabilidade-postmortem
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Número da issue do incidente
+        required: true
+
+concurrency:
+  group: observabilidade-postmortem-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+  id-token: write
+
+jobs:
+  escrever:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        contains(github.event.issue.labels.*.name, 'incidente') &&
+        !contains(github.event.issue.labels.*.name, 'sem-postmortem') &&
+        github.event.issue.state_reason != 'not_planned' &&
+        github.event.issue.pull_request == null
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 200
+
+      - name: Juntar os dados do incidente
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          d=.observabilidade-postmortem
+          mkdir -p "$d"
+          gh api "repos/$REPO/issues/$NUMERO" > "$d/issue.json"
+          gh api "repos/$REPO/issues/$NUMERO/comments?per_page=100" > "$d/comentarios.json"
+          gh api "repos/$REPO/issues/$NUMERO/timeline?per_page=100" \
+            | jq '[.[] | {evento: .event, quando: (.created_at // .submitted_at // .committed_at),
+                   pr: (if .source.issue.pull_request then .source.issue.number else null end), label: .label.name,
+                   commit: .commit_id, estado: .state_reason}]' > "$d/linha-do-tempo.json"
+          echo '[]' > "$d/prs.json"
+          for n in $(jq -r '[.[].pr | select(. != null)] | unique | .[]' "$d/linha-do-tempo.json"); do
+            gh pr view "$n" --json number,title,state,createdAt,mergedAt,mergedBy,labels,headRefName,files,body \
+              | jq '.mergedBy = (.mergedBy.login // null | if . == "github-actions[bot]" then "robô de merge" elif . then "pessoa" else null end)' \
+              | jq -s --slurpfile atual "$d/prs.json" '$atual[0] + .' > "$d/prs.tmp" && mv "$d/prs.tmp" "$d/prs.json"
+          done
+          jq -r '"Incidente #\(.number): \(.title) (aberto \(.created_at), fechado \(.closed_at))"' "$d/issue.json"
+
+      - name: Já existe postmortem?
+        id: existe
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh pr list --state all --label postmortem --search "\"Incidente: #$NUMERO\" in:body" --json number --jq length)
+          echo "ja=$([ "$n" -gt 0 ] && [ "${{ github.event_name }}" != workflow_dispatch ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # Sem github_token: a action usa a Claude GitHub App, e o PR do postmortem passa pelo gate.
+      - uses: anthropics/claude-code-action@v1
+        if: steps.existe.outputs.ja != 'true'
+        env:
+          LOKI_URL: ${{ secrets.LOKI_URL }}
+          LOKI_USER: ${{ secrets.LOKI_USER }}
+          LOKI_TOKEN: ${{ secrets.LOKI_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # OBS_AUTH
+          prompt: "/postmortem .observabilidade-postmortem"
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git:*),Bash(curl:*),Bash(jq:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(gh issue view:*),Bash(gh issue create:*),Bash(gh issue comment:*),Bash(gh run list:*),Bash(gh run view:*)"

@@ -9,11 +9,15 @@
     "leadTimeHorasMax": 48,
     "esperandoVoceMax": 5,
     "prGrandeLinhas": 400,
-    "primeiraRevisaoHorasMax": 24
+    "primeiraRevisaoHorasMax": 24,
+    "acaoPostmortemDiasMax": 30
   },
   "incidente": {
     "lokiQuery": "{app=\"__APP_NOME__\"} |~ \"(?i)(error|erro|exception|fatal)\"",
     "janelaMinutos": 30
+  },
+  "postmortem": {
+    "pasta": "docs/postmortems"
   },
   "ia": {
     "branches": [
@@ -43,5 +47,16 @@
     "docs/decisoes",
     "adr",
     "rfc"
-  ]
+  ],
+  "qualidade": {
+    "janelaIaDias": 28,
+    "janelaRfcDias": 90,
+    "minimoPrsIa": 3,
+    "pesosRfc": {
+      "bug": 10,
+      "incidente": 25,
+      "mudancaPlano": 5,
+      "atrasoMax": 20
+    }
+  }
 }
