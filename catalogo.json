@@ -47,10 +47,13 @@
       "id": 5,
       "slug": "rotina",
       "nome": "Rotina de desenvolvimento",
-      "resumo": "commit e PR, vídeo da feature, memória antes do limite acabar",
+      "resumo": "commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar",
       "skills": ["commit", "gravar-demo", "alerta-de-uso"],
       "comece": "/commit",
-      "com_voce": ["Para gravar demos: ter o FFmpeg instalado."]
+      "com_voce": [
+        "Para gravar demos na sua máquina: ter o FFmpeg instalado.",
+        "Para a gravação automática por PR: listar as telas em demo/config.json e, se precisar de login, cadastrar o secret DEMO_SESSAO com uma conta de teste."
+      ]
     },
     {
       "id": 6,
@@ -63,14 +66,16 @@
     },
     {
       "id": 7,
-      "slug": "release",
-      "nome": "Release automática",
-      "resumo": "versão, CHANGELOG, tag e release no GitHub a cada merge na principal",
-      "skills": ["release"],
-      "comece": "/release",
+      "slug": "entrega",
+      "nome": "Entrega",
+      "resumo": "versão e CHANGELOG a cada merge, preview por PR, deploy em etapas e rollback",
+      "skills": ["release", "deploy"],
+      "comece": "/release e depois /deploy (ele pergunta onde o projeto roda)",
       "com_voce": [
         "Criar o GitHub App (variável RELEASE_APP_ID e secret RELEASE_APP_KEY) ou o token fine-grained (secret RELEASE_TOKEN).",
-        "Deixar o check `titulo` (do workflow titulo-do-pr) obrigatório na branch principal."
+        "Deixar o check `titulo` (do workflow titulo-do-pr) obrigatório na branch principal.",
+        "Cadastrar os secrets da hospedagem nos ambientes preview, homologacao e producao do GitHub.",
+        "Fazer o preparo de uma vez na hospedagem (o /deploy mostra os passos) e desligar o deploy antigo."
       ]
     }
   ]

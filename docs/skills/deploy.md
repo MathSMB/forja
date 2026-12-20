@@ -1,0 +1,88 @@
+# deploy
+
+> Pergunta onde o projeto roda e, com as respostas, monta o deploy seguro: preview por PR, produção em etapas e rollback automático.
+
+| | |
+| --- | --- |
+| Bloco | 7 · Entrega |
+| Como chamar | `/deploy [instalar \| status \| voltar]` (só quando você chama) |
+| Onde roda | Na conversa, para entrevistar e instalar; depois, no GitHub Actions |
+| Usa IA no CI? | Não |
+| Arquivos | [`skills/deploy/`](../../skills/deploy/) |
+
+## Para que serve
+
+A `release` cria a versão; o `deploy` leva essa versão até o usuário sem susto. Cada PR ganha um
+ambiente para testar, a produção recebe a versão aos poucos, e se ela quebrar, a anterior volta
+sozinha em segundos, sem build e sem ninguém acordar de madrugada.
+
+## Quando usar
+
+- O projeto já tem (ou vai ter) servidor, e hoje o deploy é à mão ou "cada push publica".
+- Você quer voltar uma versão ruim sem pensar em como.
+
+**Quando não usar:** só para gerar versão e CHANGELOG, use a [`release`](release.md). Para
+investigar um erro em produção, a [`observabilidade`](observabilidade.md) (agente de incidente).
+
+## Como funciona
+
+```text
+entrevista (estilo grill) → instala workflows + deploy/provedor.sh da hospedagem → PR
+PR aberto  → preview com a URL comentada no PR (some quando fecha)
+tag nova   → homologação → aprovação (opcional) → produção 10% → 50% → 100%
+falhou?    → volta para a última versão boa   ·   alerta do Grafana logo depois → rollback + issue
+```
+
+1. **Entrevista.** Rodada 1: onde roda (VPS, Vercel, Fly.io, Cloud Run, AWS...), como sobe hoje,
+   quais ambientes, o que começa o deploy, se há dado sensível. Rodada 2: etapas, aprovação, rota de
+   saúde, migrações, quando voltar sozinho. Nada é instalado antes do "é isso".
+2. **Instalação.** Os workflows são iguais para qualquer hospedagem; só `deploy/provedor.sh` muda.
+   Prontos: VPS com Docker Compose, Vercel, Fly.io e Cloud Run. Outras: a IA escreve pelo modelo.
+3. **Cada etapa** confere a rota de saúde e, se houver Prometheus, a taxa de erro. Falhou, volta.
+4. **Histórico** na aba Deployments do GitHub: cada versão por ambiente, com URL. A versão que
+   precisou de rollback fica marcada e nunca é escolhida de novo.
+
+## Exemplo
+
+```text
+Você: /deploy
+IA:   Vi Dockerfile e docker-compose.yml, e um workflow que faz ssh + git pull. A release está instalada.
+      P1 · Onde roda? VPS com Docker, certo? ➡️ sim.
+      P3 · Ambientes? ➡️ preview + produção (homologação só se alguém valida antes).
+      P5 · Dado de saúde? ➡️ preview só com dados fictícios e secrets próprios.
+      ... resumo do acordo ... "é isso?"
+Você: sim
+IA:   PR #41 na branch ci/deploy. Falta: cadastrar VPS_* no ambiente producao, criar a pasta
+      /srv/app com o compose e desligar o workflow antigo de ssh.
+```
+
+## O que fica no projeto
+
+| Caminho | O que é |
+| --- | --- |
+| `.github/workflows/deploy.yml` | Versão → construir → homologação → aprovação → produção em etapas |
+| `.github/workflows/deploy-preview.yml` | Preview por PR, com comentário que se atualiza |
+| `.github/workflows/deploy-rollback.yml` | Rollback pelo alerta do Grafana ou à mão |
+| `deploy/provedor.sh` | O adaptador da hospedagem |
+| `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
+| `deploy/*.sh` | Etapas, rollback, saúde e histórico de versões |
+
+## O que precisa de você
+
+- Cadastrar os secrets da hospedagem nos ambientes `preview`, `homologacao` e `producao` do GitHub.
+- O preparo de uma vez na hospedagem (pasta e `docker login` na VPS, Workload Identity no Google,
+  desligar o deploy automático da Vercel). O `/deploy` mostra os passos.
+- Revisores no ambiente `producao-aprovacao`, se quiser aprovar antes da produção.
+
+## Conversa com outras skills
+
+- [`release`](release.md): o job `publicar` dela dispara o deploy de cada tag nova.
+- [`grill`](grill.md): a entrevista segue o formato dela.
+- [`observabilidade`](observabilidade.md): o alerta `alerta-grafana` que acorda o agente de incidente
+  também decide o rollback, e a consulta do alerta de 5xx vira a métrica das etapas.
+
+## Para saber mais
+
+- [`SKILL.md`](../../skills/deploy/SKILL.md): o roteiro completo que a IA segue.
+- [`references/entrevista.md`](../../skills/deploy/references/entrevista.md): as perguntas e onde cutucar.
+- [`references/provedores.md`](../../skills/deploy/references/provedores.md): preparo por hospedagem e como escrever um adaptador.

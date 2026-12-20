@@ -1,0 +1,137 @@
+# Rollback: volta a produção para a última versão boa, sem build, em segundos ou poucos minutos.
+#
+# Quando roda:
+#   - alerta do Grafana (o mesmo repository_dispatch "alerta-grafana" da skill observabilidade),
+#     se: rollback.automatico no config, a severidade do alerta está em rollback.severidades e o
+#     último deploy em produção tem menos de rollback.janela_minutos. Fora disso, o alerta
+#     provavelmente não é da versão nova, e quem cuida é o agente de incidente;
+#   - à mão: Actions > deploy-rollback > Run workflow.
+#
+# A versão ruim fica marcada como failure na aba Deployments e nunca é escolhida de novo.
+# Abre uma issue com a label rollback para registrar o que aconteceu.
+# Instalado pela skill deploy do kit Forja.
+name: deploy-rollback
+
+on:
+  repository_dispatch:
+    types: [alerta-grafana]
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Por que voltar"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  decidir:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.client_payload.status != 'resolved' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      voltar: ${{ steps.d.outputs.voltar }}
+      motivo: ${{ steps.d.outputs.motivo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy
+      - name: Decidir
+        id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          MOTIVO_MANUAL: ${{ inputs.motivo }}
+          ALERTA: ${{ github.event.client_payload.alertname }}
+          SEVERIDADE: ${{ github.event.client_payload.labels.severidade }}
+        run: |
+          set -euo pipefail
+          sim() { echo "voltar=true" >> "$GITHUB_OUTPUT"; echo "motivo=$1" >> "$GITHUB_OUTPUT"; echo "Vou voltar: $1" >> "$GITHUB_STEP_SUMMARY"; }
+          nao() { echo "voltar=false" >> "$GITHUB_OUTPUT"; echo "Sem rollback: $1" >> "$GITHUB_STEP_SUMMARY"; }
+          if [ "$EVENTO" = workflow_dispatch ]; then sim "manual: $MOTIVO_MANUAL"; exit 0; fi
+          C=deploy/config.json
+          [ "$(jq -r '.rollback.automatico != false' $C)" = true ] || { nao "rollback automático desligado no config."; exit 0; }
+          jq -e --arg s "$SEVERIDADE" '(.rollback.severidades // ["alta","critica"]) | index($s)' $C > /dev/null \
+            || { nao "alerta $ALERTA com severidade '$SEVERIDADE', fora de rollback.severidades."; exit 0; }
+          ATUAL="$(bash deploy/versoes.sh atual producao)" || { nao "nenhum deploy registrado em produção."; exit 0; }
+          QUANDO="$(cut -f3 <<< "$ATUAL")"
+          JANELA="$(jq -r '.rollback.janela_minutos // 60' $C)"
+          IDADE=$(( ( $(date -u +%s) - $(date -u -d "$QUANDO" +%s) ) / 60 ))
+          if [ "$IDADE" -gt "$JANELA" ]; then
+            nao "o último deploy ($(cut -f1 <<< "$ATUAL")) tem $IDADE min, mais que a janela de $JANELA min. O alerta provavelmente não é da versão."
+          else
+            sim "alerta $ALERTA ($SEVERIDADE) $IDADE min depois do deploy de $(cut -f1 <<< "$ATUAL")"
+          fi
+
+  voltar:
+    needs: decidir
+    if: ${{ needs.decidir.outputs.voltar == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    environment:
+      name: producao # sem revisores neste ambiente: rollback não espera ninguém
+      deployment: false
+    permissions:
+      contents: read
+      deployments: write
+      issues: write
+      id-token: write
+    env:
+      # Só os da sua hospedagem precisam existir; os outros ficam vazios.
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORTA: ${{ vars.VPS_PORTA }}
+      VPS_USUARIO: ${{ secrets.VPS_USUARIO }}
+      VPS_SSH_CHAVE: ${{ secrets.VPS_SSH_CHAVE }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_ORG: ${{ vars.FLY_ORG }}
+      GCP_PROJETO: ${{ vars.GCP_PROJETO }}
+      GCP_REGIAO: ${{ vars.GCP_REGIAO }}
+      GCP_WIF_PROVEDOR: ${{ vars.GCP_WIF_PROVEDOR }}
+      GCP_CONTA_SERVICO: ${{ vars.GCP_CONTA_SERVICO }}
+      PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+      PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+      SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy
+      - name: Voltar
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOTIVO: ${{ needs.decidir.outputs.motivo }}
+        run: bash deploy/voltar.sh producao "" "$MOTIVO"
+      - name: Registrar na issue
+        if: ${{ always() && steps.v.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MOTIVO: ${{ needs.decidir.outputs.motivo }}
+          RUIM: ${{ steps.v.outputs.versao_ruim }}
+          BOA: ${{ steps.v.outputs.voltou_para }}
+          RESULTADO: ${{ steps.v.outcome }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create rollback --color B60205 --description "Produção voltou para uma versão anterior" 2>/dev/null || true
+          if [ "$RESULTADO" = success ]; then
+            TITULO="Rollback: produção voltou de $RUIM para $BOA"
+            CORPO="A produção voltou sozinha para **$BOA**. A versão **$RUIM** ficou marcada como ruim e não volta mais sem um deploy novo."
+          else
+            TITULO="Rollback FALHOU: produção precisa de atenção"
+            CORPO="O rollback automático não conseguiu terminar. Confira a produção agora."
+          fi
+          printf '%s\n\n- Motivo: %s\n- Execução: %s\n\nPróximo passo: corrigir num PR novo com título fix: ..., que gera outra versão.\n' \
+            "$CORPO" "$MOTIVO" "$RUN" | gh issue create --title "$TITULO" --label rollback --body-file -
