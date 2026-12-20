@@ -1,0 +1,158 @@
+# Testes: roda os testes do projeto e cobra que o código novo chegue testado.
+# Versão Node/TypeScript. Em outra stack, a skill testes troca os comandos de cada passo
+# (veja references/stacks.md), mantendo os mesmos jobs, nomes de passo e relatórios.
+#
+# Funciona de dois jeitos:
+#   - sozinho: roda em todo PR (bloco pull_request abaixo);
+#   - dentro do quality gate: o workflow quality-gate chama este arquivo (workflow_call) e junta o
+#     resultado com as outras verificações. Nesse caso a skill setup-quality-gate apaga o bloco
+#     pull_request, para os testes não rodarem duas vezes.
+#
+# As checagens rodam todas, mesmo quando uma anterior falha (if: !cancelled()), para quem corrige
+# ver todos os problemas de uma vez. O job continua vermelho se qualquer uma falhar.
+#
+# Instalado pela skill testes. Arquivo protegido: mudanças passam por revisão humana.
+name: testes
+
+on:
+  # QG_SOZINHA_INICIO: a skill setup-quality-gate apaga daqui até QG_SOZINHA_FIM
+  pull_request:
+    branches: [__DEFAULT_BRANCH__]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+  # QG_SOZINHA_FIM
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Chamado pelo gate, github.workflow é o nome do gate; o prefixo evita colidir com o grupo dele.
+  group: testes-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Testes de unidade e integração, cobertura, regressão e mutação
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+          fetch-depth: 0 # precisa do histórico para comparar com a branch principal
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: __NODE_VERSION__
+          cache: npm
+
+      - name: Instalar dependências
+        id: deps
+        run: npm ci
+
+      # O comando também grava o resultado de cada teste em JUnit, em reports/junit/ (veja
+      # references/stacks.md). É dele que sai a detecção de testes instáveis.
+      - name: Testes com cobertura
+        id: testes
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: __TEST_COVERAGE_CMD__
+
+      # Guarda o resultado de cada teste neste commit. O workflow testes-instaveis compara as
+      # execuções do mesmo commit (re-run, PR e push) para achar o teste que falha e depois passa.
+      - name: Resultado de cada teste (para achar testes instáveis)
+        if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+        run: |
+          shopt -s nullglob
+          node .github/scripts/testes-instaveis.mjs resumir reports/junit/*.xml
+      - if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: testes-resultado-${{ github.job }}-${{ github.run_attempt }}
+          path: reports/testes-resultado.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Cobertura das linhas novas (mínimo __DIFF_COVERAGE_MIN__%)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          mkdir -p reports
+          pipx run diff-cover coverage/cobertura-coverage.xml \
+            --compare-branch=origin/__DEFAULT_BRANCH__ \
+            --fail-under=__DIFF_COVERAGE_MIN__ \
+            --markdown-report reports/cobertura-linhas-novas.md
+
+      - name: PR de bug precisa de teste de regressão
+        if: ${{ !cancelled() && contains(github.event.pull_request.labels.*.name, 'bug') }}
+        run: |
+          git diff --name-only --diff-filter=A origin/__DEFAULT_BRANCH__...HEAD | grep -E '(^|/)regression/.*\.(test|spec)\.[jt]sx?$' > /dev/null \
+            || { echo "::error::PR com a label bug precisa de um teste novo (*.test.*) numa pasta regression/"; exit 1; }
+
+      - name: Testes de mutação nos arquivos alterados
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          ARQS=$(git diff --name-only --diff-filter=AM origin/__DEFAULT_BRANCH__...HEAD \
+            | grep -E '__MUTATE_REGEX__' | paste -sd, - || true)
+          if [ -n "$ARQS" ]; then
+            npx stryker run --mutate "$ARQS"
+          else
+            echo "Nenhum arquivo de código alterado; mutação pulada."
+          fi
+
+      - name: Resumo na página da execução
+        if: always()
+        run: |
+          {
+            echo "### Testes"
+            [ -f reports/cobertura-linhas-novas.md ] && cat reports/cobertura-linhas-novas.md || echo "Sem relatório de cobertura das linhas novas."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # O arquivo-marca na raiz faz o pacote guardar os caminhos a partir da raiz do projeto
+      # (reports/..., coverage/...). Sem ele, se só uma pasta existir, o upload corta o prefixo
+      # e o gate não acha a cobertura ao juntar os relatórios.
+      - name: Guardar relatórios (o gate e o agente leem daqui)
+        if: always()
+        run: echo "testes" > relatorio-testes.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: relatorios-testes
+          path: |
+            relatorio-testes.txt
+            reports/
+            coverage/
+          if-no-files-found: ignore
+
+  # Testes de ponta a ponta dos fluxos principais (Playwright)
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: __NODE_VERSION__
+          cache: npm
+      - run: npm ci
+      - name: Testes end-to-end
+        id: e2e
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: reports/junit/e2e.xml
+        run: |
+          if ls playwright.config.* > /dev/null 2>&1; then
+            npx playwright install --with-deps
+            npx playwright test --reporter=line,junit
+          else
+            echo "::warning::Projeto ainda sem testes end-to-end (playwright.config não encontrado)."
+          fi
+      - name: Resultado de cada teste (para achar testes instáveis)
+        if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        run: |
+          shopt -s nullglob
+          node .github/scripts/testes-instaveis.mjs resumir reports/junit/*.xml
+      - if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: testes-resultado-${{ github.job }}-${{ github.run_attempt }}
+          path: reports/testes-resultado.json
+          retention-days: 30
+          if-no-files-found: ignore

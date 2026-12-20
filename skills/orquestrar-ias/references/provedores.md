@@ -1,6 +1,6 @@
 # Provedores: modelos, CLIs e limites
 
-Pesquisado em 18/12/2026. Preços por token, com cache e prompt longo: `config/precos.json` (conferido em 20/12/2026). Nomes de modelo mudam a cada poucos meses: o que manda é o que
+Conferido nas páginas oficiais em 19/12/2026. Preços por token, com cache e prompt longo: `config/precos.json` (conferido em 20/12/2026). Nomes de modelo mudam a cada poucos meses: o que manda é o que
 `ORQ detectar`, `claude /model`, `codex /model` e `agy models` mostram na sua conta. Para
 atualizar, edite `config/modelos.json`; o script lê dele.
 
@@ -28,14 +28,22 @@ Fonte: [visão geral dos modelos](https://platform.claude.com/docs/en/about-clau
 
 ## OpenAI (GPT / Codex)
 
-| Nível | Modelo | Id | Preço por milhão | Para quê |
+| Nível | Modelo | Id | Preço por milhão (entrada/saída) | Como a OpenAI descreve |
 |---|---|---|---|---|
-| máximo / forte | GPT-6.3 Astra | `gpt-6.3-astra` | US$ 8 / 40 | carro-chefe: código, frontend e design, trabalho profissional; entende áudio e vídeo; modo persistente para tarefas longas |
-| forte / equilibrado | GPT-6.2 Sol | `gpt-6.2-sol` | US$ 2 / 10 | trabalho profissional complexo e código |
-| equilibrado | GPT-6.1 Terra | `gpt-6.1-terra` | US$ 1 / 5 | uso do computador, escritório |
-| rápido | GPT-6 Luna | `gpt-6-luna` | US$ 0,10 / 0,50 | volume, tarefas focadas |
+| máximo / forte | GPT-6.3 Astra | `gpt-6.3-astra` | US$ 8 / 40 | carro-chefe "para os projetos mais difíceis"; código, frontend e design; entende áudio e vídeo |
+| forte / equilibrado | GPT-6.2 Sol | `gpt-6.2-sol` | US$ 2 / 10 | o modelo "do dia a dia, de código a agentes em escala" |
+| equilibrado (computador) | GPT-6.1 Terra | `gpt-6.1-terra` | US$ 1 / 5 | "rápido e eficiente para raciocínio visual, uso preciso do computador e escrita natural" |
+| rápido | GPT-6 Luna | `gpt-6-luna` | US$ 0,10 / 0,50 | "o mais eficiente, para tarefas focadas e de alto volume" |
 
-Os quatro ids estão na página oficial de preços da API da OpenAI (conferido em 20/12/2026).
+Os quatro ids estão na página oficial de preços da API da OpenAI (conferido em 20/12/2026). Todos com
+1,05M de contexto e 128K de saída na API. Esforço de raciocínio: `low` a `max` (Terra e Luna também
+aceitam `none`). Não há mais variantes mini, nano ou codex.
+
+No Codex, os ids são os mesmos e o contexto padrão é menor: Astra 272K, Sol 500K. O Codex também
+aceita os anteriores `gpt-6.2-astra`, `gpt-6-astra` e `gpt-6.1-sol`. O Sol substituiu o GPT-5.5
+nos planos Plus, Pro, Business, Enterprise e Edu; o Luna é o modelo do Free e do Go. O esforço se
+troca em `/model` > "More reasoning…". `gpt-5.4`, `gpt-5.4-mini` e `gpt-5.3-codex-spark` foram
+aposentados; `gpt-5.2` e `gpt-5.3-codex` estão descontinuados.
 
 - **CLI**: `codex` (npm `@openai/codex`). Sem tela: `codex exec -m <id> --sandbox read-only|workspace-write -o <arquivo> "<prompt>"`.
   `--json` dá eventos em JSON Lines. `--full-auto` foi removido; use `--sandbox workspace-write`.
@@ -46,26 +54,44 @@ Os quatro ids estão na página oficial de preços da API da OpenAI (conferido e
 - **Limite**: Plus e Business contam mensagens por 5 h (Astra 18 a 150; Luna 350 a 3.000). Pro tem
   franquia semanal. Free e Go só usam o Luna. `/status` mostra quanto resta. Modo Fast gasta 2x.
 
-Fontes: [Codex: modo sem tela](https://learn.chatgpt.com/docs/non-interactive-mode.md),
-[skills no Codex](https://learn.chatgpt.com/docs/build-skills.md),
-[GPT-6.3 Astra no Codex](https://beinsure.com/news/openai-updates-codex-with-gpt-6-3-astra/),
-[planos e limites do Codex](https://aicatchup.com/tracker/codex),
-[famílias GPT-6](https://toloka.ai/blog/gpt-models-explained/).
+Fontes oficiais: [modelos da API OpenAI](https://developers.openai.com/api/docs/models),
+[modelos no Codex](https://learn.chatgpt.com/docs/models),
+[Codex: modo sem tela](https://learn.chatgpt.com/docs/non-interactive-mode.md),
+[skills no Codex](https://learn.chatgpt.com/docs/build-skills.md).
+Limites por plano: [tracker de terceiros](https://aicatchup.com/tracker/codex) (a OpenAI só dá estimativas).
 
 ## Google (Gemini)
 
-| Nível | Modelo | Id / slug | Observação |
-|---|---|---|---|
-| máximo / forte | Gemini 4 Argon | `gemini-4-argon` | o mais capaz na API (GA em 13/10/2026); no agy, só contas Google Cloud |
-| forte | Gemini 4 Neon / Hydrogen | `gemini-4-neon-high`, `gemini-4-hydrogen-high` | o que contas Google AI Pro/Ultra recebem no agy; esforço no fim do nome (`-low` a `-xhigh`) |
-| forte (antigo) | Gemini 3.1 Pro | `gemini-3.1-pro-preview` | 1M de contexto; ainda em preview |
-| equilibrado | Gemini 3.8 Flash | `gemini-3.8-flash` / `gemini-3.8-flash-high` | engenharia de software longa e agentes |
-| rápido | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | automação em volume e subagentes |
+O Google usa **dois conjuntos de nomes**, e o script escolhe sozinho conforme o modo:
 
-Gemini 4 Carbon existe, mas é restrito a defensores de segurança. Fontes de terceiros não deixam
-claro a diferença entre Neon e Hydrogen; por isso o catálogo tenta os dois e o `detectar` escolhe
-o que aparece em `agy models`. Gemini também tem modelos de imagem (`gemini-nano-banana-2.1`),
-voz e vídeo.
+**No Antigravity CLI (`agy`)**, que é o que contas Free, Pro e Ultra usam. O esforço vai no fim do
+slug (`-low`, `-medium`, `-high`, `-xhigh`) ou em `--effort`:
+
+| Modelo | Slug | Planos | Papel segundo o Google |
+|---|---|---|---|
+| Gemini Neon | `gemini-4-neon-<esforço>` | Pro, Ultra, Enterprise | modelo de raciocínio de topo; padrão das conversas novas; 512K de contexto |
+| Gemini Carbon | `gemini-4-carbon…` | Pro, Ultra, Enterprise | raciocínio de topo, opção de planejador |
+| Gemini Helium | `gemini-helium-<esforço>` | todos | execução rápida e eficiente; padrão do Free e Plus; 512K |
+| Gemini Hydrogen | `gemini-4-hydrogen-<esforço>` | todos | executor padrão do Orchestrator |
+| Orchestrator | `gemini-pro-orchestrator` | Pro, Ultra, Enterprise | planejador (Neon) + executor (Hydrogen) na mesma conversa |
+| Claude Opus 5.5 / Sonnet 5.5 | `claude-opus-5-5-…` / `claude-sonnet-5-5-…` | Opus só em Pro pago e Ultra | planejador / executor, cota separada |
+| Argon, 3.1 Pro, 3.6–3.8 Flash | | só Enterprise no agy | |
+
+Só `gemini-4-neon-xhigh`, `gemini-helium-xhigh` e `gemini-pro-orchestrator` aparecem escritos por
+extenso na página oficial; os demais slugs seguem o mesmo padrão. Por isso o `detectar` cruza a lista
+do `config/modelos.json` com o que `agy models` devolve na sua conta e só usa o que existe lá.
+
+**Na API Gemini** (chave `GEMINI_API_KEY` ou o Gemini CLI antigo):
+
+| Nível | Modelo | Id |
+|---|---|---|
+| máximo / forte | Gemini 4 Argon | `gemini-4-argon` (raciocínio de topo, 1M de contexto) |
+| equilibrado | Gemini 3.8 Flash | `gemini-3.8-flash` (o Flash mais inteligente, para agentes e código longo) |
+| rápido | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` (estável; volume e subagentes) |
+
+Outros na API: `gemini-3.6-flash` (geração anterior), `gemini-3.1-pro-preview`, imagem
+`gemini-nano-banana-2.1`, vídeo `gemini-omni-1.1-flash`, transcrição `gemini-3.5-transcribe`,
+voz `gemini-3.8-flash-tts`.
 
 - **CLI**: desde 18/06/2026, contas Free, Google AI Pro e Ultra usam o **Antigravity CLI** (`agy`); o
   Gemini CLI (`gemini`) só atende licenças Gemini Code Assist Standard/Enterprise e chave de API paga.
@@ -81,7 +107,9 @@ voz e vídeo.
   "Individual quota reached. Please upgrade your subscription...". Com "AI Credit Overages = Always",
   ele cobra em vez de parar: deixe em "Never" se não quiser gasto extra.
 
-Fontes: [changelog da API Gemini](https://ai.google.dev/gemini-api/docs/changelog),
+Fontes oficiais: [modelos no Antigravity](https://antigravity.google/docs/models.md),
+[modelos da API Gemini](https://aistudio.google.com/docs/models),
+[changelog da API Gemini](https://ai.google.dev/gemini-api/docs/changelog),
 [Antigravity CLI](https://replicas.dev/resources/antigravity-cli),
 [guia do agy](https://continuumcode.ai/guides/antigravity-cli/),
 [skills no Antigravity](https://antigravity.google/docs/skills.md),

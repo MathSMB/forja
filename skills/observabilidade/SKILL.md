@@ -9,7 +9,7 @@ allowed-tools: Bash(bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" *), Bash(bash
 # /observabilidade
 
 Instala, no repositório em que a sessão está, a parte que **observa**. A parte que **julga** é o
-quality gate (`MathSMB/quality-gate-skill`, `/setup-quality-gate`). A regra que separa as duas:
+quality gate (bloco 1 da Forja, `/setup-quality-gate`). A regra que separa as duas:
 
 - O **gate produz**: classifica o risco, julga o código, confere o RFC/ADR, faz o merge e a amostragem.
 - A **observabilidade só lê** o que o gate deixou (labels `risco-*` e `precisa-humano`, execuções

@@ -1,0 +1,45 @@
+# Testes instáveis: uma vez por dia, lê os resultados que o workflow testes guardou nas execuções
+# dos últimos dias e acha o teste que falhou e depois passou sem mudança no código (mesmo commit).
+# Quando isso se repete em __INSTAVEIS_MINIMO__ commits ou mais, abre uma issue com a label
+# teste-instavel (ou atualiza a que já existe, ou reabre se ela foi fechada e voltou a acontecer).
+#
+# Só lê: não roda teste nem mexe no código. Funciona sozinho ou com o quality gate.
+# Instalado pela skill testes. Arquivo protegido: mudanças passam por revisão humana.
+name: testes-instaveis
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # todo dia, 06:23 UTC
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Só mostrar o que faria, sem abrir issue"
+        type: boolean
+        default: false
+
+permissions:
+  actions: read # ler os resultados guardados pelas execuções
+  contents: read
+  issues: write # abrir e atualizar as issues
+
+concurrency:
+  group: testes-instaveis
+  cancel-in-progress: false
+
+jobs:
+  detectar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false # o token não fica salvo no git do runner
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: __NODE_VERSION__
+      - name: Achar testes instáveis
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INSTAVEIS_DIAS: "__INSTAVEIS_DIAS__"
+          INSTAVEIS_MINIMO: "__INSTAVEIS_MINIMO__"
+        run: node .github/scripts/testes-instaveis.mjs detectar ${{ inputs.simular && '--simular' || '' }}

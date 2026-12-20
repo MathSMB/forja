@@ -30,20 +30,20 @@ Você ────► Orquestrador (quem estiver aberto: Claude Code, Codex ou a
 
 | Tipo de trabalho | 1ª opção | 2ª | 3ª |
 |---|---|---|---|
-| Planejar, arquitetura, RFC | Claude Opus 5.5 | GPT-6.3 Astra | Gemini 4 |
-| Código (feature, bug, refactor) | Claude Opus 5.5 | GPT-6.3 Astra | Gemini 4 |
-| Código mecânico, testes que faltam | Claude Sonnet 5.5 | GPT-6.2 Sol | Gemini 3.8 Flash |
-| Frontend e visual | GPT-6.3 Astra | Claude Opus 5.5 | Gemini 4 |
-| Revisão | GPT-6.3 Astra | Gemini 4 | Claude, **nunca quem escreveu** |
-| Documento enorme, repo inteiro | Gemini 4 | Claude Opus 5.5 | GPT-6.3 Astra |
+| Planejar, arquitetura, RFC | Claude Opus 5.5 | GPT-6.3 Astra | Gemini Neon |
+| Código (feature, bug, refactor) | Claude Opus 5.5 | GPT-6.3 Astra | Gemini Neon |
+| Código mecânico, testes que faltam | Claude Sonnet 5.5 | GPT-6.2 Sol | Gemini Neon médio |
+| Frontend e visual | GPT-6.3 Astra | Claude Opus 5.5 | Gemini Neon |
+| Revisão | GPT-6.3 Astra | Gemini Neon | Claude, **nunca quem escreveu** |
+| Documento enorme, repo inteiro | Gemini Neon | Claude Opus 5.5 | GPT-6.3 Astra |
 | Vídeo, áudio, imagem | Gemini | GPT-6.3 Astra | Claude (só imagem) |
 | Pesquisa na web | Gemini | GPT | Claude |
-| Volume (classificar, extrair, resumir muito) | Gemini Flash-Lite | Claude Haiku 5.5 | GPT-6 Luna |
-| Planilha, navegador, apps | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini Flash |
-| Problema muito difícil | Claude Fable 5.2 | GPT-6.3 Astra | Gemini 4 Argon |
+| Volume (classificar, extrair, resumir muito) | Gemini Helium | Claude Haiku 5.5 | GPT-6 Luna |
+| Planilha, navegador, apps | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini Neon médio |
+| Problema muito difícil | Claude Fable 5.2 | GPT-6.3 Astra | Gemini Neon xhigh |
 
 Os motivos de cada linha estão em `config/modelos.json` (campo `por_que`) e os detalhes de cada
-modelo em `references/provedores.md`. Para mudar a ordem, edite o JSON.
+modelo em `references/provedores.md`. Os nomes do Gemini acima são os do Antigravity CLI; com chave de API o script usa os da API (Argon, 3.8 Flash, 3.5 Flash-Lite). Se o seu plano Google for Free ou Plus, o Neon não aparece e o script cai para o Helium. Para mudar a ordem, edite o JSON.
 
 ## Limite acabou
 
@@ -115,8 +115,9 @@ observabilidade mostra o gasto por semana, por IA, por PR e o custo por PR aceit
 
 ## Limites desta versão
 
-- Os nomes de modelo foram pesquisados em 18/12/2026; os quatro ids da OpenAI foram confirmados na
-  página oficial de preços em 20/12/2026.
+- Os nomes de modelo foram conferidos nas páginas oficiais da Anthropic, OpenAI e Google em 19/12/2026;
+  os quatro ids da OpenAI foram confirmados na página oficial de preços em 20/12/2026. Mudam a cada
+  poucos meses; quando `detectar` não achar um modelo, atualize `config/modelos.json`.
 - O `gemini-4-argon` não aparece na página de preços do Gemini Developer API (é de conta Google
   Cloud), então o custo dele fica de fora do total e o bloco do PR avisa.
 - O formato de uso de cada CLI (`claude` JSON, `codex exec --json`, `agy` JSON) veio da documentação

@@ -1,0 +1,17 @@
+# Aprendizados da skill
+
+Histórico do que os projetos ensinaram ao quality gate e o que mudou na skill por causa disso.
+A skill `registrar-aprendizado` acrescenta uma linha no topo a cada aprendizado geral.
+
+Só entra aqui o que vale para outros projetos. O que é de um projeto só fica no próprio projeto.
+
+| Data | Origem | O que aconteceu | O que mudou na skill |
+| --- | --- | --- | --- |
+| 2026-12-17 | Relatório "gargalos em programação com IA" | O gargalo virou a revisão humana; o gate julgava o código, mas não se ele seguia a decisão do RFC/ADR | Camada de intenção: campo `RFC/ADR:` no PR, job `intencao` no `quality-gate`, resumo de uma tela de RFC/ADR, pastas de decisão em alto risco e audit da ONP quando houver `.spec/` |
+| 2026-12-13 | Monorepo pnpm, Next.js + Vitest (primeiro teste real) | O Stryker não achava o plugin do Vitest com pnpm | `stryker.config.mjs` aponta o caminho do plugin; seção de monorepo em `stacks.md` |
+| 2026-12-13 | Mesmo projeto | A exportação anônima da config do Stryker gerou aviso de lint, e a catraca barrou a própria instalação | Config com exportação nomeada |
+| 2026-12-13 | Mesmo projeto | A regra de regressão aceitava qualquer arquivo na pasta, até um README | A regra exige arquivo de teste numa pasta `regression/` |
+| 2026-12-13 | Mesmo projeto | O gate parava na primeira falha e escondia as outras | Todas as checagens rodam, mesmo depois de uma falha |
+| 2026-12-13 | Mesmo projeto | Monorepo com um relatório de lint e de cobertura por pacote | `reports` no `gate.config.json` e `guard.config.json` com `apenasAdicao` |
+| 2026-12-13 | Mesmo projeto | Sem acesso ao registro de pacotes, não dava para gerar o baseline localmente | A catraca sem baseline mostra as métricas do CI para virarem o baseline |
+| 2026-12-13 | Mesmo projeto | O produto tinha uma promessa ("nada sai do navegador") que nenhuma métrica cobria | Pergunta sobre a promessa do produto e `references/checagens-do-produto.md` |

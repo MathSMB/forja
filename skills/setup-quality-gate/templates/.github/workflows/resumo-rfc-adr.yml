@@ -1,0 +1,56 @@
+# Resumo de uma tela para cada RFC/ADR novo ou alterado num PR: o que muda, o que está em jogo,
+# não objetivos, se o critério de aceite é testável e onde há dúvida. Você lê o resumo e só abre o
+# documento inteiro se algo chamar atenção. Só comenta; não bloqueia nada.
+# Precisa do secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN, veja a linha QG_AUTH).
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: resumo-rfc-adr
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "__PASTA_ADR__/**"
+      - "__PASTA_RFC__/**"
+
+concurrency:
+  group: resumo-rfc-adr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  resumo:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+          fetch-depth: 0
+      - name: Documentos alterados
+        id: d
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pastas=$(jq -r '.intencao.pastasDocs | join(" ")' quality/gate.config.json)
+          # shellcheck disable=SC2086 # $pastas é uma lista de pastas, separada de propósito
+          docs=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- $pastas | grep -E '\.(md|mdx|adoc|txt)$' | tr '\n' ' ' || true)
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+      - if: steps.d.outputs.docs != ''
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH
+          prompt: "/resumo-adr ${{ steps.d.outputs.docs }}"
+          claude_args: |
+            --max-turns 15
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*)"
+      - if: steps.d.outputs.docs != '' && hashFiles('.quality-intencao/resumo.md') != ''
+        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
+        with:
+          header: resumo-rfc-adr
+          path: .quality-intencao/resumo.md

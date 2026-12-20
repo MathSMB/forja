@@ -7,7 +7,7 @@ Skill global do Claude Code. Fica em `~/.claude/skills/observabilidade/` e só r
 
 ## A ideia: separar quem julga de quem observa
 
-O **quality gate** (`MathSMB/quality-gate-skill`) forma e julga o PR. Ele classifica o risco, roda
+O **quality gate** (bloco 1 da Forja, `skills/setup-quality-gate`) forma e julga o PR. Ele classifica o risco, roda
 testes, catraca e segurança, confere o PR contra o RFC/ADR, faz o merge pelo robô e sorteia a
 amostragem. Tudo o que decide fica lá.
 

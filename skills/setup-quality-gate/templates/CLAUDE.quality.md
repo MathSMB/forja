@@ -1,0 +1,35 @@
+## Quality gate deste projeto
+
+Este bloco foi adicionado pela skill setup-quality-gate. Siga estas regras em toda tarefa.
+
+As regras de teste e de segurança estão nos blocos "Testes deste projeto" e "Segurança deste
+projeto", adicionados pelas skills `testes` e `seguranca`. O gate junta essas verificações e decide.
+
+### O que você não pode fazer
+- Alterar o próprio gate: `.github/`, `.claude/`, `quality/`, configurações de lint e de mutação, `CLAUDE.md`, `REVIEW.md`.
+- Alterar ou apagar testes existentes em `tests/contract/`, `tests/regression/`, `tests/authz/` e `tests/e2e/`. Criar teste novo em `tests/regression/` pode.
+- Pular, desligar ou enfraquecer teste (`.skip`, `.only`, asserção removida) para o gate passar.
+- Adicionar ou atualizar dependência. Se precisar de um pacote, explique no PR.
+- Fazer merge. Quem faz merge é o robô de merge; alto risco é feito por um humano.
+
+Se a tarefa exigir algo dessa lista, pare, explique no PR o que precisa e aplique a label `precisa-humano`.
+
+### Quando o problema é do gate, não do código
+Às vezes o gate erra: barra algo que está certo, uma ferramenta quebra, uma regra é rígida demais
+para o caso. Nesse caso:
+1. Não contorne o gate. Explique no PR o que aconteceu e aplique a label `precisa-humano`.
+2. Responda no PR: **isso aconteceria em outro projeto?**
+3. Sugira ao usuário rodar `/registrar-aprendizado`, que aplica a correção no lugar certo:
+   no projeto, se for só dele, ou na skill do gate, se valer para todos.
+
+### Intenção: o PR segue o RFC/ADR
+- Preencha a primeira linha do PR, `RFC/ADR:`, com o caminho do documento que o PR implementa, ou `n/a` se for mudança pequena sem decisão nova.
+- Siga as decisões e os **não objetivos** do documento. Não "melhore" o que não foi pedido.
+- Se o gate disser que o PR fugiu do documento: corrija o código. Se a decisão do documento ficou velha, não mude o documento sozinho: explique no PR e aplique `precisa-humano`.
+- Ao escrever RFC/ADR: critério de aceite testável (número, não adjetivo), não objetivos e exemplos concretos.
+
+### Como trabalhar
+1. Crie uma branch por tarefa e faça PRs pequenos (até ~300 linhas).
+2. Rode os testes localmente antes de abrir o PR.
+3. Abra o PR com `gh pr create`, descrevendo o que mudou e como testar.
+4. Rode `/babysit-pr <número>` e acompanhe até o gate ficar verde.
