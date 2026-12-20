@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill gravar-demo. Edite aqui e rode `node docs/fluxo/gerar.mjs gravar-demo`
+     (no repositório da Forja) para refazer o fluxo.png. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>gravar-demo</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css">
+<style>.lado{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.lado div{background:#fff;border:1.5px solid #c9d7f5;border-radius:9px;padding:7px 9px;font-size:13.5px}</style>
+</head><body>
+<h1><code style="font-size:34px">gravar-demo</code><br>a tela do PR, <em>sem rodar nada</em></h1>
+<p class="sub">Todo PR que mexe em tela ganha prints de antes e depois e um vídeo curto, num comentário do próprio PR. Sem IA por padrão.</p>
+<div class="legenda"><span><span class="tag auto">AUTOMÁTICO</span> roda sozinho no GitHub</span><span><span class="voce">VOCÊ</span> precisa de você</span></div>
+
+<section class="bloco azul">
+  <div class="titulo"><b>1</b>PR aberto ou push novo</div>
+  <div class="linha">
+    <div class="cx ciano"><h3>deploy <span class="tag auto">PREVIEW</span></h3>Sobe o PR num ambiente próprio e passa a URL adiante</div>
+    <div class="seta">ou</div>
+    <div class="cx"><h3 class="n">Sem preview</h3>O app sobe no próprio CI (<code>demo/config.json</code> → <code>local</code>)</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco roxo">
+  <div class="titulo"><b>2</b>Roteiro</div>
+  <div class="cx"><h3 class="n">O PR mexe em tela? Quais telas?</h3>Compara os arquivos do PR com <code>arquivos_de_tela</code> e com os <code>arquivos</code> de cada tela do config. Não mexe em tela ou é rascunho: para aqui, quase sem custo.
+    <div class="lado"><div><b>Padrão:</b> regras do config, legenda pelo título do PR. Grátis.</div><div><b>Opcional:</b> IA barata (Haiku ou Flash-Lite) escolhe as telas e escreve as legendas. Centavos.</div></div></div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>3</b>Gravar (Playwright, sem janela)</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Antes</h3>Branch principal (ou <code>antes_url</code>): um print por tela</div>
+    <div class="seta">→</div>
+    <div class="cx" style="flex:1.3"><h3 class="n">Depois</h3>Código do PR: print por tela e vídeo com cursor, destaque, legenda e os passos da tela (clicar, digitar...)</div>
+  </div>
+  <div class="nota">🎞️ FFmpeg faz o MP4 (menos de 10 MB) e um GIF curto. Erros de JS e HTTP 500 viram avisos.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Publicar</div>
+  <div class="cx"><h3 class="n">Um comentário no PR, que se atualiza a cada push</h3>Tabela antes | depois por tela, GIF, link do MP4 e os avisos. Os arquivos ficam no ramo <code>forja-demos</code> (sempre um commit só) e somem quando o PR fecha.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>5</b>Revisar com o vídeo</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Você <span class="voce">VOCÊ</span></h3>Vê a funcionalidade antes de aprovar, no próprio PR</div>
+    <div class="seta">+</div>
+    <div class="cx"><h3>orquestrar-ias</h3>A revisão cruzada baixa os prints e o vídeo e compara com o que o PR promete</div>
+  </div>
+</section>
+<div class="fundo"><b>À mão, quando quiser:</b> "grava um demo da feature X" faz um vídeo caprichado de uma jornada inteira, com zoom e legendas, para mostrar para alguém.</div>
+<div class="rodape">Forja · gravar-demo · dezembro de 2026</div>
+</body></html>
