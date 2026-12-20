@@ -114,7 +114,9 @@ function detectar() {
       modelos_da_conta: null, niveis: {}, esgotado_ate: esgotadoAte(p) };
     if (cli) info.logado = logado(p, cli);
     if (p === "google" && cli === "agy") info.modelos_da_conta = modelosDoAgy(cli);
-    for (const [nivel, candidatos] of Object.entries(c.niveis)) {
+    // agy usa slugs próprios (com esforço no nome); API e Gemini CLI antigo usam os ids da API.
+    const tabela = cli === "agy" || !c.niveis_api ? c.niveis : c.niveis_api;
+    for (const [nivel, candidatos] of Object.entries(tabela)) {
       const lista = info.modelos_da_conta;
       info.niveis[nivel] = lista ? (candidatos.find((m) => lista.some((x) => x === m || x.startsWith(m))) ?? null) : candidatos[0];
     }
@@ -149,7 +151,7 @@ function rotear(papel, { eu, autor, so, modelo } = {}) {
   const rota = [];
   for (const p of ordem) {
     const d = det.provedores[p];
-    const m = modelo || d?.niveis?.[r.nivel];
+    const m = modelo || r.modelo_preferido?.[p] || d?.niveis?.[r.nivel];
     if (d?.esgotado_ate) { pulados.push({ provedor: p, motivo: `limite esgotado até ${d.esgotado_ate}` }); continue; }
     if (p === eu) { rota.push({ provedor: p, modelo: m, modo: "eu" }); continue; }
     if (!d?.disponivel) { pulados.push({ provedor: p, motivo: "sem CLI logada nem chave de API" }); continue; }

@@ -30,20 +30,20 @@ Você ────► Orquestrador (quem estiver aberto: Claude Code, Codex ou a
 
 | Tipo de trabalho | 1ª opção | 2ª | 3ª |
 |---|---|---|---|
-| Planejar, arquitetura, RFC | Claude Opus 5.5 | GPT-6.3 Astra | Gemini 4 |
-| Código (feature, bug, refactor) | Claude Opus 5.5 | GPT-6.3 Astra | Gemini 4 |
-| Código mecânico, testes que faltam | Claude Sonnet 5.5 | GPT-6.2 Sol | Gemini 3.8 Flash |
-| Frontend e visual | GPT-6.3 Astra | Claude Opus 5.5 | Gemini 4 |
-| Revisão | GPT-6.3 Astra | Gemini 4 | Claude, **nunca quem escreveu** |
-| Documento enorme, repo inteiro | Gemini 4 | Claude Opus 5.5 | GPT-6.3 Astra |
+| Planejar, arquitetura, RFC | Claude Opus 5.5 | GPT-6.3 Astra | Gemini Neon |
+| Código (feature, bug, refactor) | Claude Opus 5.5 | GPT-6.3 Astra | Gemini Neon |
+| Código mecânico, testes que faltam | Claude Sonnet 5.5 | GPT-6.2 Sol | Gemini Neon médio |
+| Frontend e visual | GPT-6.3 Astra | Claude Opus 5.5 | Gemini Neon |
+| Revisão | GPT-6.3 Astra | Gemini Neon | Claude, **nunca quem escreveu** |
+| Documento enorme, repo inteiro | Gemini Neon | Claude Opus 5.5 | GPT-6.3 Astra |
 | Vídeo, áudio, imagem | Gemini | GPT-6.3 Astra | Claude (só imagem) |
 | Pesquisa na web | Gemini | GPT | Claude |
-| Volume (classificar, extrair, resumir muito) | Gemini Flash-Lite | Claude Haiku 5.5 | GPT-6 Luna |
-| Planilha, navegador, apps | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini Flash |
-| Problema muito difícil | Claude Fable 5.2 | GPT-6.3 Astra | Gemini 4 Argon |
+| Volume (classificar, extrair, resumir muito) | Gemini Helium | Claude Haiku 5.5 | GPT-6 Luna |
+| Planilha, navegador, apps | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini Neon médio |
+| Problema muito difícil | Claude Fable 5.2 | GPT-6.3 Astra | Gemini Neon xhigh |
 
 Os motivos de cada linha estão em `config/modelos.json` (campo `por_que`) e os detalhes de cada
-modelo em `references/provedores.md`. Para mudar a ordem, edite o JSON.
+modelo em `references/provedores.md`. Os nomes do Gemini acima são os do Antigravity CLI; com chave de API o script usa os da API (Argon, 3.8 Flash, 3.5 Flash-Lite). Se o seu plano Google for Free ou Plus, o Neon não aparece e o script cai para o Helium. Para mudar a ordem, edite o JSON.
 
 ## Limite acabou
 
@@ -100,9 +100,8 @@ node $ORQ status
 
 ## Limites desta versão
 
-- Os nomes de modelo foram pesquisados em 18/12/2026. Os ids `gpt-6.2-sol`, `gpt-6.1-terra` e
-  `gpt-6-luna` seguem o padrão do `gpt-6.3-astra` mas não foram confirmados; confira com `/model`
-  no Codex e ajuste o JSON se precisar.
+- Os nomes de modelo foram conferidos nas páginas oficiais da Anthropic, OpenAI e Google em 19/12/2026.
+  Mudam a cada poucos meses; quando `detectar` não achar um modelo, atualize `config/modelos.json`.
 - O teste foi feito com CLIs simuladas (limite, troca, revisão por outro provedor, todos esgotados).
   A primeira rodada real com as três CLIs no seu PC ainda precisa ser feita.
 - Login do Claude Code não é checado (não há comando para isso); se a CLI existir, conta como liberada
