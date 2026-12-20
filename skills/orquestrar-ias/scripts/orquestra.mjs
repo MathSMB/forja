@@ -249,6 +249,13 @@ function log(saida, evento) {
   try { appendFileSync(join(dirname(saida), "log.jsonl"), JSON.stringify({ em: new Date().toISOString(), ...evento }) + "\n"); } catch {}
 }
 
+// Na revisão, guarda os achados ("Achados: alto=N medio=N baixo=N") e quem escreveu o código revisado.
+function achadosDaRevisao(papel, r, op) {
+  if (papel !== "revisao" || r.code !== 0) return {};
+  const achados = custo.lerAchados(r.out);
+  return achados ? { achados, ...(prov(op.autor) ? { autor: prov(op.autor) } : {}) } : {};
+}
+
 async function chamar(papel, op) {
   if (!op.briefing) throw new Error("faltou --briefing <arquivo>");
   const briefing = resolve(op.briefing);
@@ -293,6 +300,7 @@ async function chamar(papel, op) {
         custo.registrar(arquivoCustos(briefing), {
           em: new Date().toISOString(), branch: branchAtual(), tarefa: basename(dirname(briefing)), papel,
           provedor: passo.provedor, modelo: passo.modelo, modo: passo.modo, ...gasto, segundos: seg, ok: r.code === 0,
+          ...achadosDaRevisao(papel, r, op),
         });
       } catch {}
     }

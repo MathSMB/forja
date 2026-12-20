@@ -71,7 +71,9 @@ Divida o pedido em partes e dê a cada uma **um** papel. `ORQ papeis` lista todo
 
 Regras de divisão:
 - **Quem escreve não revisa.** Toda parte de `codigo` ou `frontend` ganha uma parte de `revisao`
-  com `--autor <quem escreveu>`; o script tira o autor da fila.
+  com `--autor <quem escreveu>`; o script tira o autor da fila. O briefing da revisão pede a linha
+  `Achados: alto=N medio=N baixo=N` no fim (ver `references/protocolo.md`): ela vai para o placar de
+  qualidade por IA do painel da observabilidade.
 - **Use o menor nível que resolve.** `volume` e `codigo_mecanico` existem para não gastar o limite
   do modelo forte. `decisao_dificil` só depois de duas tentativas falhas no nível forte.
 - **Partes independentes podem ir em paralelo**; partes que dependem de outra esperam o resultado.
