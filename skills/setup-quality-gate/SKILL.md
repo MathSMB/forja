@@ -269,6 +269,10 @@ primeira instalação, o robô nem existe ainda na branch principal). O usuário
    (o `/install-github-app` faz os dois; recuse os workflows que ele oferece). Sem isso, a
    conferência só avisa que foi pulada.
 8. Se o dono for uma organização, criar o secret `GITLEAKS_LICENSE` (licença gratuita do Gitleaks).
+9. Nada a criar para o robô de merge: ele usa o `GITHUB_TOKEN`. Mas um merge feito com esse token
+   não dispara outros workflows da principal. Se o projeto tiver ou vier a ter a skill `release`,
+   o robô reaproveita o GitHub App dela (variável `RELEASE_APP_ID`, secret `RELEASE_APP_KEY`) ou o
+   secret `RELEASE_TOKEN`, sem mudar nada no arquivo; o App precisa estar instalado no repositório.
 
 ## Passo 9. Relatório final
 

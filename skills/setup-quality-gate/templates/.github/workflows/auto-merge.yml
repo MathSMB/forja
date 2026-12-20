@@ -5,6 +5,11 @@
 # Por isso a lista de risco e o script também vêm da branch principal, e um PR
 # que altera essas regras não muda a decisão sobre ele mesmo.
 #
+# Token: sem configurar nada, o robô usa o GITHUB_TOKEN. Só que um merge feito com ele não dispara
+# outros workflows (por exemplo, a release a cada push na principal). Se o projeto tiver o GitHub App
+# da release (vars.RELEASE_APP_ID + secret RELEASE_APP_KEY) ou o secret RELEASE_TOKEN, o robô usa
+# esse token, e o merge acorda os workflows da principal.
+#
 # Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
 name: auto-merge
 
@@ -28,7 +33,6 @@ jobs:
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       SHA: ${{ github.event.workflow_run.head_sha }}
@@ -37,7 +41,20 @@ jobs:
         with:
           persist-credentials: false # o token não fica salvo no git do runner
 
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write # labels de risco
+
       - name: Decidir e fazer o merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
         run: |
           set -euo pipefail
 
