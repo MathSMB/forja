@@ -9,7 +9,10 @@
 name: auto-merge
 
 on:
-  workflow_run:
+  # workflow_run roda com permissões de escrita, por isso é um gatilho perigoso. Aqui ele é seguro:
+  # só aceita PR do próprio repositório (não de fork), lê o script e a lista de risco da branch
+  # principal e nunca executa código do PR.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [quality-gate]
     types: [completed]
 
@@ -30,7 +33,9 @@ jobs:
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - uses: actions/checkout@v4 # branch principal: lista de risco e script vêm daqui
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ; branch principal: lista de risco e script vêm daqui
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
 
       - name: Decidir e fazer o merge
         run: |
@@ -61,7 +66,7 @@ jobs:
           if [ "$NIVEL" = "alto" ]; then
             gh pr edit "$PR" --add-label risco-alto
             MARCA="<!-- quality-gate:alto-risco -->"
-            if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -qF "$MARCA"; then
+            if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -F "$MARCA" > /dev/null; then
               gh pr comment "$PR" --body "$MARCA
           **Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
             fi

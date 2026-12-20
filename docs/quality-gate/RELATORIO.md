@@ -304,17 +304,37 @@ significa. Se o projeto ainda não tem, o job só avisa e passa.
 
 ## 7. Skill seguranca: camada de segurança
 
-**Onde fica:** `skills/seguranca/`. No projeto, `.github/workflows/seguranca.yml` (job `seguranca`)
-e o teste `tests/authz/rotas-protegidas.test.ts`. Chamada com `/seguranca` para instalar sozinha, ou
-pela `setup-quality-gate`.
+**Onde fica:** `skills/seguranca/`. No projeto, `.github/workflows/seguranca.yml` (job `seguranca`),
+`.github/seguranca/` (script de pacotes novos e lista permitida), `.github/dependabot.yml` e o teste
+`tests/authz/rotas-protegidas.test.ts`. Chamada com `/seguranca` para instalar sozinha, ou pela
+`setup-quality-gate`.
 
-| Ferramenta | O que pega | Reprova quando | Custo |
-| --- | --- | --- | --- |
-| `npm audit` | Pacote com vulnerabilidade conhecida | Vulnerabilidade crítica (alta só avisa) | Grátis |
-| Gitleaks | Senha, chave de API ou token no código | Encontrar um segredo | Grátis em conta pessoal; organização pede licença gratuita |
-| Semgrep | SQL injection, XSS, `eval`, criptografia fraca, entrada sem validação | Achado **novo** em relação à branch principal | Grátis (versão comunitária) |
-| Teste de autorização | Rota sem proteção | Rota responde sem token | Grátis |
-| Revisão de segurança por IA (opcional) | Falha de lógica que regra fixa não vê | Configurável | Usa a sua chave de API |
+| Grupo | Ferramenta | O que pega | Reprova quando | Custo |
+| --- | --- | --- | --- | --- |
+| Segredos | Checagem do `.env` | `.env` commitado ou fora do `.gitignore` | Achar um `.env` no git (o `.env.exemplo` pode) | Grátis |
+| Segredos | Gitleaks | Senha, chave de API ou token no código | Encontrar um segredo | Grátis em conta pessoal; organização pede licença gratuita |
+| Pacotes | `npm ci --ignore-scripts` | Lockfile divergente; nenhum script de pacote roda no CI | Lockfile não bate com o `package.json` | Grátis |
+| Pacotes | lockfile-lint | Pacote baixado de outro servidor, sem HTTPS ou sem hash | Qualquer um | Grátis |
+| Pacotes | `npm audit signatures` | Pacote adulterado entre o autor e o registro | Assinatura inválida | Grátis |
+| Pacotes | OSV-Scanner | Pacote malicioso conhecido (base da OpenSSF) | Encontrar um | Grátis |
+| Pacotes | `pacotes-novos.mjs` | Pacote novo com script de instalação, versão de menos de 3 dias, nome imitado | Script fora da lista ou versão recente (nome parecido avisa) | Grátis |
+| Pacotes | `npm audit` | Vulnerabilidade conhecida | Crítica (alta só avisa) | Grátis |
+| Pacotes | Dependabot | Atualiza actions e pacotes com espera de alguns dias | Não reprova: abre PR | Grátis |
+| Código | Semgrep | SQL injection, XSS, `eval`, criptografia fraca, entrada sem validação | Achado **novo** em relação à branch principal | Grátis (versão comunitária) |
+| Workflows | zizmor | Action sem SHA, permissão demais, `pull_request_target`, texto do PR virando comando | Achado alto num workflow que o PR mexeu | Grátis |
+| Acesso | Teste de autorização | Rota sem proteção | Rota responde sem token | Grátis |
+| Acesso | Revisão de segurança por IA (opcional) | Falha de lógica que regra fixa não vê | Configurável | Usa a sua chave de API |
+
+**Por que tanta atenção aos pacotes:** hoje o jeito mais comum de código malicioso entrar num projeto
+não é alguém escrever, é um pacote: um nome com uma letra trocada, uma versão nova publicada por
+quem roubou a conta do autor, ou um script que roda sozinho no `npm install` e rouba os tokens da
+máquina. Por isso o CI instala sem scripts, confere de onde cada pacote veio, procura pacotes
+maliciosos conhecidos e barra versão recém-publicada (as sequestradas costumam ser retiradas em
+poucos dias). Pacote com script legítimo (`sharp`, `esbuild`) entra numa lista que só um humano muda.
+
+**Os workflows do próprio gate:** todas as actions são fixadas por SHA (uma tag pode ser movida
+para um código malicioso; um SHA não), cada job pede só as permissões que usa e o checkout não deixa
+o token salvo no runner. O Dependabot atualiza os SHAs.
 
 **Semgrep só com achados novos:** a opção `--baseline-commit` compara com a branch principal. Num
 projeto antigo cheio de achados, o PR só reprova pelo que ele introduziu. É a mesma ideia da catraca.
@@ -677,6 +697,13 @@ ganhou os jobs `estatica` e `decisao`. Testado: os workflows passam no actionlin
 (sozinho e dentro do gate) e o passo "Decidir" foi simulado com tudo verde e com uma verificação
 vermelha. Ainda não rodou no GitHub Actions: o primeiro projeto que atualizar deve conferir que a
 catraca recebe a cobertura do pacote `relatorios-testes`.
+
+**Segurança reforçada (18/12/2026):** zizmor sem achados médios ou altos em todos os workflows
+dos modelos; actionlint com shellcheck sem erros; checagem do `.env` testada com `.env`
+commitado, `.env.exemplo`, `.gitignore` sem `.env` e `.env` em subpasta; `pacotes-novos.mjs` testado
+com pacote de script de instalação, nome a uma letra de outro e versão recente; filtro `MAL-` do
+OSV testado com um relatório de exemplo. A consulta real ao OSV e o `npm audit signatures` só
+rodam no GitHub Actions (precisam de rede).
 
 **Ainda não testado de ponta a ponta:**
 - O robô de merge e a amostragem rodando de verdade (só passam a existir depois do merge da

@@ -22,7 +22,7 @@ skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
 | Skill | Papel | Funciona sem o gate? |
 | --- | --- | --- |
 | `testes` | Verifica os testes (cobertura, linhas novas, regressão, mutação, ponta a ponta) | Sim, como workflow `testes` |
-| `seguranca` | Verifica a segurança (segredos, dependências, Semgrep, rotas sem login) | Sim, como workflow `seguranca` |
+| `seguranca` | Verifica a segurança (segredos e `.env`, pacotes maliciosos, dependências, Semgrep, workflows do GitHub, rotas sem login) | Sim, como workflow `seguranca` |
 | `setup-quality-gate` | Junta as verificações com a estática, a catraca e a conferência do RFC/ADR, e decide | Não: usa as outras duas |
 | `babysit-pr` | Cuida de um PR até o gate ficar verde, sem fazer merge | Precisa do gate |
 | `registrar-aprendizado` | Leva o que um projeto ensinou ao gate para o projeto ou para a Forja | Precisa do gate |

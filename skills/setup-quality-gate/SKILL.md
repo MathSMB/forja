@@ -253,8 +253,9 @@ primeira instalação, o robô nem existe ainda na branch principal). O usuário
 ## Passo 8. Depois do merge (entregue como checklist ao usuário)
 
 1. Em Settings › General, ligar "Automatically delete head branches".
-2. Em Settings › Actions › General › Workflow permissions, conferir que os workflows podem
-   escrever (o robô de merge precisa de `contents: write` e `pull-requests: write`).
+2. Em Settings › Actions › General › Workflow permissions, pode deixar o padrão só leitura: cada
+   workflow do gate pede no próprio arquivo as permissões que usa (o robô de merge pede
+   `contents: write` e `pull-requests: write`).
 3. Reiniciar o Claude Code no projeto e aprovar os hooks novos (comando `/hooks`), senão o guard
    não fica ativo.
 4. Rodar os PRs de teste de `references/testes-do-gate.md` e confirmar que cada um é barrado.
