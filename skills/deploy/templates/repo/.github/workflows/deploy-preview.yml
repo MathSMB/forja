@@ -27,6 +27,9 @@ jobs:
       && vars.DEPLOY_PREVIEW != 'off' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      # A skill gravar-demo usa para gravar prints e vídeo do PR neste preview.
+      url: ${{ steps.p.outputs.url }}
     environment:
       name: preview
       deployment: false

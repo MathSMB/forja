@@ -101,11 +101,23 @@ YAML
   LIGOU=sim
 fi
 
+# Gravação de demo por PR (skill gravar-demo) já instalada? Liga ela a cada preview que sobe.
+DEMO=nao
+if [ -f .github/workflows/demo-pr.yml ]; then
+  if [ -f "$AQUI/../gravar-demo/scripts/ligar-preview.sh" ]; then
+    [ "$(bash "$AQUI/../gravar-demo/scripts/ligar-preview.sh" "$DESTINO")" = ligado ] && DEMO=sim
+  else
+    DEMO=falta
+  fi
+fi
+
 echo "== deploy instalado em $DESTINO"
 echo "   hospedagem: $PROVEDOR | começa por: $GATILHO | branch principal: $BRANCH"
 echo "-- criados (${#criados[@]}):"; printf '   %s\n' "${criados[@]:-}"
 echo "-- já existiam, NÃO mexi (${#pulados[@]}):"; printf '   %s\n' "${pulados[@]:-}"
 [ "$LIGOU" = sim ] && echo "-- release.yml: job publicar agora começa o deploy de cada tag nova"
 [ "$GATILHO" = release ] && [ ! -f "$RELEASE" ] && echo "-- AVISO: gatilho release, mas não achei $RELEASE. Instale a skill release ou use --gatilho main."
+[ "$DEMO" = sim ] && echo "-- deploy-preview.yml: job demo grava prints e vídeo de cada preview (skill gravar-demo)"
+[ "$DEMO" = falta ] && echo "-- AVISO: há demo-pr.yml, mas não achei a skill gravar-demo ao lado desta; rode o instalar.sh dela para ligar ao preview."
 echo "-- placeholders que sobraram:"
 grep -ln "__[A-Z_]*__" .github/workflows/deploy*.yml deploy/config.json 2>/dev/null | sed 's#^#   #' || echo "   nenhum"
