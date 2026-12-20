@@ -1,0 +1,223 @@
+# Demo por PR: todo PR que mexe em tela ganha, num comentário, prints de antes e depois, um GIF e
+# um vídeo curto das telas alteradas. Você vê a funcionalidade antes de aprovar, sem rodar nada.
+#
+# Como roda:
+#   - Com preview (skill deploy): o deploy-preview chama este workflow com a URL do preview.
+#   - Sem preview: sobe o app aqui mesmo no CI (comandos em "local" no demo/config.json).
+# Custo: sem IA por padrão (legendas do título do PR); só minutos do Actions, uns 2 a 5 por PR.
+# IA opcional e barata para escolher as telas: ia.ativo no demo/config.json + secret
+# ANTHROPIC_API_KEY ou GEMINI_API_KEY.
+#
+# Segurança: o job que roda o código do PR (gravar) só tem leitura e não vê a chave da IA. Quem
+# escreve (publicar) só usa os scripts da branch principal. PR de fork não é gravado.
+# Desligar: variável do repositório DEMO_PR=off, ou "ativo": false no demo/config.json.
+# Instalado pela skill gravar-demo do kit Forja.
+name: demo-pr
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+  workflow_call:
+    inputs:
+      url:
+        description: URL do preview do PR (vazio = sobe o app no CI)
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: demo-pr-${{ github.event.pull_request.number }}-${{ inputs.url != '' }}
+  cancel-in-progress: true
+
+jobs:
+  roteiro:
+    if: >-
+      ${{ github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && vars.DEMO_PR != 'off' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      gravar: ${{ steps.r.outputs.gravar }}
+    steps:
+      # Scripts da branch principal: nada do PR roda aqui (é onde fica a chave da IA).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: |
+            demo
+            deploy
+            .github/workflows
+      - name: Quem grava?
+        id: quem
+        env:
+          URL: ${{ inputs.url }}
+          PREVIEW_VAR: ${{ vars.DEPLOY_PREVIEW }}
+        run: |
+          if [ ! -f demo/roteiro.mjs ]; then
+            echo "A branch principal ainda não tem o demo/ (este deve ser o PR que instala). Nada a gravar."
+            echo "seguir=nao" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Sem URL, mas com preview ligado que chama este workflow: o preview grava, aqui não.
+          if [ -z "$URL" ] && grep -qs 'demo-pr.yml' .github/workflows/deploy-preview.yml \
+             && [ "$PREVIEW_VAR" != off ] \
+             && [ "$(jq -r '.preview.ativo != false' deploy/config.json 2>/dev/null || echo false)" = true ]; then
+            echo "Quem grava é o deploy-preview, depois que o preview subir."
+            echo "seguir=nao" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "seguir=sim" >> "$GITHUB_OUTPUT"
+      - name: Escolher as telas
+        id: r
+        if: ${{ steps.quem.outputs.seguir == 'sim' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node demo/roteiro.mjs --pr "$PR" --saida demo-saida/roteiro.json
+          cp demo/gravar.mjs demo/editar.sh demo/subir.sh demo-saida/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.r.outputs.gravar == 'sim' }}
+        with:
+          name: demo-roteiro
+          path: demo-saida
+          retention-days: 1
+
+  gravar:
+    needs: roteiro
+    if: ${{ needs.roteiro.outputs.gravar == 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PREVIEW_URL: ${{ inputs.url }}
+      DEMO_SESSAO: ${{ secrets.DEMO_SESSAO }}
+      DEMO_ENV: ${{ secrets.DEMO_ENV }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-roteiro
+          path: ${{ runner.temp }}/demo
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Preparar o Playwright
+        working-directory: ${{ runner.temp }}/demo
+        run: |
+          npm init -y > /dev/null
+          npm i --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Código do PR
+        if: ${{ inputs.url == '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: depois
+          persist-credentials: false
+      - name: Código da branch principal (para o "antes")
+        id: base
+        if: ${{ inputs.url == '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: antes
+          persist-credentials: false
+      - name: Gravar o antes
+        continue-on-error: true
+        env:
+          D: ${{ runner.temp }}/demo
+        run: |
+          ANTES="$(jq -r '.antes_url' "$D/roteiro.json")"
+          if [ -z "$ANTES" ] && [ -d antes ]; then
+            bash "$D/subir.sh" antes "$D/roteiro.json"
+            ANTES="$(jq -r '.local.url' "$D/roteiro.json")"
+            trap 'bash "$D/subir.sh" --parar antes' EXIT
+          fi
+          [ -n "$ANTES" ] || { echo "Sem URL do antes (antes_url no demo/config.json): só o depois."; exit 0; }
+          node "$D/gravar.mjs" --roteiro "$D/roteiro.json" --url "$ANTES" --modo antes --saida "$D"
+      - name: Gravar o depois
+        env:
+          D: ${{ runner.temp }}/demo
+        run: |
+          URL="$PREVIEW_URL"
+          if [ -z "$URL" ]; then
+            bash "$D/subir.sh" depois "$D/roteiro.json"
+            URL="$(jq -r '.local.url' "$D/roteiro.json")"
+            trap 'bash "$D/subir.sh" --parar depois' EXIT
+          fi
+          node "$D/gravar.mjs" --roteiro "$D/roteiro.json" --url "$URL" --modo depois --saida "$D"
+      - name: Editar o vídeo
+        run: bash "${{ runner.temp }}/demo/editar.sh" "${{ runner.temp }}/demo"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: demo-pr-${{ github.event.pull_request.number }}
+          path: |
+            ${{ runner.temp }}/demo/*.png
+            ${{ runner.temp }}/demo/*.json
+            ${{ runner.temp }}/demo/demo.mp4
+            ${{ runner.temp }}/demo/demo.gif
+          retention-days: 30
+          if-no-files-found: ignore
+
+  publicar:
+    needs: [roteiro, gravar]
+    if: ${{ always() && needs.roteiro.outputs.gravar == 'sim' && needs.gravar.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: demo
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: demo-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/demo
+      - name: Guardar e comentar no PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/demo"
+          bash demo/publicar.sh "$PR" "$RUNNER_TEMP/demo"
+
+  limpar:
+    if: >-
+      ${{ github.event.action == 'closed' && inputs.url == ''
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: demo
+      - name: Apagar o demo do PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f demo/publicar.sh ] || exit 0
+          bash demo/publicar.sh "$PR" --remover
