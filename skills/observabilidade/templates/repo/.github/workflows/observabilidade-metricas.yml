@@ -20,6 +20,7 @@ on:
     paths:
       - 'observabilidade/painel/**'
       - 'observabilidade/metricas-fluxo.mjs'
+      - 'observabilidade/custo-ia.mjs'
       - 'observabilidade/config.json'
 
 permissions:

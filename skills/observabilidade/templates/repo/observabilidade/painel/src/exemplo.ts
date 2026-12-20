@@ -1,6 +1,7 @@
 // Dados de exemplo: usados em `npm run dev` quando não há metricas.json,
 // ou no painel publicado com ?exemplo na URL (para mostrar o painel antes da primeira semana).
 import type { Metricas, PrSemana, Risco, Semana } from './tipos';
+import { custoExemplo } from './exemploCusto';
 
 function aleatorio(semente: number) {
   let s = semente;
@@ -104,6 +105,7 @@ export function gerarExemplo(): Metricas {
       prsGrandesPct: pct(prs.filter((p) => p.linhas > 400).length, mergeados),
       correcoesPct: pct(prs.filter((p) => p.correcao).length, mergeados),
       comDecisaoPct: pct(prs.filter((p) => p.decisao).length, mergeados),
+      custoIa: t >= 3 ? custoExemplo(t, prs) : null, // o custo só aparece depois que a orquestrar-ias entrou
       abertos: esperando + 4 + Math.round(r() * 6),
       parados: Math.round(r() * 3),
       ia: {

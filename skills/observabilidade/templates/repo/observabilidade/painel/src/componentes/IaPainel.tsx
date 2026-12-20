@@ -5,6 +5,7 @@ import { useCores } from '../tema';
 import { Tendencia } from './Graficos';
 import Titulo from './Titulo';
 import Precisa2 from './Precisa2';
+import CustoIa from './CustoIa';
 
 export default function IaPainel({ historico, atual }: { historico: Semana[]; atual: Semana }) {
   const c = useCores();
@@ -82,6 +83,9 @@ export default function IaPainel({ historico, atual }: { historico: Semana[]; at
             <li>Revert de IA subindo: o gate precisa de um teste a mais nessa área.</li>
           </ul>
         </Card>
+      </Col>
+      <Col span={24}>
+        <CustoIa historico={historico} atual={atual} />
       </Col>
     </Row>
   );

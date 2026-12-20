@@ -18,6 +18,7 @@
 //   correcoesPct           PRs de correção (fix:, hotfix, label bug) / mergeados: proxy do retrabalho (DORA)
 //   comDecisaoPct          PRs que citam um ADR/RFC / mergeados
 //   ia                     PRs feitos por IA (config "ia"): quantos, aceitação e tempo até o merge
+//   custoIa                quanto a IA gastou nos PRs fechados na semana (bloco da orquestrar-ias; ver custo-ia.mjs)
 //   abertos, parados       PRs abertos e os parados há mais de 7 dias
 //   mttrIncidenteHoras     mediana entre abrir e fechar os incidentes fechados na semana
 //   prs                    a lista dos PRs mergeados na semana (para a tabela do painel)
@@ -28,6 +29,7 @@
 //
 // Instalado pela skill observabilidade.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { lerCusto, resumoCusto } from './custo-ia.mjs';
 
 const API = process.env.GITHUB_API_URL ?? 'https://api.github.com';
 const TOKEN = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? '';
@@ -191,6 +193,8 @@ const iaMerge = detalhes.filter(ehIA);
 const iaFechados = fechadosDet.filter(ehIA);
 const humanos = detalhes.filter((d) => !ehIA(d));
 const leadDe = (xs) => r1(mediana(xs.map((d) => horas(d.created_at, d.merged_at))));
+// Custo de IA: do bloco que a orquestrar-ias põe no corpo do PR (mergeados e descartados)
+const custoIa = resumoCusto(detalhes, fechadosDet);
 
 // PRs abertos e parados (sem atualização há mais de 7 dias)
 const abertos = await buscar(`repo:${REPO} is:pr is:open draft:false`);
@@ -220,6 +224,7 @@ const dado = {
   prsGrandesPct: pct(detalhes.filter((d) => linhas(d) > regua.prGrandeLinhas).length, detalhes.length),
   correcoesPct: pct(detalhes.filter(ehCorrecao).length, detalhes.length),
   comDecisaoPct: pct(detalhes.filter(citaDecisao).length, detalhes.length),
+  custoIa,
   abertos: abertos.length,
   parados: parados.length,
   ia: {
@@ -247,6 +252,7 @@ const dado = {
       correcao: ehCorrecao(d),
       decisao: citaDecisao(d),
       revertido: revertidos.includes(d.number),
+      custoUsd: lerCusto(d.body)?.total_usd ?? null,
     })),
   fila: filaLista.slice(0, 20).map((p) => ({
     numero: p.number,

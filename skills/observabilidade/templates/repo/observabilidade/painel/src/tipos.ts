@@ -24,6 +24,7 @@ export interface PrSemana {
   correcao: boolean;
   decisao: boolean;
   revertido: boolean;
+  custoUsd?: number | null; // custo de IA do PR (bloco da orquestrar-ias)
 }
 
 export interface Incidente {
@@ -57,6 +58,7 @@ export interface Semana {
   prsGrandesPct?: number;
   correcoesPct?: number;
   comDecisaoPct?: number;
+  custoIa?: CustoIa | null;
   abertos?: number;
   parados?: number;
   ia?: {
@@ -94,4 +96,36 @@ export interface Metricas {
   versao?: number;
   decisoes?: Decisao[];
   semanas: Semana[];
+}
+
+// Custo de IA da semana, somado do bloco que a skill orquestrar-ias põe no corpo do PR.
+// Em US$, pelo preço da API (na CLI com assinatura é o equivalente).
+export type Provedor = 'anthropic' | 'openai' | 'google';
+
+export interface CustoPr {
+  numero: number;
+  titulo: string;
+  url: string;
+  aceito: boolean;
+  usd: number;
+  tokens: number;
+  porIa: { provedor: Provedor; modelo: string; usd: number }[];
+  tarefas: { id: string; papel: string | null; provedor: Provedor; modelo: string; usd: number }[];
+}
+
+export interface CustoIa {
+  totalUsd: number;
+  aceitosUsd: number;
+  descartadosUsd: number;
+  prsComCusto: number;
+  prsAceitosComCusto: number;
+  porPrAceitoUsd: number | null;
+  medianaPorPrUsd: number;
+  tokens: number;
+  chamadas: number;
+  semPreco: number;
+  porProvedor: Partial<Record<Provedor, number>>;
+  porModelo: { provedor: Provedor; modelo: string; usd: number; tokens: number; chamadas: number }[];
+  porPapel: { papel: string; usd: number }[];
+  prs: CustoPr[];
 }

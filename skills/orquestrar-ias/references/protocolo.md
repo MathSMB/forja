@@ -88,7 +88,21 @@ Quem retomar: leia este arquivo, rode `ORQ detectar`, continue da tabela e apagu
 O script grava na primeira linha de cada resultado:
 
 ```
-<!-- orquestra: papel=codigo provedor=openai modelo=gpt-6.3-astra modo=cli segundos=412 em=2026-12-18T19:52:10Z -->
+<!-- orquestra: papel=codigo provedor=openai modelo=gpt-6.3-astra modo=cli segundos=412 usd=0.2053 tokens=35345 em=2026-12-18T19:52:10Z -->
 ```
 
-É daí que o orquestrador tira "quem fez o quê" para o relatório final.
+É daí que o orquestrador tira "quem fez o quê" para o relatório final. `usd` e `tokens` só aparecem
+quando a CLI informa o uso.
+
+## Registro de custo
+
+`.orquestra/custos.jsonl`, uma linha por chamada (inclusive as que falharam, porque o token foi gasto):
+
+```json
+{"em":"2026-12-20T00:52:54Z","branch":"feat/login","tarefa":"20261220-0950-login","papel":"revisao","provedor":"openai","modelo":"gpt-6.3-astra","modo":"cli","uso":{"entrada":22241,"cache_leitura":12544,"cache_escrita":0,"saida":560},"usd":0.2053,"fonte_usd":"tabela","segundos":412,"ok":true}
+```
+
+`entrada` é a entrada sem cache. `fonte_usd`: `cli` (o `claude` calculou), `tabela` (`config/precos.json`)
+ou `null` (modelo sem preço). `ORQ custo --publicar` resume as linhas da branch num bloco entre
+`<!-- forja-custo-ia:inicio -->` e `<!-- forja-custo-ia:fim -->` no corpo do PR; o JSON do bloco é o
+que o `observabilidade/custo-ia.mjs` lê.

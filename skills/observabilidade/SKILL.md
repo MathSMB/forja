@@ -69,6 +69,7 @@ O que vai para o projeto:
 | --- | --- |
 | `observabilidade/config.json` | Endereço do Grafana, ramo do painel, régua, consulta do Loki |
 | `observabilidade/metricas-fluxo.mjs` | Lê PRs, execuções do gate e issues; grava `metricas.json` |
+| `observabilidade/custo-ia.mjs` | Soma o custo de IA que a skill `orquestrar-ias` põe no corpo de cada PR (aba IA do painel) |
 | `observabilidade/painel/` | Painel próprio em React (Vite + Ant Design): código-fonte. O workflow faz `npm ci`, o build e publica no GitHub Pages |
 | `.github/workflows/observabilidade-metricas.yml` | Segunda 8h: métricas, painel, IA se a régua estourar, issue |
 | `.github/workflows/observabilidade-incidente.yml` | Alerta do Grafana → IA lê o Loki e abre PR de correção com `precisa-humano` |
