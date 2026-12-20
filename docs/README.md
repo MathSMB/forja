@@ -12,9 +12,13 @@ para pessoas e para IAs que precisam descobrir qual skill usar.
 
 ## O caminho de uma ideia até a produção
 
+![Forja: da ideia até a produção](forja-fluxo.png)
+
+A mesma coisa em texto, para quem lê sem imagem:
+
 ```text
- ideia ──► brainstorm ──► rfc ──────────► código ──► commit ──► PR
-            (pesquisa)    (PRD, RFC, ADR)   │                    │
+ ideia ──► brainstorm ──► rfc ──────────► código ──► commit ──► PR ──► preview (deploy) ──► gravar-demo
+            (pesquisa)    (PRD, RFC, ADR)   │                    │     (prints de antes/depois e vídeo no PR)
               └── grill ──┘                 │ orquestrar-ias     ▼
                 (decisões)                  │ (divide entre IAs) quality gate: testes + seguranca + decisão
                                             │                    │  vermelho → babysit-pr
@@ -25,7 +29,7 @@ para pessoas e para IAs que precisam descobrir qual skill usar.
            registrar-aprendizado ◄── postmortem ◄── incidente ◄── produção ◄── observabilidade
            (o gate fica mais forte)                                            (painel e Grafana)
 
- Em qualquer momento: features (onde estamos?), gravar-demo (prova em vídeo), alerta-de-uso (limite acabando)
+ Em qualquer momento: features (onde estamos?), gravar-demo à mão (demo caprichado), alerta-de-uso (limite acabando)
 ```
 
 ## Todas as skills
@@ -62,7 +66,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | Skill | Em uma linha | Como chamar |
 | --- | --- | --- |
 | [commit](skills/commit.md) | Commits atômicos e um PR por feature, sem atribuição de IA | `/commit` |
-| [gravar-demo](skills/gravar-demo.md) | Vídeo curto do app rodando, com destaque e legendas | "grava um demo" |
+| [gravar-demo](skills/gravar-demo.md) | Prints de antes/depois e vídeo em cada PR que mexe em tela; demo caprichado quando você pede | sozinha em cada PR; "grava um demo" |
 | [alerta-de-uso](skills/alerta-de-uso.md) | Salva a memória da tarefa antes do limite acabar | sozinha, no aviso de limite |
 
 ### 6 · Orquestração entre IAs
@@ -96,7 +100,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | Colocar no ar, preview por PR, voltar versão em produção | [deploy](skills/deploy.md) |
 | "Divide entre as IAs", "segunda opinião", "meu limite acabou" (com outra IA disponível) | [orquestrar-ias](skills/orquestrar-ias.md) |
 | "Meu limite está acabando" (para salvar e parar) | [alerta-de-uso](skills/alerta-de-uso.md) |
-| "Grava um vídeo da feature" | [gravar-demo](skills/gravar-demo.md) |
+| "Grava um vídeo da feature", "quero ver a tela em cada PR" | [gravar-demo](skills/gravar-demo.md) |
 
 ## Skills que vão para o projeto
 
@@ -124,6 +128,7 @@ Algumas skills ou partes delas ainda estão em PR. Atualize esta lista quando ca
 | [#6](https://github.com/MathSMB/forja/pull/6) | Reforço da `seguranca` (`.env`, pacotes maliciosos, workflows) |
 | [#7](https://github.com/MathSMB/forja/pull/7) | Placar de qualidade por IA e nota de cada RFC/ADR |
 | [#9](https://github.com/MathSMB/forja/pull/9) | Skill `deploy` e a página dela; o bloco 7 vira "Entrega" (`release` + `deploy`) |
+| [#10](https://github.com/MathSMB/forja/pull/10) | `gravar-demo` automática em cada PR; imagem do fluxo no repositório |
 
 ## Como documentar uma skill nova
 
@@ -131,4 +136,9 @@ Algumas skills ou partes delas ainda estão em PR. Atualize esta lista quando ca
    seções, na mesma ordem.
 2. Adicione uma linha na tabela do bloco dela, neste índice, e uma linha em "Qual skill usar?".
 3. Se ela se liga a outras, cite nas duas páginas, em "Conversa com outras skills".
-4. Rode `npm test`: ele falha se alguma pasta em `skills/` não tiver página aqui ou não estiver no índice.
+4. **Imagens do fluxo, no mesmo PR:**
+   - a da skill: `skills/<nome>/fluxo.html` (estilo em `docs/fluxo/estilo.css`), mostrada na página dela;
+   - a geral: ponha a skill em `docs/fluxo/forja.html`.
+   Depois rode `node docs/fluxo/gerar.mjs` para refazer os PNGs e confira as imagens.
+5. Rode `npm test`: ele falha se alguma pasta em `skills/` não tiver página aqui, não estiver no
+   índice, faltar na imagem geral do fluxo, ou tiver `fluxo.png` que a página não mostra.

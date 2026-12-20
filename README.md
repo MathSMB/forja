@@ -6,6 +6,8 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 **O que cada skill faz, com fluxo e exemplo: [docs/README.md](docs/README.md).** Comece por lá
 (pessoa ou IA) para escolher a skill certa.
 
+![Forja: da ideia até a produção](docs/forja-fluxo.png)
+
 ## Blocos
 
 | # | Bloco | Skills | O que faz |
@@ -14,7 +16,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
-| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, vídeo da feature, memória antes do limite acabar |
+| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
 
@@ -84,6 +86,10 @@ para instalar em uma só.
 Cada skill fica em `skills/<nome>/` e os blocos em `catalogo.json`. Arquivos `.gitignore` dentro das
 skills ficam como `_gitignore`, porque o npm os descarta do pacote; o instalador devolve o nome.
 Testes: `npm test`.
+
+Skill nova, no mesmo PR: página em `docs/skills/` (copie o `_modelo.md`), linha no índice, imagem
+do fluxo dela (`skills/<nome>/fluxo.html`) e a skill na imagem geral (`docs/fluxo/forja.html`).
+`node docs/fluxo/gerar.mjs` refaz os PNGs. O passo a passo está no fim de [docs/README.md](docs/README.md).
 
 ## Licença e créditos
 
