@@ -2,6 +2,7 @@
 // ou no painel publicado com ?exemplo na URL (para mostrar o painel antes da primeira semana).
 import type { Metricas, PrSemana, Risco, Semana } from './tipos';
 import { custoExemplo } from './exemploCusto';
+import { qualidadeIaExemplo, qualidadeRfcExemplo } from './exemploQualidade';
 
 function aleatorio(semente: number) {
   let s = semente;
@@ -106,6 +107,8 @@ export function gerarExemplo(): Metricas {
       correcoesPct: pct(prs.filter((p) => p.correcao).length, mergeados),
       comDecisaoPct: pct(prs.filter((p) => p.decisao).length, mergeados),
       custoIa: t >= 3 ? custoExemplo(t, prs) : null, // o custo só aparece depois que a orquestrar-ias entrou
+      qualidadeIa: t >= 2 ? qualidadeIaExemplo(t) : null,
+      qualidadeRfc: t >= 1 ? qualidadeRfcExemplo(t) : null,
       abertos: esperando + 4 + Math.round(r() * 6),
       parados: Math.round(r() * 3),
       ia: {

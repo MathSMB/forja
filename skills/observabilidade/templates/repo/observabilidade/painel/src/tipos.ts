@@ -59,6 +59,8 @@ export interface Semana {
   correcoesPct?: number;
   comDecisaoPct?: number;
   custoIa?: CustoIa | null;
+  qualidadeIa?: QualidadeIa | null;
+  qualidadeRfc?: QualidadeRfc | null;
   abertos?: number;
   parados?: number;
   ia?: {
@@ -128,4 +130,53 @@ export interface CustoIa {
   porModelo: { provedor: Provedor; modelo: string; usd: number; tokens: number; chamadas: number }[];
   porPapel: { papel: string; usd: number }[];
   prs: CustoPr[];
+}
+
+// Placar de qualidade por IA (qualidade.mjs), numa janela de semanas (padrão: 28 dias).
+export interface QualidadeIaItem {
+  nome: string; // Claude, Codex, Gemini, Copilot...
+  mergeados: number;
+  descartados: number;
+  aceitacaoPct: number | null;
+  retrabalho: number;
+  retrabalhoPct: number | null;
+  revertidos: number;
+  pedidosMudancaPorPr: number | null;
+  prsRevisados: number;
+  achados: { alto: number; medio: number; baixo: number } | null;
+  achadosPorPr: number | null;
+  gravesPorPr: number | null;
+  custoPorAceitoUsd: number | null;
+  nota: number | null; // 0 a 100; null quando a amostra é pequena
+}
+
+export interface QualidadeIa {
+  janelaDias: number;
+  ias: QualidadeIaItem[];
+}
+
+// Índice de qualidade por RFC/ADR (qualidade.mjs), numa janela maior (padrão: 90 dias).
+export interface QualidadeRfcItem {
+  id: string; // RFC-3, ADR-7
+  titulo: string;
+  url: string | null;
+  status: string | null;
+  prs: number;
+  bugs: number;
+  incidentes: number;
+  mudancasPlano: number;
+  previstoDias: number | null;
+  realDias: number | null;
+  desvioPct: number | null;
+  nota: number;
+  prsCorrecao: number[];
+}
+
+export interface QualidadeRfc {
+  janelaDias: number;
+  avaliados: number;
+  notaMedia: number | null;
+  comBug: number;
+  comPrazo: number;
+  rfcs: QualidadeRfcItem[];
 }

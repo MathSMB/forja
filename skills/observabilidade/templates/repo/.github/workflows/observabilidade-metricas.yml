@@ -21,6 +21,7 @@ on:
       - 'observabilidade/painel/**'
       - 'observabilidade/metricas-fluxo.mjs'
       - 'observabilidade/custo-ia.mjs'
+      - 'observabilidade/qualidade.mjs'
       - 'observabilidade/config.json'
 
 permissions:
