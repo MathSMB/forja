@@ -7,6 +7,24 @@ formato Cobertura XML (o diff-cover lê). Troque só os comandos.
 Antes de usar qualquer ferramenta abaixo, confira na documentação dela o comando atual: versões
 mudam. Rode localmente antes de colocar no workflow.
 
+## Resultado de cada teste em JUnit (para os testes instáveis)
+
+O detector de testes instáveis lê qualquer arquivo JUnit XML em `reports/junit/`. Acrescente ao
+comando de testes do projeto:
+
+| Framework | Como gravar o JUnit |
+| --- | --- |
+| Vitest | `--reporter=default --reporter=junit --outputFile.junit=reports/junit/unidade.xml` |
+| Jest | Pacote `jest-junit` (devDependency, ou instalado só no CI): `--reporters=default --reporters=jest-junit` com a variável `JEST_JUNIT_OUTPUT_DIR=reports/junit` |
+| Playwright | Já vem no job `e2e`: `--reporter=line,junit` com `PLAYWRIGHT_JUNIT_OUTPUT_FILE=reports/junit/e2e.xml` |
+| pytest | `--junitxml=reports/junit/unidade.xml` |
+| Maven | O Surefire já grava em `target/surefire-reports/`; passe esses arquivos ao `resumir` |
+| Gradle | Já grava em `build/test-results/test/`; passe esses arquivos ao `resumir` |
+
+Monorepo: um arquivo por pacote (`reports/junit/<pacote>.xml`, com caminho a partir da raiz). Se o
+runner repetir teste que falhou (retry), o JUnit traz as duas tentativas e o detector conta a
+oscilação também.
+
 ## Node / TypeScript (modelo padrão)
 
 | Camada | Ferramenta | Comando típico |
