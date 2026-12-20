@@ -1,0 +1,245 @@
+# Quality gate: roda em todo PR para a branch principal, junta o resultado de cada verificação e
+# decide se o PR passa. Quem verifica são peças próprias; o gate só reúne e decide:
+#
+#   estatica   tipagem, lint, duplicação (neste arquivo)
+#   testes     workflow testes.yml, instalado pela skill testes
+#   seguranca  workflow seguranca.yml, instalado pela skill seguranca
+#   intencao   a IA confere o PR contra o RFC/ADR citado (neste arquivo)
+#   decisao    junta os relatórios, roda a catraca e diz se o PR passa
+#
+# O robô de merge (auto-merge.yml) só age quando este workflow inteiro termina verde.
+# Versão Node/TypeScript. Em outra stack, a skill setup-quality-gate troca os comandos
+# (veja references/stacks.md), mantendo os mesmos jobs e nomes.
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: quality-gate
+
+on:
+  pull_request:
+    branches: [__DEFAULT_BRANCH__]
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: quality-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  QG_DEFAULT_BRANCH: __DEFAULT_BRANCH__
+
+jobs:
+  # Camada estática: gera os relatórios de lint e duplicação para a catraca
+  estatica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: __NODE_VERSION__
+          cache: npm
+
+      - name: Instalar dependências
+        id: deps
+        run: npm ci
+
+      - name: Tipagem
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: __TYPECHECK_CMD__
+
+      - name: Lint (relatório para a catraca)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: mkdir -p reports && (__LINT_REPORT_CMD__ || true)
+
+      - name: Duplicação de código
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npx --yes jscpd@4 __SRC_DIRS__ --reporters json --output reports/jscpd --silent
+
+      - name: Audit da spec (ONP), se o projeto usa .spec/
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && hashFiles('.spec/**') != '' }}
+        run: npx --yes @onovoprogramador/onp-spec audit --ci
+
+      # O arquivo-marca na raiz faz o pacote guardar os caminhos a partir da raiz (reports/...).
+      - name: Guardar relatórios
+        if: always()
+        run: echo "estatica" > relatorio-estatica.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorios-estatica
+          path: |
+            relatorio-estatica.txt
+            reports/
+          if-no-files-found: ignore
+
+  # Testes: unidade, cobertura, linhas novas, regressão, mutação e ponta a ponta (skill testes)
+  testes:
+    uses: ./.github/workflows/testes.yml
+    secrets: inherit
+
+  # Segurança: Gitleaks, auditoria de pacotes, Semgrep e teste de autorização (skill seguranca)
+  seguranca:
+    uses: ./.github/workflows/seguranca.yml
+    secrets: inherit
+
+  # Camada de intenção: a IA confere se o PR seguiu o RFC/ADR citado no campo "RFC/ADR:" da
+  # descrição. Fica neste workflow para o robô de merge só agir depois dela: se o PR fugiu do
+  # documento, o job fica vermelho e não há merge. Sem documento citado (ou "n/a"), não gasta IA.
+  # Precisa do secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN, veja a linha QG_AUTH).
+  intencao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ler o campo RFC/ADR do PR
+        id: campo
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          TEM_CHAVE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          node quality/intencao.mjs >> "$GITHUB_OUTPUT"
+          echo "tem_chave=$TEM_CHAVE" >> "$GITHUB_OUTPUT"
+
+      - name: Campo obrigatório ausente
+        if: steps.campo.outputs.falhar == 'true'
+        run: exit 1
+
+      - name: Sem chave da Anthropic
+        if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave != 'true'
+        run: echo "::warning::PR cita um RFC/ADR, mas falta o secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN). Conferência pulada."
+
+      - name: Conferir o PR contra o RFC/ADR
+        if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave == 'true'
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/conferir-adr ${{ github.repository }} ${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.sha }}"
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),mcp__github_inline_comment__create_inline_comment"
+
+      - name: Comentário da conferência no PR
+        if: always() && hashFiles('.quality-intencao/comentario.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: intencao
+          path: .quality-intencao/comentario.md
+
+      - name: Veredito
+        if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave == 'true'
+        run: |
+          f=.quality-intencao/veredito.json
+          v=$( [ -f "$f" ] && jq -r '.veredito' "$f" || echo "sem-veredito" )
+          echo "Conferência contra o RFC/ADR: $v"
+          [ "$v" = "segue" ] || { echo "::error::O PR não seguiu o RFC/ADR ($v). Veja o comentário no PR."; exit 1; }
+
+  # Decisão: junta os relatórios de todas as verificações, roda a catraca e diz se o PR passa.
+  # Roda mesmo quando uma verificação falhou, para o comentário mostrar tudo de uma vez.
+  decisao:
+    needs: [estatica, testes, seguranca, intencao]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # a catraca lê o baseline da branch principal
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: __NODE_VERSION__
+
+      - name: Juntar os relatórios das verificações
+        uses: actions/download-artifact@v4
+        with:
+          pattern: relatorios-*
+          merge-multiple: true
+
+      - name: Coletar métricas
+        id: coletar
+        continue-on-error: true
+        run: node quality/collect-metrics.mjs
+
+      - name: Catraca (nenhuma métrica pode piorar)
+        id: catraca
+        if: steps.coletar.outcome == 'success'
+        continue-on-error: true
+        run: node quality/ratchet.mjs
+
+      - name: Decidir
+        id: decidir
+        if: always()
+        env:
+          ESTATICA: ${{ needs.estatica.result }}
+          TESTES: ${{ needs.testes.result }}
+          SEGURANCA: ${{ needs.seguranca.result }}
+          INTENCAO: ${{ needs.intencao.result }}
+          CATRACA: ${{ steps.catraca.outcome }}
+        run: |
+          mkdir -p reports
+          icone() {
+            case "$1" in
+              success) echo "✅ passou" ;;
+              failure) echo "❌ falhou" ;;
+              skipped) echo "❌ não rodou" ;;
+              *) echo "❌ $1" ;;
+            esac
+          }
+          {
+            echo "## Quality gate"
+            echo
+            echo "| Verificação | Resultado |"
+            echo "| --- | --- |"
+            echo "| Estática (tipagem, lint, duplicação) | $(icone "$ESTATICA") |"
+            echo "| Testes | $(icone "$TESTES") |"
+            echo "| Segurança | $(icone "$SEGURANCA") |"
+            echo "| Intenção (RFC/ADR) | $(icone "$INTENCAO") |"
+            echo "| Catraca | $(icone "$CATRACA") |"
+            echo
+            [ -f reports/quality-summary.md ] && cat reports/quality-summary.md
+          } > reports/decisao.md
+          cat reports/decisao.md >> "$GITHUB_STEP_SUMMARY"
+          for r in "$ESTATICA" "$TESTES" "$SEGURANCA" "$INTENCAO" "$CATRACA"; do
+            [ "$r" = "success" ] || { echo "aprovado=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          done
+          echo "aprovado=true" >> "$GITHUB_OUTPUT"
+
+      - name: Resumo no PR
+        if: always() && hashFiles('reports/decisao.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: quality-gate
+          path: reports/decisao.md
+
+      - name: Guardar relatórios (o agente lê daqui para corrigir)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            reports/
+            coverage/
+            **/coverage/coverage-summary.json
+            **/coverage/cobertura-coverage.xml
+          if-no-files-found: ignore
+
+      - name: Resultado
+        if: always()
+        run: |
+          if [ "${{ steps.decidir.outputs.aprovado }}" = "true" ]; then
+            echo "Todas as verificações passaram."
+          else
+            echo "::error::Alguma verificação falhou. Veja a tabela no comentário do PR."
+            exit 1
+          fi

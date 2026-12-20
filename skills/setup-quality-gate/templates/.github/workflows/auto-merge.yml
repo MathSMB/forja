@@ -1,0 +1,76 @@
+# Robô de merge: acorda quando o quality-gate termina e decide o merge pelo risco.
+# É um script, sem IA: para a mesma situação, responde sempre igual.
+#
+# O evento workflow_run roda este arquivo como ele está na branch principal.
+# Por isso a lista de risco e o script também vêm da branch principal, e um PR
+# que altera essas regras não muda a decisão sobre ele mesmo.
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: auto-merge
+
+on:
+  workflow_run:
+    workflows: [quality-gate]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4 # branch principal: lista de risco e script vêm daqui
+
+      - name: Decidir e fazer o merge
+        run: |
+          set -euo pipefail
+
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then echo "Nenhum PR aberto para $BRANCH."; exit 0; fi
+
+          INFO=$(gh pr view "$PR" --json isDraft,labels,headRefOid,additions,deletions)
+
+          if [ "$(jq -r .isDraft <<< "$INFO")" = "true" ]; then
+            echo "PR #$PR é rascunho."; exit 0
+          fi
+          if jq -e '.labels[] | select(.name == "precisa-humano")' <<< "$INFO" > /dev/null; then
+            echo "PR #$PR tem a label precisa-humano."; exit 0
+          fi
+          # O gate verde precisa ser do último commit do PR
+          if [ "$(jq -r .headRefOid <<< "$INFO")" != "$SHA" ]; then
+            echo "O gate rodou num commit antigo do PR #$PR."; exit 0
+          fi
+
+          LINHAS=$(jq '.additions + .deletions' <<< "$INFO")
+          NIVEL=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate \
+                    --jq '.[] | "\(.status)\t\(.filename)"' \
+                  | QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS")
+          echo "PR #$PR: risco $NIVEL ($LINHAS linhas)."
+
+          if [ "$NIVEL" = "alto" ]; then
+            gh pr edit "$PR" --add-label risco-alto
+            MARCA="<!-- quality-gate:alto-risco -->"
+            if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -qF "$MARCA"; then
+              gh pr comment "$PR" --body "$MARCA
+          **Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+            fi
+            exit 0
+          fi
+
+          if [ "$NIVEL" = "medio" ]; then
+            gh pr edit "$PR" --add-label risco-medio
+          fi
+
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
+          echo "PR #$PR mergeado (risco $NIVEL)."

@@ -1,0 +1,18 @@
+{
+  "defaultBranch": "main",
+  "skillRepo": "MathSMB/forja",
+  "srcDirs": ["src"],
+  "extensions": [".ts", ".tsx", ".js", ".jsx"],
+  "maxLines": 400,
+  "higherIsBetter": ["coveragePct"],
+  "reports": {
+    "eslint": ["reports/eslint.json"],
+    "coverage": ["coverage/coverage-summary.json"],
+    "jscpd": "reports/jscpd/jscpd-report.json"
+  },
+  "intencao": {
+    "campo": "RFC/ADR:",
+    "pastasDocs": ["__PASTA_ADR__", "__PASTA_RFC__"],
+    "exigirCampo": false
+  }
+}

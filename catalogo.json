@@ -5,7 +5,7 @@
       "slug": "qualidade",
       "nome": "Quality gate",
       "resumo": "julga o PR e faz o merge por risco",
-      "repo": "https://github.com/MathSMB/quality-gate-skill.git",
+      "skills": ["setup-quality-gate", "testes", "seguranca", "babysit-pr", "registrar-aprendizado"],
       "comece": "/setup-quality-gate",
       "com_voce": [
         "Revisar e fazer o merge do PR que o /setup-quality-gate abre.",

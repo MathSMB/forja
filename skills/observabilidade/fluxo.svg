@@ -7,7 +7,7 @@
 <text x="30" y="46" class="h1">Quality gate produz · observabilidade só lê</text>
 <text x="30" y="72" class="sub">A observabilidade nunca decide merge nem muda o fluxo do PR. Ela lê os rastros que o gate deixa e o que o app emite em produção.</text>
 <rect x="20" y="95" width="1600" height="190" rx="14" fill="#f7fbf8" stroke="#1f8a4c" stroke-width="1.5"/>
-<text x="44" y="123" class="lane">QUALITY GATE (quality-gate-skill) · julga e decide</text>
+<text x="44" y="123" class="lane">QUALITY GATE (setup-quality-gate) · julga e decide</text>
 <rect x="50" y="150" width="150" height="80" rx="10" fill="#f4f4f2" stroke="#8a8a84" stroke-width="2"/>
 <text x="125.0" y="187.0" text-anchor="middle" class="t">PR do agente</text>
 <text x="125.0" y="208.0" text-anchor="middle" class="s">campo RFC/ADR:</text>

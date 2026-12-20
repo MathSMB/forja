@@ -60,3 +60,14 @@ test("erros de uso saem com código 2 e sem gravar", () => {
     assert.equal(roda(d, ...a).status, 2, a.join(" "));
   assert.deepEqual(readdirSync(d), []);
 });
+
+test("o bloco 1 vem de dentro do kit, sem baixar nada, e aponta a Forja como repositório da skill", () => {
+  const d = nova();
+  const r = roda(d, "init", "--blocos", "qualidade", "--ia", "claude");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(readdirSync(join(d, ".claude/skills")).sort(),
+    ["babysit-pr", "registrar-aprendizado", "seguranca", "setup-quality-gate", "testes"]);
+  const cfg = JSON.parse(readFileSync(join(d, ".claude/skills/setup-quality-gate/templates/quality/gate.config.json"), "utf8"));
+  assert.equal(cfg.skillRepo, "MathSMB/forja");
+  assert.ok(existsSync(join(d, ".claude/skills/setup-quality-gate/templates/.github/workflows/quality-gate.yml")));
+});

@@ -1,0 +1,32 @@
+{
+  "alto": [
+    ".github/",
+    ".claude/",
+    "quality/",
+    "tests/contract/",
+    "tests/authz/",
+    "tests/e2e/",
+    "package.json",
+    "package-lock.json",
+    "eslint.config.js",
+    "stryker.config.mjs",
+    "CLAUDE.md",
+    "REVIEW.md",
+    "__PASTA_ADR__/",
+    "__PASTA_RFC__/",
+    "__ALTO_RISCO_DO_PROJETO__"
+  ],
+  "medio": [
+    "__MEDIO_RISCO_DO_PROJETO__"
+  ],
+  "baixo": [
+    "docs/",
+    "tests/",
+    "README.md",
+    "__BAIXO_RISCO_DO_PROJETO__"
+  ],
+  "apenasAdicao": [
+    "tests/regression/"
+  ],
+  "limiteLinhas": 300
+}

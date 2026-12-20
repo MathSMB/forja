@@ -1,0 +1,89 @@
+# Segurança: procura segredos no código, dependências vulneráveis, padrões perigosos e rotas
+# sem proteção.
+# Versão Node/TypeScript. Em outra stack, a skill seguranca troca os comandos de cada passo
+# (veja references/stacks.md), mantendo os mesmos jobs e nomes de passo.
+#
+# Funciona de dois jeitos:
+#   - sozinho: roda em todo PR (bloco pull_request abaixo);
+#   - dentro do quality gate: o workflow quality-gate chama este arquivo (workflow_call) e junta o
+#     resultado com as outras verificações. Nesse caso a skill setup-quality-gate apaga o bloco
+#     pull_request, para a segurança não rodar duas vezes.
+#
+# Instalado pela skill seguranca. Arquivo protegido: mudanças passam por revisão humana.
+name: seguranca
+
+on:
+  # QG_SOZINHA_INICIO: a skill setup-quality-gate apaga daqui até QG_SOZINHA_FIM
+  pull_request:
+    branches: [__DEFAULT_BRANCH__]
+    types: [opened, synchronize, reopened, ready_for_review]
+  # QG_SOZINHA_FIM
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  # Chamado pelo gate, github.workflow é o nome do gate; o prefixo evita colidir com o grupo dele.
+  group: seguranca-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Gitleaks e Semgrep comparam com a branch principal
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: __NODE_VERSION__
+          cache: npm
+
+      - name: Segredos no código (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # só organização precisa (licença gratuita)
+
+      - name: Auditoria de pacotes (vulnerabilidade crítica bloqueia)
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=critical
+
+      - name: Auditoria de pacotes (alta só avisa)
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high || echo "::warning::Há vulnerabilidades altas nas dependências."
+
+      - name: Análise estática de segurança (Semgrep, só achados novos)
+        if: ${{ !cancelled() }}
+        run: >
+          pipx run semgrep scan --error --metrics=off
+          __SEMGREP_CONFIGS__
+          --baseline-commit origin/__DEFAULT_BRANCH__
+
+      - name: Instalar dependências (para o teste de autorização)
+        id: deps
+        if: ${{ !cancelled() && hashFiles('tests/authz/**') != '' }}
+        run: npm ci
+
+      - name: Teste de autorização (toda rota exige login)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: __AUTHZ_TEST_CMD__
+
+  # Revisão de segurança por IA (opcional). Usa a sua chave de API da Anthropic.
+  # Para ligar: crie o secret ANTHROPIC_API_KEY e tire os comentários abaixo. Comece só comentando
+  # no PR; quando confiar nos resultados, faça o job falhar em achado grave.
+  # Confira os parâmetros na documentação: https://github.com/anthropics/claude-code-security-review
+  # Dentro do gate, o job de chamada precisa de pull-requests: write para o comentário.
+  # revisao-ia:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         fetch-depth: 2
+  #     - uses: anthropics/claude-code-security-review@main
+  #       with:
+  #         claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+  #         comment-pr: true

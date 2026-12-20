@@ -1,0 +1,37 @@
+# Amostragem semanal: toda segunda às 9h (Brasília), sorteia 1 em cada 5 PRs de médio
+# risco mergeados na semana e abre uma issue para revisão humana.
+# É assim que você descobre se a lista de risco está classificando certo.
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: amostragem-semanal
+
+on:
+  schedule:
+    - cron: '0 12 * * 1' # segunda, 12h UTC = 9h em Brasília
+  workflow_dispatch: # permite rodar à mão pela aba Actions
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  sortear:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Sortear PRs e abrir issue
+        run: |
+          set -euo pipefail
+          DESDE=$(date -d '7 days ago' +%Y-%m-%d)
+          PRS=$(gh pr list --state merged --label risco-medio --search "merged:>=$DESDE" \
+                  --limit 200 --json number --jq '.[].number')
+          TOTAL=$(printf '%s\n' "$PRS" | grep -c . || true)
+          if [ "$TOTAL" -eq 0 ]; then echo "Nenhum PR de médio risco na semana."; exit 0; fi
+
+          QTD=$(( (TOTAL + 4) / 5 ))
+          LISTA=$(printf '%s\n' "$PRS" | shuf -n "$QTD" | sed 's/^/- [ ] #/')
+          CORPO=$(printf 'Foram %s PRs de médio risco desde %s. Sorteados para revisão:\n\n%s\n\nComo revisar: olhe primeiro os testes. Se achar problema, abra uma correção e, se for o caso, suba a pasta de nível em quality/risk-paths.json.\n\nSe o problema foi do gate (deixou passar algo que devia barrar), pergunte: isso aconteceria em outro projeto? Se sim, rode /registrar-aprendizado.' "$TOTAL" "$DESDE" "$LISTA")
+
+          gh issue create --title "Revisão por amostragem: semana de $DESDE" --body "$CORPO"

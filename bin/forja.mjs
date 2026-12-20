@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Forja: instala as skills do kit no projeto atual ou no computador inteiro. Sem dependências.
-import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -55,14 +54,8 @@ function acharBlocos(texto) {
 function listar() {
   for (const b of BLOCOS) {
     console.log(`${b.id}. ${b.nome} (${b.slug}): ${b.resumo}`);
-    console.log(`   ${b.repo ? `skills de ${b.repo.replace(/\.git$/, "")}` : b.skills.join(", ")}`);
+    console.log(`   ${b.skills.join(", ")}`);
   }
-}
-
-function subpastas(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "SKILL.md")))
-    .map((d) => join(dir, d.name));
 }
 
 function arquivos(dir) {
@@ -100,12 +93,6 @@ function instalar(origem, destino, { forcar, simular }) {
   return existe ? "trocada" : "instalada";
 }
 
-function baixar(repo, tmp) {
-  const r = spawnSync("git", ["clone", "--quiet", "--depth", "1", repo, tmp], { encoding: "utf8" });
-  if (r.error || r.status !== 0) throw new Error((r.error?.message ?? r.stderr).trim());
-  return subpastas(join(tmp, "skills"));
-}
-
 async function perguntar(op) {
   if (!process.stdin.isTTY) throw new ErroDeUso("Sem terminal para perguntar. Use --tudo ou --blocos 1,4.");
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -128,45 +115,27 @@ async function init(op) {
   const escolha = op.tudo ? BLOCOS : op.blocos !== undefined ? acharBlocos(op.blocos) : await perguntar(op);
   const base = op.global ? homedir() : process.cwd();
 
-  const tmp = mkdtempSync(join(tmpdir(), "forja-"));
   const vistas = new Set();
-  const prontos = [];
-  let mantidas = 0, falhas = 0;
-  try {
-    for (const b of escolha) {
-      console.log(`\n${b.id}. ${b.nome}`);
-      let origens;
-      try {
-        origens = b.repo ? baixar(b.repo, join(tmp, b.slug)) : b.skills.map((s) => join(RAIZ, "skills", s));
-        if (!origens.length) throw new Error("nenhuma skill encontrada no repositório");
-      } catch (e) {
-        falhas++;
-        console.error(`   FALHOU: não consegui baixar as skills (${e.message})`);
-        continue;
-      }
-      prontos.push(b);
-      for (const o of origens) {
-        const nome = basename(o);
-        if (vistas.has(nome)) { console.log(`   ${nome}: já veio em outro bloco`); continue; }
-        vistas.add(nome);
-        for (const ia of ias) {
-          const r = instalar(o, join(base, PASTAS[ia], nome), op);
-          if (r === "mantida") mantidas++;
-          console.log(`   ${nome}: ${r} (${PASTAS[ia]})`);
-        }
+  let mantidas = 0;
+  for (const b of escolha) {
+    console.log(`\n${b.id}. ${b.nome}`);
+    for (const nome of b.skills) {
+      if (vistas.has(nome)) { console.log(`   ${nome}: já veio em outro bloco`); continue; }
+      vistas.add(nome);
+      for (const ia of ias) {
+        const r = instalar(join(RAIZ, "skills", nome), join(base, PASTAS[ia], nome), op);
+        if (r === "mantida") mantidas++;
+        console.log(`   ${nome}: ${r} (${PASTAS[ia]})`);
       }
     }
-  } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
 
   if (op.simular) console.log("\nSimulação: nada foi gravado.");
   if (mantidas) console.log(`\n${mantidas} já existiam com conteúdo diferente e não mexi. Para trocar, use --forcar.`);
-  if (prontos.length) {
-    console.log("\nPara começar:");
-    for (const b of prontos) console.log(`   ${b.nome}: ${b.comece}`);
-    const seu = prontos.flatMap((b) => b.com_voce.map((t) => `   [${b.nome}] ${t}`));
-    if (seu.length) console.log(`\nO que fica com você em cada projeto:\n${seu.join("\n")}`);
-  }
-  if (falhas) process.exitCode = 1;
+  console.log("\nPara começar:");
+  for (const b of escolha) console.log(`   ${b.nome}: ${b.comece}`);
+  const seu = escolha.flatMap((b) => b.com_voce.map((t) => `   [${b.nome}] ${t}`));
+  if (seu.length) console.log(`\nO que fica com você em cada projeto:\n${seu.join("\n")}`);
 }
 
 try {

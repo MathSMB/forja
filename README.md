@@ -7,16 +7,29 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 
 | # | Bloco | Skills | O que faz |
 |---|---|---|---|
-| 1 | Quality gate | as do [quality-gate-skill](https://github.com/MathSMB/quality-gate-skill) | Julga o PR e faz o merge por risco |
+| 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `registrar-aprendizado` | Verifica o PR, decide e faz o merge por risco |
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
 | 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, vídeo da feature, memória antes do limite acabar |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 
-O bloco 1 é baixado do repositório dele na hora da instalação, então vem sempre a versão atual da
-`main`. Precisa de Node 18+, `git` e internet. Os outros vêm dentro do kit. O painel mora dentro da skill
-`observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
+Todos os blocos vêm dentro do kit, na mesma versão; precisa só de Node 18+. O painel mora dentro da
+skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
+
+## Como o bloco 1 se divide
+
+| Skill | Papel | Funciona sem o gate? |
+| --- | --- | --- |
+| `testes` | Verifica os testes (cobertura, linhas novas, regressão, mutação, ponta a ponta) | Sim, como workflow `testes` |
+| `seguranca` | Verifica a segurança (segredos, dependências, Semgrep, rotas sem login) | Sim, como workflow `seguranca` |
+| `setup-quality-gate` | Junta as verificações com a estática, a catraca e a conferência do RFC/ADR, e decide | Não: usa as outras duas |
+| `babysit-pr` | Cuida de um PR até o gate ficar verde, sem fazer merge | Precisa do gate |
+| `registrar-aprendizado` | Leva o que um projeto ensinou ao gate para o projeto ou para a Forja | Precisa do gate |
+
+O relatório de cada funcionalidade está em [docs/quality-gate/RELATORIO.md](docs/quality-gate/RELATORIO.md)
+e o histórico do que os projetos ensinaram em [docs/quality-gate/APRENDIZADOS.md](docs/quality-gate/APRENDIZADOS.md).
+O gate morava antes no repositório `quality-gate-skill`; agora tudo fica aqui.
 
 ## Como o bloco 4 se encaixa
 

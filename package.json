@@ -8,6 +8,6 @@
   "type": "module",
   "bin": { "forja": "bin/forja.mjs" },
   "files": ["bin", "skills", "catalogo.json"],
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test test/forja.test.mjs" },
   "engines": { "node": ">=18" }
 }

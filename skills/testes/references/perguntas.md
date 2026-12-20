@@ -1,0 +1,20 @@
+# Perguntas sobre testes
+
+Use só as que a análise do projeto não respondeu. Em cada uma, traga uma proposta pronta e o motivo
+em uma frase. Dentro do gate, elas entram na rodada de testes da entrevista dele.
+
+1. **Quais são os fluxos principais que não podem quebrar?**
+   Até 5. Viram os primeiros testes de ponta a ponta. Proponha a partir das rotas e telas encontradas.
+2. **O mínimo de 80% de cobertura nas linhas novas serve?**
+   Projeto muito no começo ou cheio de código de tela pode começar com 70%.
+3. **O mínimo de 60% de mutantes mortos serve?**
+   Barra teste que não verifica nada sem travar o começo. Suba depois que o time se acostumar.
+4. **Quer começar os testes de ponta a ponta agora ou depois?**
+   Eles pedem mais trabalho e atenção humana. Se for depois, o job `e2e` fica instalado só avisando.
+5. **Prefere instalar as ferramentas de teste (Stryker, provedor de cobertura) no projeto ou só no CI?**
+   Padrão: no projeto, para o agente rodar localmente. Só no CI quando o usuário não quer mexer no
+   `package.json` ou no lockfile.
+
+## Quando o usuário não souber responder
+
+Use os valores padrão (80% e 60%), deixe o e2e só avisando e registre no relatório final.

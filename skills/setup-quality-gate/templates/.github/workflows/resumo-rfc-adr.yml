@@ -1,0 +1,54 @@
+# Resumo de uma tela para cada RFC/ADR novo ou alterado num PR: o que muda, o que está em jogo,
+# não objetivos, se o critério de aceite é testável e onde há dúvida. Você lê o resumo e só abre o
+# documento inteiro se algo chamar atenção. Só comenta; não bloqueia nada.
+# Precisa do secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN, veja a linha QG_AUTH).
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: resumo-rfc-adr
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "__PASTA_ADR__/**"
+      - "__PASTA_RFC__/**"
+
+concurrency:
+  group: resumo-rfc-adr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  resumo:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Documentos alterados
+        id: d
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          pastas=$(jq -r '.intencao.pastasDocs | join(" ")' quality/gate.config.json)
+          docs=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- $pastas | grep -E '\.(md|mdx|adoc|txt)$' | tr '\n' ' ' || true)
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+      - if: steps.d.outputs.docs != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH
+          prompt: "/resumo-adr ${{ steps.d.outputs.docs }}"
+          claude_args: |
+            --max-turns 15
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*)"
+      - if: steps.d.outputs.docs != '' && hashFiles('.quality-intencao/resumo.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: resumo-rfc-adr
+          path: .quality-intencao/resumo.md
