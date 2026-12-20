@@ -1,6 +1,6 @@
 # Provedores: modelos, CLIs e limites
 
-Pesquisado em 18/12/2026. Nomes de modelo mudam a cada poucos meses: o que manda é o que
+Pesquisado em 18/12/2026. Preços por token, com cache e prompt longo: `config/precos.json` (conferido em 20/12/2026). Nomes de modelo mudam a cada poucos meses: o que manda é o que
 `ORQ detectar`, `claude /model`, `codex /model` e `agy models` mostram na sua conta. Para
 atualizar, edite `config/modelos.json`; o script lê dele.
 
@@ -31,12 +31,11 @@ Fonte: [visão geral dos modelos](https://platform.claude.com/docs/en/about-clau
 | Nível | Modelo | Id | Preço por milhão | Para quê |
 |---|---|---|---|---|
 | máximo / forte | GPT-6.3 Astra | `gpt-6.3-astra` | US$ 8 / 40 | carro-chefe: código, frontend e design, trabalho profissional; entende áudio e vídeo; modo persistente para tarefas longas |
-| forte / equilibrado | GPT-6.2 Sol | `gpt-6.2-sol` (confirmar) | US$ 2 / 10 | trabalho profissional complexo e código |
-| equilibrado | GPT-6.1 Terra | `gpt-6.1-terra` (confirmar) | US$ 1 / 5 | uso do computador, escritório |
-| rápido | GPT-6 Luna | `gpt-6-luna` (confirmar) | US$ 0,10 / 0,50 | volume, tarefas focadas |
+| forte / equilibrado | GPT-6.2 Sol | `gpt-6.2-sol` | US$ 2 / 10 | trabalho profissional complexo e código |
+| equilibrado | GPT-6.1 Terra | `gpt-6.1-terra` | US$ 1 / 5 | uso do computador, escritório |
+| rápido | GPT-6 Luna | `gpt-6-luna` | US$ 0,10 / 0,50 | volume, tarefas focadas |
 
-Só o id do Astra foi confirmado em fonte; os outros seguem o mesmo padrão e devem ser
-conferidos com `/model` dentro do `codex`.
+Os quatro ids estão na página oficial de preços da API da OpenAI (conferido em 20/12/2026).
 
 - **CLI**: `codex` (npm `@openai/codex`). Sem tela: `codex exec -m <id> --sandbox read-only|workspace-write -o <arquivo> "<prompt>"`.
   `--json` dá eventos em JSON Lines. `--full-auto` foi removido; use `--sandbox workspace-write`.

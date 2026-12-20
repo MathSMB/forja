@@ -43,5 +43,16 @@
     "docs/decisoes",
     "adr",
     "rfc"
-  ]
+  ],
+  "qualidade": {
+    "janelaIaDias": 28,
+    "janelaRfcDias": 90,
+    "minimoPrsIa": 3,
+    "pesosRfc": {
+      "bug": 10,
+      "incidente": 25,
+      "mudancaPlano": 5,
+      "atrasoMax": 20
+    }
+  }
 }
