@@ -170,3 +170,10 @@ case "$1" in divide-trafego) echo sim ;; subir) saida url "http://$3.app.test" ;
   assert.match(volta.stdout, /voltou_para=v1\.0\.0/);
   assert.equal(sh("versoes.sh", "atual", "producao").stdout.split("\t")[0], "v1.0.0");
 });
+
+test("robô de merge usa o App da release quando existe, e o GITHUB_TOKEN quando não", () => {
+  const wf = readFileSync("skills/setup-quality-gate/templates/.github/workflows/auto-merge.yml", "utf8");
+  assert.match(wf, /if: \$\{\{ vars\.RELEASE_APP_ID != '' \}\}/);
+  assert.match(wf, /GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| secrets\.RELEASE_TOKEN \|\| github\.token \}\}/);
+  assert.doesNotMatch(wf, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+});

@@ -111,6 +111,11 @@ O PR de release passa pelo gate como qualquer PR. Dois ajustes evitam ruído:
 
   No modo `pr`, não faça esse ajuste: aí o comentário de alto risco é útil.
 
+O robô de merge já usa o mesmo GitHub App (ou o `RELEASE_TOKEN`) quando eles existem. Assim, o merge
+de um PR comum feito pelo robô dispara a release. Se o `auto-merge.yml` do projeto for de antes
+disso (o passo "Decidir e fazer o merge" usa só `github.token`), atualize-o pelo modo atualização do
+`/setup-quality-gate`.
+
 Os dois arquivos são protegidos pelo gate e entram no mesmo PR da instalação, com revisão humana.
 Se o ajuste valer para todos os projetos, sugira `/registrar-aprendizado` para levá-lo à skill do gate.
 
