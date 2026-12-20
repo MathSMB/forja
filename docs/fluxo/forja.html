@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da Forja. Edite aqui e rode `node docs/fluxo/gerar.mjs` para refazer
+     docs/forja-fluxo.png. Toda skill nova entra nesta imagem no mesmo PR (o npm test cobra). -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Forja: da ideia até a produção</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .risco { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .risco div { border: 1.5px solid; border-radius: 10px; padding: 8px 10px; font-size: 13.5px; background: #fff; }
+  .risco h4 { font-size: 15px; }
+  .b { border-color: #4caf6a !important; background: #eefaf1 !important; } .b h4 { color: #1f7a3a; }
+  .m { border-color: #e0b100 !important; background: #fffbea !important; } .m h4 { color: #8a6500; }
+  .a { border-color: #d9463b !important; background: #fdf0ef !important; } .a h4 { color: #b3261e; }
+  #volta { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .rotvolta { position: absolute; font: 700 12px Inter; color: #be185d; transform: rotate(-90deg); transform-origin: left top; white-space: nowrap; }
+</style></head>
+<body style="position:relative">
+<h1>Forja: da <em>ideia</em><br>até a produção</h1>
+<p class="sub">Como as skills se ligam no dia a dia de desenvolvimento. Você decide o que importa; as IAs fazem, se revisam e aprendem com os erros.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa de você</span><span><code>código</code> = nome da skill</span><span><span class="tag auto">AUTOMÁTICO</span> roda sozinho no GitHub</span></div>
+
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>Planejar</div>
+  <div class="linha">
+    <div class="cx branca" style="flex:.7"><h3 class="n">💡 Ideia</h3>“Quero um app que...”</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3>brainstorm</h3>Pesquisa real e stack por camada</div>
+    <div class="seta">⇄</div>
+    <div class="cx"><h3>grill</h3>Entrevista em rodadas até fechar as decisões</div>
+  </div>
+  <div class="desce">↓</div>
+  <div class="cx"><h3>rfc <span class="voce">VOCÊ APROVA</span></h3>PRD → RFC → ADR: o que fazer, como fazer e por quê. Vira issues e, depois, revisão pós-implementação.</div>
+</section>
+<div class="entre">↓</div>
+
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>Construir</div>
+  <div class="cx"><h3>orquestrar-ias</h3>
+    <div style="margin:6px 0 8px"><span class="chip">Claude</span><span class="chip">Codex</span><span class="chip">Gemini</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><b>Quem faz:</b> uma IA escreve o código de cada parte.</div><div><b>Quem revisa:</b> outra IA faz a revisão cruzada, olhando também os prints e o vídeo do PR.</div></div>
+    <div style="margin-top:4px">Troca de IA quando o limite acaba e mede o custo de cada uma.</div></div>
+  <div class="desce">↓</div>
+  <div class="linha">
+    <div class="cx"><h3>commit</h3>Commits atômicos, sem atribuição de IA</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Pull request</h3>Um por feature, cita o RFC/ADR</div>
+  </div>
+  <div class="desce">↓</div>
+  <div class="linha">
+    <div class="cx ciano"><h3>deploy <span class="tag auto">AUTOMÁTICO</span></h3>Preview do PR: um ambiente só dele, com a URL no PR</div>
+    <div class="seta">→</div>
+    <div class="cx ciano" style="flex:1.35"><h3>gravar-demo <span class="tag auto">AUTOMÁTICO</span></h3>Se o PR mexe em tela: prints de <b>antes e depois</b> e um <b>vídeo</b> comentados no PR. Sem IA, só minutos do Actions.</div>
+  </div>
+  <div class="nota">👀 Você vê a funcionalidade no próprio PR, sem rodar nada. A revisão cruzada usa os mesmos prints e o vídeo.</div>
+</section>
+<div class="entre">↓</div>
+
+<section class="bloco laranja" id="gate">
+  <div class="titulo"><b>3</b>Verificar e decidir</div>
+  <div class="rot">Quem verifica</div>
+  <div class="linha">
+    <div class="cx"><h3>testes</h3>Cobertura nova, regressão, mutação, ponta a ponta e testes instáveis</div>
+    <div style="width:12px"></div>
+    <div class="cx"><h3>seguranca</h3>Segredos, <code>.env</code>, pacotes maliciosos, vulnerabilidades, rota sem login</div>
+  </div>
+  <div class="desce">↓</div>
+  <div class="rot">Quem decide</div>
+  <div class="cx" id="decide"><h3>setup-quality-gate</h3>Junta as verificações, confere se o PR seguiu o RFC/ADR e classifica o risco
+    <div class="risco">
+      <div class="b"><h4>🟢 Baixo</h4>Merge sozinho</div>
+      <div class="m"><h4>🟡 Médio</h4>Merge depois da revisão cruzada</div>
+      <div class="a"><h4>🔴 Alto</h4>Espera você aprovar (com o vídeo à mão) <span class="voce">VOCÊ</span></div>
+    </div>
+  </div>
+  <div class="nota">🔁 Gate vermelho? <code>babysit-pr</code> corrige o PR até ficar verde, sem fazer merge.</div>
+</section>
+<div class="entre">↓</div>
+
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Entregar</div>
+  <div class="linha">
+    <div class="cx"><h3>release</h3>Versão, CHANGELOG e tag a cada merge</div>
+    <div class="seta">→</div>
+    <div class="cx" style="flex:1.25"><h3>deploy</h3>Homologação, produção em etapas e rollback automático</div>
+    <div class="seta">→</div>
+    <div class="cx branca" style="flex:.8"><h3 class="n">🚀 Produção</h3>Gente usando</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+
+<section class="bloco rosa">
+  <div class="titulo"><b>5</b>Observar e aprender</div>
+  <div class="cx"><h3>observabilidade</h3>Painel dos PRs, das IAs, das decisões e do custo, com atalho para Grafana, Prometheus e Loki (métricas, logs e alertas).</div>
+  <div style="height:10px"></div>
+  <div class="cx branca"><h3 class="n">📅 Amostragem semanal <span class="voce">VOCÊ</span></h3>Sorteia PRs que entraram sem revisão humana para você conferir. Achou um erro? Vira aprendizado.</div>
+  <div class="rot" style="margin-top:12px">Quando algo quebra</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">🚨 incidente</h3>Alerta do Grafana vira issue e PR de correção</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3>postmortem</h3>Sem culpados, com issues de ação</div>
+    <div class="seta">→</div>
+    <div class="cx" id="aprende"><h3>registrar-aprendizado</h3>Vira regra nova do gate</div>
+  </div>
+</section>
+
+<div class="fundo"><b>A qualquer momento:</b> <code>features</code> mostra onde o projeto está · <code>gravar-demo</code> grava um demo caprichado quando você pede · <code>alerta-de-uso</code> salva a tarefa antes do limite acabar</div>
+<div class="rodape">Forja · dezembro de 2026</div>
+
+<svg id="volta"></svg>
+<div class="rotvolta" id="rotvolta">o gate fica mais forte a cada erro</div>
+<script>
+  // Seta tracejada: do registrar-aprendizado de volta ao gate, pela margem direita.
+  function desenhar() {
+    const b = document.body.getBoundingClientRect();
+    const de = document.getElementById("aprende").getBoundingClientRect();
+    const para = document.getElementById("decide").getBoundingClientRect();
+    const x = b.width - 12, y1 = de.top + de.height / 2 - b.top, y2 = para.top + 24 - b.top;
+    const svg = document.getElementById("volta");
+    svg.setAttribute("width", b.width); svg.setAttribute("height", b.height);
+    svg.innerHTML = `<defs><marker id="p" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#be185d"/></marker></defs>
+      <path d="M${de.right - b.left + 2},${y1} H${x} V${y2} H${para.right - b.left + 8}" fill="none" stroke="#be185d" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#p)"/>`;
+    const r = document.getElementById("rotvolta");
+    r.style.left = (x - 24) + "px"; r.style.top = ((y1 + y2) / 2 + r.offsetWidth / 2) + "px";
+  }
+  document.fonts.ready.then(desenhar);
+</script>
+</body></html>
