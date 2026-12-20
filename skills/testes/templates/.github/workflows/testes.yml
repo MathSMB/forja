@@ -48,9 +48,27 @@ jobs:
         id: deps
         run: npm ci
 
+      # O comando também grava o resultado de cada teste em JUnit, em reports/junit/ (veja
+      # references/stacks.md). É dele que sai a detecção de testes instáveis.
       - name: Testes com cobertura
+        id: testes
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: __TEST_COVERAGE_CMD__
+
+      # Guarda o resultado de cada teste neste commit. O workflow testes-instaveis compara as
+      # execuções do mesmo commit (re-run, PR e push) para achar o teste que falha e depois passa.
+      - name: Resultado de cada teste (para achar testes instáveis)
+        if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+        run: |
+          shopt -s nullglob
+          node .github/scripts/testes-instaveis.mjs resumir reports/junit/*.xml
+      - if: ${{ !cancelled() && steps.testes.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-resultado-${{ github.job }}-${{ github.run_attempt }}
+          path: reports/testes-resultado.json
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Cobertura das linhas novas (mínimo __DIFF_COVERAGE_MIN__%)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -113,10 +131,25 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Testes end-to-end
+        id: e2e
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: reports/junit/e2e.xml
         run: |
           if ls playwright.config.* > /dev/null 2>&1; then
             npx playwright install --with-deps
-            npx playwright test
+            npx playwright test --reporter=line,junit
           else
             echo "::warning::Projeto ainda sem testes end-to-end (playwright.config não encontrado)."
           fi
+      - name: Resultado de cada teste (para achar testes instáveis)
+        if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        run: |
+          shopt -s nullglob
+          node .github/scripts/testes-instaveis.mjs resumir reports/junit/*.xml
+      - if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-resultado-${{ github.job }}-${{ github.run_attempt }}
+          path: reports/testes-resultado.json
+          retention-days: 30
+          if-no-files-found: ignore
