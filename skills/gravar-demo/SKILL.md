@@ -1,6 +1,6 @@
 ---
 name: "gravar-demo"
-description: "Use quando o usuário pedir para gravar, capturar ou fazer um vídeo/demo de uma feature, PR ou app rodando, para validar a interface visualmente ou compartilhar."
+description: "Use quando o usuário pedir para gravar, capturar ou fazer um vídeo/demo de uma feature, PR ou app rodando, para validar a interface visualmente ou compartilhar, ou para instalar a gravação automática de prints e vídeo em cada PR que mexe em tela."
 ---
 
 # Gravar demo em vídeo
@@ -8,6 +8,16 @@ description: "Use quando o usuário pedir para gravar, capturar ou fazer um víd
 Grava o app real rodando (local ou produção), edita com destaques, zoom e legendas, e entrega um MP4 curto que prova que a mudança funciona como esperado. É a "linha de defesa visual": testes e code review dizem que o código está certo; o vídeo mostra se a experiência está do jeito que o usuário quer.
 
 Ferramentas: Playwright (gravação headless, em segundo plano) + FFmpeg (edição e export). Se faltar algo, instale: `npm i -D playwright && npx playwright install chromium` e `ffmpeg` pelo gerenciador de pacotes.
+
+Dois jeitos de usar:
+
+- **Automático em cada PR** (seção 7): um workflow do GitHub grava, sem IA, prints de antes e depois
+  e um vídeo curto das telas que o PR mudou, e comenta no PR. Use quando pedirem "instala a gravação
+  automática", "quero ver a tela em cada PR" ou quando a skill `deploy` acabou de ligar o preview.
+- **À mão** (seções 1 a 6): um demo caprichado de uma feature, quando pedirem.
+
+`${CLAUDE_SKILL_DIR}` é a pasta deste arquivo. Em outra IA (Codex, Gemini), troque pelo caminho
+real, por exemplo `.agents/skills/gravar-demo`.
 
 ## 1. Entender o pedido
 
@@ -74,3 +84,71 @@ Se precisar ajustar (cor, animação, contraste), corrija o código, regrave só
 ## Iterar
 
 O usuário pode pedir ajustes depois de ver o vídeo ("as luzes deveriam piscar", "mais zoom no gráfico"). Trate como mudança normal: ajuste o código ou o roteiro, regrave e mostre de novo.
+
+## 7. Automático em cada PR
+
+```text
+PR aberto ou push novo
+  → roteiro: o PR mexe em tela? quais telas? (regras do demo/config.json; IA barata só se ligada)
+  → gravar: abre o "antes" (branch principal) e o "depois" (preview do PR ou app subido no CI)
+            tira os prints e grava o vídeo, com cursor, destaque e legenda
+  → publicar: guarda tudo no ramo forja-demos e mantém UM comentário no PR
+              (antes | depois por tela, GIF, link do MP4, avisos do navegador)
+PR fechado → apaga a pasta do PR
+```
+
+### Instalar
+
+1. Trabalhe numa branch `ci/demo-pr`, nunca na principal.
+2. Rode `bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh"`. Ele copia `.github/workflows/demo-pr.yml` e
+   `demo/`, adivinha como subir o app pelo `package.json` (Next, Vite, Angular ou `npm start`) e, se a
+   skill `deploy` já estiver instalada, acrescenta o job `demo` no `deploy-preview.yml` (grava no
+   preview, depois que ele sobe). Se o `deploy` vier depois, o instalador dele faz a mesma ligação.
+3. **Preencha as telas** em `demo/config.json`. Leia as rotas do projeto (pastas `app/` ou `pages/`,
+   arquivo de rotas do React Router, menu) e monte a lista com o usuário:
+
+   ```json
+   { "nome": "Clientes", "rota": "/clientes", "arquivos": ["src/clientes/**"],
+     "passos": [ { "acao": "digitar", "alvo": "#busca", "texto": "Ana" },
+                 { "acao": "clicar", "alvo": "text=Filtrar" } ] }
+   ```
+
+   `arquivos` diz quais mudanças mostram essa tela. Uma tela com `"padrao": true` é usada quando o
+   PR mexe em tela mas nenhuma específica casa. `passos` é opcional (sem passos, abre e rola).
+   Ações: `clicar`, `digitar`, `selecionar`, `passar`, `esperar` (`ms` ou `alvo`), `rolar`,
+   `legenda`, `print`. Prefira seletores estáveis (`data-testid`, texto visível).
+4. Confira `arquivos_de_tela` (o que conta como "mexe em tela") e `local` (instalar, iniciar, url).
+   Sem preview, o app sobe no próprio CI; ele precisa subir sem serviços externos ou com os de teste.
+5. Abra o PR e diga o que fica com o usuário (abaixo).
+
+### O que fica com o usuário
+
+- **Login:** se as telas pedem conta, gerar uma vez a sessão de uma conta de TESTE
+  (`npx playwright codegen --save-storage=auth.json <url>`), e cadastrar `base64 -w0 auth.json` no
+  secret `DEMO_SESSAO`. Nunca uma conta real nem senha no config.
+- **Variáveis do app no CI** (só sem preview): secret `DEMO_ENV` com o conteúdo de um `.env` de teste.
+- **"Antes" com preview:** `antes_url` no config (homologação ou produção) se quiser a comparação.
+- **IA para escolher as telas** (opcional): `"ia": { "ativo": true, "provedor": "anthropic", "modelo":
+  "claude-haiku-5-5" }` (ou `gemini` com `gemini-3.5-flash-lite`) e o secret da chave. Uma chamada
+  pequena por PR, centavos. Sem chave ou se falhar, usa as regras.
+
+### Custo e segurança
+
+- Sem IA por padrão: só minutos do Actions (2 a 5 por PR) e só em PR que mexe em tela, fora de
+  rascunho. Desliga com a variável `DEMO_PR=off` ou `"ativo": false`.
+- O job que roda o código do PR (`gravar`) só tem leitura e não vê a chave da IA. Quem escreve
+  (`publicar`) roda só os scripts da branch principal. PR de fork não é gravado.
+- O ramo `forja-demos` tem sempre um commit só (refeito a cada publicação), então não incha o repo.
+
+### Revisão com o vídeo
+
+O comentário termina com `<!-- forja-demo-dados {...} -->`: onde estão os prints, o GIF e o vídeo.
+Para revisar a tela junto com o diff (você ou outra IA na revisão cruzada da `orquestrar-ias`):
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/baixar-demo.sh" <pr>   # baixa em .orquestra/demo/pr-<n>/
+```
+
+Olhe cada par antes/depois contra o título e a descrição do PR: a mudança aparece? quebrou outra
+coisa na mesma tela? há aviso do navegador (erro de JS, HTTP 500)? Um problema visual vira achado
+da revisão, com a tela e o print.

@@ -91,6 +91,21 @@ que pode mudar (ou "nenhum"), critério de pronto e formato da resposta.
 
 Coloque `.orquestra/` no `.gitignore` se o usuário não pedir para versionar.
 
+### Revisão de PR que mexe em tela: mande o vídeo junto
+
+Se o PR tem o comentário da `gravar-demo` (marca `<!-- forja-demo -->`), baixe os prints e o vídeo
+antes de escrever o briefing da `revisao`:
+
+```bash
+bash <pasta-das-skills>/gravar-demo/scripts/baixar-demo.sh <pr> .orquestra/tarefas/<id>/demo
+```
+
+No briefing, ponha essa pasta em "Pode ler" e peça, além da revisão do diff, para comparar cada par
+`antes-N.png` / `depois-N.png` com o título e a descrição do PR (a mudança aparece? quebrou algo na
+mesma tela?). Os avisos do navegador estão em `resultado-depois.json`. O vídeo (`demo.mp4`) vai
+melhor para quem lê vídeo: use uma parte `multimidia` (Gemini primeiro) só para ele, também com
+`--autor`. Problema visual entra nos achados como qualquer outro, com a tela e o print.
+
 ## 4. Disparar
 
 ```bash
