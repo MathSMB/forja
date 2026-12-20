@@ -1,0 +1,140 @@
+# Preview por PR: cada PR ganha um ambiente próprio, com a URL comentada no PR, para testar
+# antes do merge. Some quando o PR fecha.
+#
+# Segurança: o preview roda o código do PR com os secrets do ambiente "preview". Por isso:
+#   - PR de fork não ganha preview (o GitHub não entrega secrets a forks, e é melhor assim);
+#   - o ambiente "preview" tem secrets PRÓPRIOS, nunca os da produção, e dados de teste (sem
+#     dado real de cliente ou paciente).
+# Desligar: variável do repositório DEPLOY_PREVIEW=off, ou preview.ativo=false no config.
+# Instalado pela skill deploy do kit Forja.
+name: deploy-preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions: {}
+
+concurrency:
+  group: deploy-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >-
+      ${{ github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && vars.DEPLOY_PREVIEW != 'off' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      # A skill gravar-demo usa para gravar prints e vídeo do PR neste preview.
+      url: ${{ steps.p.outputs.url }}
+    environment:
+      name: preview
+      deployment: false
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: write
+      id-token: write
+    env:
+      # Só os da sua hospedagem precisam existir; os outros ficam vazios.
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORTA: ${{ vars.VPS_PORTA }}
+      VPS_USUARIO: ${{ secrets.VPS_USUARIO }}
+      VPS_SSH_CHAVE: ${{ secrets.VPS_SSH_CHAVE }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_ORG: ${{ vars.FLY_ORG }}
+      GCP_PROJETO: ${{ vars.GCP_PROJETO }}
+      GCP_REGIAO: ${{ vars.GCP_REGIAO }}
+      GCP_WIF_PROVEDOR: ${{ vars.GCP_WIF_PROVEDOR }}
+      GCP_CONTA_SERVICO: ${{ vars.GCP_CONTA_SERVICO }}
+      PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+      PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+      SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ligado?
+        id: ligado
+        run: echo "sim=$(jq -r '.preview.ativo != false' deploy/config.json)" >> "$GITHUB_OUTPUT"
+      - name: Subir o preview
+        id: p
+        if: ${{ steps.ligado.outputs.sim == 'true' }}
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSAO="pr-$PR-${SHA::7}"
+          bash deploy/provedor.sh construir "$VERSAO"
+          bash deploy/provedor.sh preview "$PR" "$VERSAO"
+      - name: Saúde
+        if: ${{ steps.p.outputs.url != '' }}
+        env:
+          URL: ${{ steps.p.outputs.url }}
+        run: bash deploy/saude.sh "$URL"
+      - name: Comentar a URL no PR
+        if: ${{ always() && steps.ligado.outputs.sim == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.p.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RESULTADO: ${{ job.status }}
+        run: bash deploy/comentar-preview.sh "$PR" "$URL" "$SHA" "$RESULTADO"
+
+  remover:
+    if: ${{ github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+      deployment: false
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    env:
+      # Só os da sua hospedagem precisam existir; os outros ficam vazios.
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORTA: ${{ vars.VPS_PORTA }}
+      VPS_USUARIO: ${{ secrets.VPS_USUARIO }}
+      VPS_SSH_CHAVE: ${{ secrets.VPS_SSH_CHAVE }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_ORG: ${{ vars.FLY_ORG }}
+      GCP_PROJETO: ${{ vars.GCP_PROJETO }}
+      GCP_REGIAO: ${{ vars.GCP_REGIAO }}
+      GCP_WIF_PROVEDOR: ${{ vars.GCP_WIF_PROVEDOR }}
+      GCP_CONTA_SERVICO: ${{ vars.GCP_CONTA_SERVICO }}
+      PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+      PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+      SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: deploy
+      - name: Apagar o preview
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: bash deploy/provedor.sh remover-preview "$PR"
+      - name: Avisar no PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash deploy/comentar-preview.sh "$PR" "" "" removido

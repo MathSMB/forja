@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -59,4 +59,103 @@ test("erros de uso saem com código 2 e sem gravar", () => {
   for (const a of [["init"], ["init", "--blocos", "9"], ["init", "--blocos", ""], ["init", "--tudo", "--ia", "x"], ["init", "--xyz"], ["nada"]])
     assert.equal(roda(d, ...a).status, 2, a.join(" "));
   assert.deepEqual(readdirSync(d), []);
+});
+
+test("release: o instalador preenche branch, tipo e versão e não deixa placeholder", { skip: process.platform === "win32" }, () => {
+  const d = nova();
+  const git = (...a) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: d, encoding: "utf8" });
+  git("init", "-q", "-b", "trunk");
+  appendFileSync(join(d, "package.json"), '{"name":"app","version":"1.4.2"}');
+  git("add", "."); git("commit", "-qm", "chore: inicio"); git("tag", "1.4.2");
+  const r = spawnSync("bash", [resolve("skills/release/scripts/instalar.sh")], { cwd: d, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const cfg = JSON.parse(readFileSync(join(d, "release-please-config.json"), "utf8"));
+  assert.equal(cfg.packages["."]["release-type"], "node");
+  assert.equal(cfg["include-v-in-tag"], false);
+  assert.match(cfg["bootstrap-sha"], /^[0-9a-f]{40}$/);
+  assert.deepEqual(JSON.parse(readFileSync(join(d, ".release-please-manifest.json"), "utf8")), { ".": "1.4.2" });
+  assert.match(readFileSync(join(d, ".github/workflows/release.yml"), "utf8"), /branches: \[trunk\]/);
+  for (const f of ["release-please-config.json", ".release-please-manifest.json", ".github/workflows/release.yml", ".github/workflows/titulo-do-pr.yml"])
+    assert.doesNotMatch(readFileSync(join(d, f), "utf8"), /__[A-Z_]+__/, f);
+  assert.match(spawnSync("bash", [resolve("skills/release/scripts/instalar.sh")], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(4\)/);
+});
+
+const semBash = process.platform === "win32" || spawnSync("jq", ["--version"]).status !== 0;
+
+// Repositório temporário com o deploy instalado (gatilho main) e um adaptador de mentira que só
+// anota o que pediram para ele fazer.
+function repoComDeploy(provedor = "modelo") {
+  const d = nova();
+  spawnSync("git", ["init", "-q", "-b", "main"], { cwd: d });
+  const r = spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", provedor], { cwd: d, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  return { d, r };
+}
+
+test("deploy: o instalador junta o config do provedor e escolhe o gatilho", { skip: semBash }, () => {
+  const { d, r } = repoComDeploy("vps-docker");
+  assert.match(r.stdout, /criados \(11\)/);
+  const cfg = JSON.parse(readFileSync(join(d, "deploy/config.json"), "utf8"));
+  assert.equal(cfg.provedor, "vps-docker");
+  assert.deepEqual(cfg.etapas, [100]);
+  assert.equal(cfg.ambientes.producao.pasta, "/srv/app");
+  assert.equal(cfg.rollback.janela_minutos, 60);
+  const wf = readFileSync(join(d, ".github/workflows/deploy.yml"), "utf8");
+  assert.match(wf, /push:\n    branches: \[main\]/); // sem release.yml: gatilho main
+  assert.doesNotMatch(wf, /gatilho-main/);
+  for (const f of ["deploy.yml", "deploy-preview.yml", "deploy-rollback.yml"])
+    assert.doesNotMatch(readFileSync(join(d, ".github/workflows", f), "utf8"), /__[A-Z_]+__/, f);
+  assert.match(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "fly"], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(11\)/);
+  assert.notEqual(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "xyz"], { cwd: d }).status, 0);
+});
+
+test("deploy: com a release, tira o push e liga o job publicar", { skip: semBash }, () => {
+  const d = nova();
+  spawnSync("git", ["init", "-q", "-b", "main"], { cwd: d });
+  spawnSync("bash", [resolve("skills/release/scripts/instalar.sh")], { cwd: d });
+  const r = spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "vercel"], { cwd: d, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(readFileSync(join(d, ".github/workflows/deploy.yml"), "utf8"), /push:/);
+  const rel = readFileSync(join(d, ".github/workflows/release.yml"), "utf8");
+  assert.match(rel, /^  publicar:\n/m);
+  assert.match(rel, /gh workflow run deploy\.yml -f versao="\$TAG"/);
+  assert.doesNotMatch(rel, /# publicar:/);
+});
+
+test("deploy: sobe em etapas, volta sozinho quando a saúde falha e nunca volta para a versão ruim", { skip: semBash }, () => {
+  const { d } = repoComDeploy("modelo");
+  const log = join(d, "provedor.log"), codigo = join(d, "codigo"), db = join(d, "gh.json");
+  const falso = `#!/usr/bin/env bash
+source "$(dirname "\${BASH_SOURCE[0]}")/lib.sh"
+echo "$*" >> "${log}"
+case "$1" in divide-trafego) echo sim ;; subir) saida url "http://$3.app.test" ;; esac
+`;
+  writeFileSync(join(d, "deploy/provedor.sh"), falso);
+  const cfg = JSON.parse(readFileSync(join(d, "deploy/config.json"), "utf8"));
+  Object.assign(cfg, { etapas: [10, 100], espera_minutos: 0, saude: { caminho: "/saude", tentativas: 1, limite_tentativas: 2, intervalo_segundos: 0 } });
+  cfg.ambientes.producao.url = "https://app.test";
+  writeFileSync(join(d, "deploy/config.json"), JSON.stringify(cfg));
+  const env = { ...process.env, PATH: `${resolve("test/falsos")}:${process.env.PATH}`, FAKE_GH_DB: db,
+                FAKE_CURL_CODIGO: codigo, GITHUB_REPOSITORY: "dono/app" };
+  delete env.GITHUB_OUTPUT; delete env.GITHUB_STEP_SUMMARY; // fora do Actions
+  const sh = (s, ...a) => spawnSync("bash", [join(d, "deploy", s), ...a], { cwd: d, env, encoding: "utf8" });
+  const saude = (c) => writeFileSync(codigo, String(c));
+  const ok = (r) => assert.equal(r.status, 0, r.stderr + r.stdout);
+
+  saude(200);
+  ok(sh("etapas.sh", "producao", "v1.0.0"));
+  saude(500);
+  const ruim = sh("etapas.sh", "producao", "v1.1.0");
+  assert.notEqual(ruim.status, 0);
+  assert.match(readFileSync(log, "utf8"), /voltar producao v1\.0\.0 http:\/\/v1\.0\.0\.app\.test/);
+  assert.equal(sh("versoes.sh", "atual", "producao").stdout.split("\t")[0], "v1.0.0");
+  assert.notEqual(sh("versoes.sh", "anterior", "producao", "v1.0.0").status, 0); // v1.1.0 é ruim
+
+  saude(200);
+  ok(sh("etapas.sh", "producao", "v1.2.0"));
+  assert.match(readFileSync(log, "utf8"), /subir producao v1\.2\.0\ntrafego producao 10\ntrafego producao 100\n$/);
+  const volta = sh("voltar.sh", "producao", "", "alerta de teste");
+  assert.equal(volta.status, 0, volta.stderr);
+  assert.match(volta.stdout, /voltou_para=v1\.0\.0/);
+  assert.equal(sh("versoes.sh", "atual", "producao").stdout.split("\t")[0], "v1.0.0");
 });

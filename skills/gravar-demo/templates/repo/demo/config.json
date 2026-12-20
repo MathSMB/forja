@@ -1,0 +1,35 @@
+{
+  "ativo": true,
+  "arquivos_de_tela": [
+    "src/**/*.{tsx,jsx,vue,svelte,html,css,scss}",
+    "app/**/*.{tsx,jsx,vue,svelte,html,css,scss}",
+    "pages/**",
+    "components/**",
+    "public/**"
+  ],
+  "ignorar": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "**/*.stories.*"],
+  "telas": [
+    {
+      "nome": "Início",
+      "rota": "/",
+      "arquivos": ["src/**", "app/**"],
+      "padrao": true,
+      "passos": []
+    }
+  ],
+  "max_telas": 3,
+  "local": {
+    "instalar": "npm ci",
+    "iniciar": "npm run build && npm run start",
+    "url": "http://localhost:3000",
+    "esperar_segundos": 120
+  },
+  "antes_url": "",
+  "tamanho": { "largura": 1280, "altura": 720 },
+  "rascunho": false,
+  "ia": {
+    "ativo": false,
+    "provedor": "anthropic",
+    "modelo": "claude-haiku-5-5"
+  }
+}

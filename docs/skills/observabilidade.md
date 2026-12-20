@@ -36,6 +36,8 @@ nunca mexe em `quality/`. Se o painel quebrar, nenhum PR deixa de entrar.
 
 ## Como funciona
 
+![Fluxo da observabilidade](../../skills/observabilidade/fluxo.png)
+
 ```text
 PR e gate (labels, execuções, merges, issues) ──┐
 custo e achados de IA no corpo do PR ───────────┼─► metricas-fluxo.mjs (toda segunda) ─► metricas.json ─► painel no Pages

@@ -1,0 +1,8 @@
+{
+  "vercel": { "rolling": false, "versao_cli": "69" },
+  "ambientes": {
+    "homologacao": { "ativo": false, "url": "", "alvo": "staging" },
+    "producao": { "url": "" }
+  },
+  "construir": null
+}

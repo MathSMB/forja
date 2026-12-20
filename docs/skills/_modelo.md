@@ -23,6 +23,11 @@ O problema que ela resolve, em 2 a 4 linhas. Escreva para alguém júnior.
 
 ## Como funciona
 
+![Fluxo da nome-da-skill](../../skills/nome-da-skill/fluxo.png)
+
+(A imagem do fluxo da skill: escreva `skills/<nome>/fluxo.html` com o estilo de
+`docs/fluxo/estilo.css` e rode `node docs/fluxo/gerar.mjs <nome>`. Skill nova já nasce com a sua.)
+
 ```text
 passo 1 → passo 2 → passo 3
 ```
