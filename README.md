@@ -3,6 +3,9 @@
 Kit de skills de desenvolvimento. Um comando instala tudo, ou só os blocos que você quiser, em
 qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferramentas que leem `SKILL.md`.
 
+**O que cada skill faz, com fluxo e exemplo: [docs/README.md](docs/README.md).** Comece por lá
+(pessoa ou IA) para escolher a skill certa.
+
 ## Blocos
 
 | # | Bloco | Skills | O que faz |
