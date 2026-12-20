@@ -4,10 +4,11 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { deflateRawSync } from "node:zlib";
 
 const SCRIPT = resolve("skills/testes/templates/.github/scripts/testes-instaveis.mjs");
-const { lerJunit, acharInstaveis, jsonDoZip, corpoDaIssue } = await import(SCRIPT);
+const { lerJunit, acharInstaveis, jsonDoZip, corpoDaIssue } = await import(pathToFileURL(SCRIPT).href);
 
 const exec = (sha, run_id, testes, extra = {}) =>
   ({ versao: 1, sha, ref: "main", run_id, tentativa: 1, criado_em: new Date().toISOString(), testes, ...extra });

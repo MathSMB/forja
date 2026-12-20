@@ -1,5 +1,5 @@
-# Segurança: procura segredos no código, dependências vulneráveis, padrões perigosos e rotas
-# sem proteção.
+# Segurança: procura segredos (código e .env), pacotes maliciosos ou adulterados, dependências
+# vulneráveis, padrões perigosos no código, workflows do GitHub inseguros e rotas sem proteção.
 # Versão Node/TypeScript. Em outra stack, a skill seguranca troca os comandos de cada passo
 # (veja references/stacks.md), mantendo os mesmos jobs e nomes de passo.
 #
@@ -19,6 +19,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   # QG_SOZINHA_FIM
   workflow_call:
+    secrets:
+      GITLEAKS_LICENSE:
+        required: false
 
 permissions:
   contents: read
@@ -33,28 +36,85 @@ jobs:
   seguranca:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false # o token não fica salvo no git do runner
           fetch-depth: 0 # Gitleaks e Semgrep comparam com a branch principal
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: __NODE_VERSION__
           cache: npm
 
+      # 1. Segredos
+
+      - name: Arquivos .env fora do repositório
+        run: |
+          ENVS=$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '\.(exemplo|example|sample|template)$' || true)
+          if [ -n "$ENVS" ]; then
+            echo "::error::Arquivo .env commitado (tire do git e troque as credenciais que estavam nele): $ENVS"
+            exit 1
+          fi
+          git check-ignore -q .env || { echo "::error::O .gitignore não ignora .env. Acrescente a linha .env (e .env.*, com !.env.exemplo)."; exit 1; }
+
       - name: Segredos no código (Gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # só organização precisa (licença gratuita)
 
-      - name: Auditoria de pacotes (vulnerabilidade crítica bloqueia)
+      # 2. Cadeia de pacotes: por onde código malicioso entra sem ninguém escrever
+
+      - name: Instalar dependências sem rodar scripts de instalação
+        id: deps
+        if: ${{ !cancelled() }}
+        run: npm ci --ignore-scripts # falha também se o lockfile não bate com o package.json
+
+      - name: Lockfile só aponta para o registro oficial, por HTTPS e com hash
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: >
+          npx --yes lockfile-lint@5.1.1 --path __LOCKFILE__ --type npm
+          --allowed-hosts npm --validate-https --validate-integrity
+
+      - name: Assinaturas e procedência dos pacotes (npm audit signatures)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm audit signatures
+
+      - name: Pacotes maliciosos conhecidos (OSV, inclui a base da OpenSSF)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p reports
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
+            https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+          echo "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          set +e
+          "$RUNNER_TEMP/osv-scanner" scan source --lockfile __LOCKFILE__ --format json --output-file reports/osv.json
+          codigo=$?
+          set -e
+          # 0 = nada achado, 1 = achou vulnerabilidade; outro código = não conseguiu consultar
+          [ "$codigo" -le 1 ] || { echo "::error::O OSV não respondeu (código $codigo). Rode de novo."; exit 1; }
+          MAL=$(jq -r '.results[]?.packages[]? | .package.name as $n | .vulnerabilities[]? | select(.id | startswith("MAL-")) | "\($n) (\(.id))"' reports/osv.json)
+          if [ -n "$MAL" ]; then
+            echo "::error::Pacote malicioso nas dependências. Remova, troque as credenciais da máquina que instalou e avise o time: $MAL"
+            exit 1
+          fi
+          echo "Nenhum pacote malicioso conhecido."
+
+      - name: Pacotes novos no PR (scripts de instalação, versão recém-publicada, nome imitado)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node .github/seguranca/pacotes-novos.mjs __DEFAULT_BRANCH__
+
+      - name: Vulnerabilidades conhecidas (crítica bloqueia)
         if: ${{ !cancelled() }}
         run: npm audit --audit-level=critical
 
-      - name: Auditoria de pacotes (alta só avisa)
+      - name: Vulnerabilidades conhecidas (alta só avisa)
         if: ${{ !cancelled() }}
         run: npm audit --audit-level=high || echo "::warning::Há vulnerabilidades altas nas dependências."
+
+      # 3. Código
 
       - name: Análise estática de segurança (Semgrep, só achados novos)
         if: ${{ !cancelled() }}
@@ -63,27 +123,38 @@ jobs:
           __SEMGREP_CONFIGS__
           --baseline-commit origin/__DEFAULT_BRANCH__
 
-      - name: Instalar dependências (para o teste de autorização)
-        id: deps
-        if: ${{ !cancelled() && hashFiles('tests/authz/**') != '' }}
-        run: npm ci
+      # 4. Workflows do GitHub: action não fixada, permissão demais, pull_request_target,
+      #    injeção de texto do PR em comando. Só os workflows que o PR mexeu, achado alto bloqueia.
+
+      - name: Workflows alterados (zizmor)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARQS=$(git diff --name-only --diff-filter=AM origin/__DEFAULT_BRANCH__...HEAD -- '.github/workflows/*.yml' '.github/workflows/*.yaml' '.github/actions/**' || true)
+          if [ -z "$ARQS" ]; then echo "Nenhum workflow alterado."; exit 0; fi
+          # shellcheck disable=SC2086
+          pipx run zizmor==1.33.1 --min-severity high --format github $ARQS
+
+      # 5. Acesso
 
       - name: Teste de autorização (toda rota exige login)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && hashFiles('tests/authz/**') != '' }}
         run: __AUTHZ_TEST_CMD__
 
   # Revisão de segurança por IA (opcional). Usa a sua chave de API da Anthropic.
   # Para ligar: crie o secret ANTHROPIC_API_KEY e tire os comentários abaixo. Comece só comentando
   # no PR; quando confiar nos resultados, faça o job falhar em achado grave.
   # Confira os parâmetros na documentação: https://github.com/anthropics/claude-code-security-review
-  # Dentro do gate, o job de chamada precisa de pull-requests: write para o comentário.
+  # Dentro do gate: declare ANTHROPIC_API_KEY em workflow_call.secrets (como o GITLEAKS_LICENSE),
+  # passe o secret no job seguranca do quality-gate.yml e dê pull-requests: write a esse job.
   # revisao-ia:
   #   runs-on: ubuntu-latest
   #   steps:
-  #     - uses: actions/checkout@v4
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
   #       with:
   #         fetch-depth: 2
-  #     - uses: anthropics/claude-code-security-review@main
+  #     - uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main em 18/12/2026
   #       with:
   #         claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
   #         comment-pr: true

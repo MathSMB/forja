@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # observabilidade · copia os templates para o repositório atual, sem sobrescrever nada.
 # Uso: bash instalar.sh [--sem-incidente] [--forcar]
-#   --sem-incidente  não copia o workflow e a skill do agente de incidente
+#   --sem-incidente  não copia o agente de incidente nem o postmortem (workflows, skills e modelo)
 #   --forcar         sobrescreve arquivos que já existem (cuidado)
 # Saída: lista do que foi criado, pulado (já existia) e o que precisa de ajuste.
 set -euo pipefail
@@ -23,7 +23,7 @@ criados=(); pulados=()
 cd "$ORIGEM"
 while IFS= read -r -d '' f; do
   rel="${f#./}"
-  if [ "$INCIDENTE" = 0 ] && [[ "$rel" == *incidente* ]]; then continue; fi
+  if [ "$INCIDENTE" = 0 ] && [[ "$rel" == *incidente* || "$rel" == *postmortem* ]]; then continue; fi
   alvo="$DESTINO/$rel"
   if [ -e "$alvo" ] && [ "$FORCAR" = 0 ]; then pulados+=("$rel"); continue; fi
   mkdir -p "$(dirname "$alvo")"

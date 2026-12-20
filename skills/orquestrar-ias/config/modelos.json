@@ -1,6 +1,6 @@
 {
-  "_leia": "Catálogo de provedores, níveis e papéis. Pesquisado em 18/12/2026. Os nomes mudam rápido: rode `node scripts/orquestra.mjs detectar` e confira com `claude /model`, `codex /model` e `agy models`. Em cada nível, os candidatos vêm em ordem de preferência; o primeiro que a sua conta tiver é o usado.",
-  "atualizado_em": "2026-12-18",
+  "_leia": "Catálogo de provedores, níveis e papéis. Conferido nas páginas oficiais em 19/12/2026. Os nomes mudam rápido: rode `node scripts/orquestra.mjs detectar` e confira com `claude /model`, `codex /model` e `agy models`. Em cada nível, os candidatos vêm em ordem de preferência; o primeiro que a sua conta tiver é o usado.",
+  "atualizado_em": "2026-12-19",
 
   "provedores": {
     "anthropic": {
@@ -26,10 +26,10 @@
       "niveis": {
         "maximo":     ["gpt-6.3-astra"],
         "forte":      ["gpt-6.3-astra", "gpt-6.2-sol"],
-        "equilibrado":["gpt-6.2-sol", "gpt-6.1-terra"],
+        "equilibrado":["gpt-6.2-sol", "gpt-6.1-sol"],
         "rapido":     ["gpt-6-luna"]
       },
-      "janela_de_limite": "Plus/Business: mensagens por 5 h. Pro: franquia semanal. Free/Go: só GPT-6 Luna.",
+      "janela_de_limite": "Plus/Business: mensagens por 5 h. Pro: franquia semanal. Free/Go: só GPT-6 Luna (no Enterprise/Edu o admin precisa liberar o Luna).",
       "espera_padrao_horas": 5,
       "sinais_de_limite": ["usage limit", "rate limit", "rate_limit", "429", "quota", "insufficient_quota", "try again in", "you've hit your"]
     },
@@ -39,13 +39,21 @@
       "cli_alternativo": "gemini",
       "chave_api": "GEMINI_API_KEY",
       "como_listar_modelos": "agy models  (a única lista confiável, muda por plano)",
+      "_niveis": "Slugs do Antigravity CLI (agy): o esforço vai no fim do nome. Free/Plus só têm Helium e Hydrogen; Pro/Ultra têm Neon e Carbon; Argon, 3.x Flash e 3.1 Pro no agy só no Enterprise. O detectar cruza esta lista com `agy models`.",
       "niveis": {
-        "maximo":     ["gemini-4-argon", "gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"],
-        "forte":      ["gemini-4-argon", "gemini-4-neon-high", "gemini-4-hydrogen-high", "gemini-3.1-pro-preview"],
-        "equilibrado":["gemini-3.8-flash-high", "gemini-4-neon-medium", "gemini-3.8-flash"],
-        "rapido":     ["gemini-3.5-flash-lite", "gemini-3.8-flash-low", "gemini-4-hydrogen-low"]
+        "maximo":     ["gemini-4-neon-xhigh", "gemini-4-carbon-high", "gemini-4-argon", "gemini-helium-xhigh"],
+        "forte":      ["gemini-4-neon-high", "gemini-4-carbon", "gemini-4-argon", "gemini-helium-xhigh"],
+        "equilibrado":["gemini-4-neon-medium", "gemini-helium-high", "gemini-4-hydrogen-high", "gemini-3.8-flash"],
+        "rapido":     ["gemini-helium-low", "gemini-4-hydrogen-low", "gemini-3.5-flash-lite"]
       },
-      "janela_de_limite": "Google AI Pro/Ultra: renova a cada 5 h até um teto semanal. Free: semanal. Modelos Claude dentro do agy têm cota separada.",
+      "_niveis_api": "Ids da API Gemini (chave GEMINI_API_KEY ou o Gemini CLI antigo), conferidos em aistudio.google.com/docs/models.",
+      "niveis_api": {
+        "maximo":     ["gemini-4-argon"],
+        "forte":      ["gemini-4-argon"],
+        "equilibrado":["gemini-3.8-flash"],
+        "rapido":     ["gemini-3.5-flash-lite"]
+      },
+      "janela_de_limite": "Google AI Pro/Ultra: renova a cada 5 h até um teto semanal. Free: semanal. Modelos Claude dentro do agy (Opus 5.5 só em Pro pago e Ultra) têm cota separada.",
       "espera_padrao_horas": 5,
       "codigo_de_saida_limite": 3,
       "sinais_de_limite": ["quota reached", "individual quota", "resource_exhausted", "rate limit", "429", "upgrade your subscription"]
@@ -69,7 +77,7 @@
       "o_que_e": "Mudança repetitiva e bem definida: renomear, migrar API, escrever testes que faltam, ajustar lint.",
       "nivel": "equilibrado",
       "ordem": ["anthropic", "openai", "google"],
-      "por_que": "Não precisa do modelo mais caro. Sonnet 5.5, GPT-6.2 Sol e Gemini Flash dão conta e gastam menos limite."
+      "por_que": "Não precisa do modelo mais caro. Sonnet 5.5, GPT-6.2 Sol (o modelo do dia a dia da OpenAI) e Gemini Neon médio ou Helium dão conta e gastam menos limite."
     },
     "frontend": {
       "o_que_e": "Tela nova, componente React, layout, CSS, deixar a interface bonita.",
@@ -106,19 +114,20 @@
       "o_que_e": "Muitas tarefas pequenas e iguais: classificar issues, extrair campos, resumir 200 arquivos, traduzir textos curtos.",
       "nivel": "rapido",
       "ordem": ["google", "anthropic", "openai"],
-      "por_que": "Haiku 5.5, GPT-6 Luna e Flash-Lite custam ~1/40 do modelo forte. Flash-Lite foi feito para subagentes em massa."
+      "por_que": "Haiku 5.5 e GPT-6 Luna custam ~1/40 do modelo forte; no agy, o Gemini Helium é o rápido; na API, o Flash-Lite foi feito para subagentes em massa."
     },
     "computador": {
       "o_que_e": "Mexer em planilha, apresentação, navegador, apps de escritório.",
       "nivel": "equilibrado",
+      "modelo_preferido": { "openai": "gpt-6.1-terra" },
       "ordem": ["openai", "anthropic", "google"],
-      "por_que": "GPT-6.1 Terra é o modelo de uso do computador da OpenAI; Claude também opera computador."
+      "por_que": "A OpenAI descreve o GPT-6.1 Terra como feito para raciocínio visual e uso preciso do computador, e ele custa metade do Sol. Claude também opera computador."
     },
     "decisao_dificil": {
       "o_que_e": "Problema que o modelo forte já errou duas vezes, bug muito difícil, prova matemática, segurança.",
       "nivel": "maximo",
       "ordem": ["anthropic", "openai", "google"],
-      "por_que": "Só aqui vale o nível máximo (Fable 5.2, Astra no esforço mais alto, Gemini 4 Argon). Custa o dobro do forte."
+      "por_que": "Só aqui vale o nível máximo (Fable 5.2, Astra no esforço mais alto, Gemini Neon xhigh ou Argon). Custa o dobro do forte."
     }
   }
 }

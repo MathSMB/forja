@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# curl falso: responde com o código que está no arquivo FAKE_CURL_CODIGO.
+cat "$FAKE_CURL_CODIGO"

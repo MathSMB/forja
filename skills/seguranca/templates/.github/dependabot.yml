@@ -1,0 +1,24 @@
+# Dependabot: mantém atualizadas as actions (fixadas por SHA) e os pacotes do npm.
+# O cooldown espera alguns dias depois de uma versão sair antes de propor: versões sequestradas
+# costumam ser descobertas e retiradas nesse prazo.
+#
+# Instalado pela skill seguranca. Arquivo protegido: mudanças passam por revisão humana.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5

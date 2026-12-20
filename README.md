@@ -3,16 +3,22 @@
 Kit de skills de desenvolvimento. Um comando instala tudo, ou só os blocos que você quiser, em
 qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferramentas que leem `SKILL.md`.
 
+**O que cada skill faz, com fluxo e exemplo: [docs/README.md](docs/README.md).** Comece por lá
+(pessoa ou IA) para escolher a skill certa.
+
+![Forja: da ideia até a produção](docs/forja-fluxo.png)
+
 ## Blocos
 
 | # | Bloco | Skills | O que faz |
 |---|---|---|---|
 | 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `registrar-aprendizado` | Verifica o PR, decide e faz o merge por risco |
-| 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes, Grafana, Prometheus e Loki |
+| 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
-| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, vídeo da feature, memória antes do limite acabar |
+| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
+| 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
 
 Todos os blocos vêm dentro do kit, na mesma versão; precisa só de Node 18+. O painel mora dentro da
 skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
@@ -22,7 +28,7 @@ skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
 | Skill | Papel | Funciona sem o gate? |
 | --- | --- | --- |
 | `testes` | Verifica os testes (cobertura, linhas novas, regressão, mutação, ponta a ponta) e abre issue para teste instável | Sim, como workflow `testes` |
-| `seguranca` | Verifica a segurança (segredos, dependências, Semgrep, rotas sem login) | Sim, como workflow `seguranca` |
+| `seguranca` | Verifica a segurança (segredos e `.env`, pacotes maliciosos, dependências, Semgrep, workflows do GitHub, rotas sem login) | Sim, como workflow `seguranca` |
 | `setup-quality-gate` | Junta as verificações com a estática, a catraca e a conferência do RFC/ADR, e decide | Não: usa as outras duas |
 | `babysit-pr` | Cuida de um PR até o gate ficar verde, sem fazer merge | Precisa do gate |
 | `registrar-aprendizado` | Leva o que um projeto ensinou ao gate para o projeto ou para a Forja | Precisa do gate |
@@ -40,6 +46,30 @@ rfc:        grill completo (todas as decisões) → PRD → RFC → ADR → issu
 
 Pesquisa descobre fatos; o grill tira as decisões. Ele é uma skill só, usada pelas outras duas, e
 também funciona sozinho com `/grill`.
+
+## Como commit, gate e release se encaixam
+
+```text
+commit:   título do PR em Conventional Commits (feat, fix, feat!)
+gate:     julga o PR e faz o merge por squash, então o título vira o commit na principal
+release:  lê esses commits, sobe a versão, escreve o CHANGELOG e cria a tag e a release
+```
+
+A `release` usa o [release-please](https://github.com/googleapis/release-please). O porquê está em
+`skills/release/references/ferramentas.md`.
+
+## Como release e deploy se encaixam
+
+```text
+PR aberto:  deploy-preview sobe o PR num ambiente próprio e comenta a URL
+tag nova:   release dispara o deploy → homologação → aprovação (opcional) → produção 10% → 50% → 100%
+problema:   etapa que falha, ou alerta do Grafana logo depois do deploy → volta para a última versão boa
+```
+
+O `/deploy` começa com uma entrevista no estilo da `grill`: onde o projeto roda, como sobe hoje,
+quais ambientes e o que fazer com dados sensíveis. Só depois gera o CD. Tudo o que é da hospedagem
+fica em `deploy/provedor.sh` (prontos: VPS com Docker, Vercel, Fly.io e Cloud Run; as outras pelo
+modelo), então os workflows são os mesmos em qualquer projeto.
 
 ## Usar
 
@@ -69,6 +99,10 @@ para instalar em uma só.
 Cada skill fica em `skills/<nome>/` e os blocos em `catalogo.json`. Arquivos `.gitignore` dentro das
 skills ficam como `_gitignore`, porque o npm os descarta do pacote; o instalador devolve o nome.
 Testes: `npm test`.
+
+Skill nova, no mesmo PR: página em `docs/skills/` (copie o `_modelo.md`), linha no índice, imagem
+do fluxo dela (`skills/<nome>/fluxo.html`) e a skill na imagem geral (`docs/fluxo/forja.html`).
+`node docs/fluxo/gerar.mjs` refaz os PNGs. O passo a passo está no fim de [docs/README.md](docs/README.md).
 
 ## Licença e créditos
 

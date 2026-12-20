@@ -16,7 +16,7 @@
       "id": 2,
       "slug": "observabilidade",
       "nome": "Observabilidade",
-      "resumo": "métricas de PR, incidentes, Grafana, Prometheus e Loki",
+      "resumo": "métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki",
       "skills": ["observabilidade"],
       "comece": "/observabilidade",
       "com_voce": [
@@ -47,10 +47,13 @@
       "id": 5,
       "slug": "rotina",
       "nome": "Rotina de desenvolvimento",
-      "resumo": "commit e PR, vídeo da feature, memória antes do limite acabar",
+      "resumo": "commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar",
       "skills": ["commit", "gravar-demo", "alerta-de-uso"],
       "comece": "/commit",
-      "com_voce": ["Para gravar demos: ter o FFmpeg instalado."]
+      "com_voce": [
+        "Para gravar demos na sua máquina: ter o FFmpeg instalado.",
+        "Para a gravação automática por PR: listar as telas em demo/config.json e, se precisar de login, cadastrar o secret DEMO_SESSAO com uma conta de teste."
+      ]
     },
     {
       "id": 6,
@@ -60,6 +63,20 @@
       "skills": ["orquestrar-ias"],
       "comece": "/orquestrar-ias",
       "com_voce": ["Estar logado nas CLIs das IAs que quiser usar (claude, codex, agy)."]
+    },
+    {
+      "id": 7,
+      "slug": "entrega",
+      "nome": "Entrega",
+      "resumo": "versão e CHANGELOG a cada merge, preview por PR, deploy em etapas e rollback",
+      "skills": ["release", "deploy"],
+      "comece": "/release e depois /deploy (ele pergunta onde o projeto roda)",
+      "com_voce": [
+        "Criar o GitHub App (variável RELEASE_APP_ID e secret RELEASE_APP_KEY) ou o token fine-grained (secret RELEASE_TOKEN).",
+        "Deixar o check `titulo` (do workflow titulo-do-pr) obrigatório na branch principal.",
+        "Cadastrar os secrets da hospedagem nos ambientes preview, homologacao e producao do GitHub.",
+        "Fazer o preparo de uma vez na hospedagem (o /deploy mostra os passos) e desligar o deploy antigo."
+      ]
     }
   ]
 }

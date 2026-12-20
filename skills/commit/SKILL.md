@@ -26,14 +26,15 @@ Responda e escreva em português.
 - Mensagem no padrão Conventional Commits, em português:
   - Título: `tipo(escopo): descrição no imperativo` (até ~72 caracteres). Tipos: feat, fix, docs, refactor, test, chore, ci, style, perf.
   - Corpo (quando ajudar): o porquê da mudança e o que um dev júnior precisa saber. Cite a issue (`Refs #12` / `Closes #12`).
+  - Mudança que quebra compatibilidade (API, formato de dados, config): `!` depois do tipo (`feat!: ...`) e `BREAKING CHANGE: <o que muda>` no corpo. Isso sobe o major na release.
 - **NÃO incluir** linhas `Co-Authored-By` nem `Claude-Session` nem qualquer atribuição ao Claude.
 
 ## 3. Antes do push
 - Rode lint e testes do projeto, se existirem. Se falharem, conserte ou relate a falha com a saída.
-- Atualize a documentação afetada (README, docs de rotas/portas/configs, CHANGELOG se houver).
+- Atualize a documentação afetada (README, docs de rotas/portas/configs). Se o projeto usa a skill `release` (tem `release-please-config.json`), não edite o `CHANGELOG.md`: ele é gerado dos títulos dos PRs.
 
 ## 4. Pull Request (um por feature)
-- Título no mesmo padrão do commit.
+- Título no mesmo padrão do commit. Com merge por squash, o título do PR vira o commit na branch principal e a linha do CHANGELOG, então escreva para quem vai ler a release.
 - Corpo:
   - **Contexto**: o que e por quê, com link para issue/RFC/ADR.
   - **Mudanças**: lista curta por área.

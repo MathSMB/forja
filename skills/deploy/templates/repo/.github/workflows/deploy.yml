@@ -1,0 +1,192 @@
+# Deploy seguro: leva uma versão (tag) para homologação e depois para produção em etapas,
+# conferindo saúde e métricas a cada etapa. Se a versão não aguentar, volta sozinho para a
+# última versão boa. O histórico fica na aba Deployments do GitHub.
+#
+# Como começa:
+#   - pela release: o job `publicar` do workflow release roda `gh workflow run deploy.yml -f versao=<tag>`;
+#   - à mão: Actions > deploy > Run workflow, com a tag (ex.: v1.4.0);
+#   - sem a skill release (instalado com --gatilho main): cada push na principal vira uma tag
+#     deploy-AAAAMMDD-HHMMSS-<sha> e um deploy.
+#
+# Ambientes do GitHub (Settings > Environments), cada um com os próprios secrets:
+#   homologacao, producao       secrets da hospedagem (sem revisores: o rollback não pode esperar)
+#   producao-aprovacao          opcional; ponha revisores aqui para aprovar antes da produção
+#
+# Tudo o que é da hospedagem fica em deploy/provedor.sh; regras (etapas, espera, saúde,
+# métricas) em deploy/config.json. Instalado pela skill deploy do kit Forja.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Tag da versão (ex.: v1.4.0)"
+        required: true
+        type: string
+  # gatilho-main (o instalador tira este bloco quando o deploy começa pela release)
+  push:
+    branches: [__DEFAULT_BRANCH__]
+  # fim-gatilho-main
+
+permissions: {}
+
+jobs:
+  preparar:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # só para criar a tag no gatilho main
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+      homologacao: ${{ steps.v.outputs.homologacao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy
+      - name: Versão
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          PEDIDA: ${{ inputs.versao }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PEDIDA" ]; then
+            V="$PEDIDA"
+            gh api "repos/$R/git/ref/tags/$V" --silent || { echo "::error::A tag $V não existe."; exit 1; }
+          else
+            V="deploy-$(date -u +%Y%m%d-%H%M%S)-${SHA::7}"
+            gh api -X POST "repos/$R/git/refs" -f ref="refs/tags/$V" -f sha="$SHA" --silent
+          fi
+          echo "versao=$V" >> "$GITHUB_OUTPUT"
+          echo "homologacao=$(jq -r '.ambientes.homologacao.ativo // false' deploy/config.json)" >> "$GITHUB_OUTPUT"
+          echo "Versão: **$V**" >> "$GITHUB_STEP_SUMMARY"
+
+  construir:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: producao
+      deployment: false # o registro do deploy é feito pelo deploy/versoes.sh, com a tag certa
+    permissions:
+      contents: read
+      packages: write # imagem no ghcr.io (VPS)
+      id-token: write # login sem chave (Cloud Run)
+    env: &hospedagem
+      # Só os da sua hospedagem precisam existir; os outros ficam vazios.
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORTA: ${{ vars.VPS_PORTA }}
+      VPS_USUARIO: ${{ secrets.VPS_USUARIO }}
+      VPS_SSH_CHAVE: ${{ secrets.VPS_SSH_CHAVE }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_ORG: ${{ vars.FLY_ORG }}
+      GCP_PROJETO: ${{ vars.GCP_PROJETO }}
+      GCP_REGIAO: ${{ vars.GCP_REGIAO }}
+      GCP_WIF_PROVEDOR: ${{ vars.GCP_WIF_PROVEDOR }}
+      GCP_CONTA_SERVICO: ${{ vars.GCP_CONTA_SERVICO }}
+      PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+      PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+      SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preparar.outputs.versao }}
+          persist-credentials: false
+      - name: Scripts de deploy da branch principal
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: .forja-deploy
+          sparse-checkout: deploy
+          persist-credentials: false
+      - name: Construir
+        env:
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash .forja-deploy/deploy/provedor.sh construir "$VERSAO"
+
+  homologacao:
+    needs: [preparar, construir]
+    if: ${{ needs.preparar.outputs.homologacao == 'true' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-homologacao
+      cancel-in-progress: false
+    timeout-minutes: 30
+    environment:
+      name: homologacao
+      deployment: false
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    env: *hospedagem
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preparar.outputs.versao }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: .forja-deploy
+          sparse-checkout: deploy
+          persist-credentials: false
+      - name: Homologação
+        env:
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .forja-deploy/deploy/etapas.sh homologacao "$VERSAO"
+
+  aprovar:
+    needs: [preparar, homologacao]
+    if: ${{ !cancelled() && needs.preparar.result == 'success' && needs.homologacao.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: producao-aprovacao # com revisores, o job espera alguém aprovar; sem regras, passa direto
+      deployment: false
+    permissions: {}
+    steps:
+      - run: echo "Produção liberada."
+
+  producao:
+    needs: [preparar, construir, aprovar]
+    if: ${{ !cancelled() && needs.construir.result == 'success' && needs.aprovar.result == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-producao # o mesmo grupo do rollback: nunca dois mexendo na produção
+      cancel-in-progress: false
+    timeout-minutes: 120
+    environment:
+      name: producao
+      deployment: false
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    env: *hospedagem
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preparar.outputs.versao }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: .forja-deploy
+          sparse-checkout: deploy
+          persist-credentials: false
+      - name: Produção em etapas
+        env:
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .forja-deploy/deploy/etapas.sh producao "$VERSAO"
