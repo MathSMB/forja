@@ -1,0 +1,8 @@
+{
+  "preview": { "ativo": true, "pasta": "/srv/app-previews", "porta_base": 20000, "url": "http://{host}:{porta}" },
+  "ambientes": {
+    "homologacao": { "ativo": false, "url": "", "pasta": "/srv/app-homologacao" },
+    "producao": { "url": "", "pasta": "/srv/app" }
+  },
+  "etapas": [100]
+}

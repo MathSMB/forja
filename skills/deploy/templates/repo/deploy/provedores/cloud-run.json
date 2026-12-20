@@ -1,0 +1,8 @@
+{
+  "cloud_run": { "repositorio": "southamerica-east1-docker.pkg.dev/PROJETO/REPOSITORIO/app" },
+  "preview": { "ativo": true, "servico": "app-preview" },
+  "ambientes": {
+    "homologacao": { "ativo": false, "url": "", "servico": "app-homologacao" },
+    "producao": { "url": "", "servico": "app" }
+  }
+}
