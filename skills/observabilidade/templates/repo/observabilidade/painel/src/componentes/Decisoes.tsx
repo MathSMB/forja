@@ -5,6 +5,7 @@ import { useCores } from '../tema';
 import { Tendencia } from './Graficos';
 import Titulo from './Titulo';
 import Precisa2 from './Precisa2';
+import QualidadeRfc from './QualidadeRfc';
 
 interface Props {
   dados: Metricas;
@@ -42,6 +43,9 @@ export default function Decisoes({ dados, historico, atual }: Props) {
         <Card size="small">
           <Statistic title="Decisões registradas" value={dados.decisoes?.length ?? 0} suffix="recentes" />
         </Card>
+      </Col>
+      <Col span={24}>
+        <QualidadeRfc historico={historico} atual={atual} />
       </Col>
       <Col xs={24} lg={12}>
         <Card size="small" title="PRs que citam ADR/RFC">

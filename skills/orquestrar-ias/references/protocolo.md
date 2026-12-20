@@ -57,6 +57,15 @@ Termine com:
 
 Para `revisao`, inclua no contexto o diff (`git diff <base>...HEAD`) ou o caminho dele, o
 RFC/ADR que vale, e peça os achados em ordem de gravidade, cada um com arquivo e linha.
+Peça também que o `## Resultado` termine com uma linha de contagem, mesmo sem achados:
+
+```
+Achados: alto=1 medio=2 baixo=0
+```
+
+O `chamar` grava essa contagem (e o `--autor`) em `.orquestra/custos.jsonl`, o `custo --publicar` leva
+para o bloco do PR, e o painel da observabilidade usa no placar de qualidade por IA. Alto é o que
+quebra, perde dado ou abre falha de segurança; médio é bug provável ou desvio do RFC/ADR; baixo é o resto.
 
 Para `volume`, um briefing pode ter a lista inteira de itens e pedir uma linha de saída por item
 (por exemplo, JSON Lines), para o orquestrador juntar sem ler texto solto.
@@ -99,8 +108,10 @@ quando a CLI informa o uso.
 `.orquestra/custos.jsonl`, uma linha por chamada (inclusive as que falharam, porque o token foi gasto):
 
 ```json
-{"em":"2026-12-20T00:52:54Z","branch":"feat/login","tarefa":"20261220-0950-login","papel":"revisao","provedor":"openai","modelo":"gpt-6.3-astra","modo":"cli","uso":{"entrada":22241,"cache_leitura":12544,"cache_escrita":0,"saida":560},"usd":0.2053,"fonte_usd":"tabela","segundos":412,"ok":true}
+{"em":"2026-12-20T00:52:54Z","branch":"feat/login","tarefa":"20261220-0950-login","papel":"revisao","provedor":"openai","modelo":"gpt-6.3-astra","modo":"cli","uso":{"entrada":22241,"cache_leitura":12544,"cache_escrita":0,"saida":560},"usd":0.2053,"fonte_usd":"tabela","segundos":412,"ok":true,"achados":{"alto":0,"medio":2,"baixo":1},"autor":"anthropic"}
 ```
+
+`achados` e `autor` só aparecem na revisão (`autor` vem de `--autor`).
 
 `entrada` é a entrada sem cache. `fonte_usd`: `cli` (o `claude` calculou), `tabela` (`config/precos.json`)
 ou `null` (modelo sem preço). `ORQ custo --publicar` resume as linhas da branch num bloco entre

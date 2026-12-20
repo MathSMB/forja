@@ -132,6 +132,14 @@ export function usoApi(provedor, j) {
   return { entrada: Math.max(0, n(u.promptTokenCount) - cache), cache_leitura: cache, cache_escrita: 0, saida: n(u.candidatesTokenCount) + n(u.thoughtsTokenCount) };
 }
 
+// ---------- achados da revisão cruzada ----------
+// A revisão termina com a linha "Achados: alto=N medio=N baixo=N" (references/protocolo.md).
+// O painel da observabilidade usa isso no placar de qualidade por IA.
+export function lerAchados(texto) {
+  const m = /achados\W*\s*alto\s*=\s*(\d+)\s*[,;]?\s*m[eé]dio\s*=\s*(\d+)\s*[,;]?\s*baixo\s*=\s*(\d+)/i.exec(String(texto ?? ""));
+  return m ? { alto: Number(m[1]), medio: Number(m[2]), baixo: Number(m[3]) } : null;
+}
+
 // ---------- registro ----------
 
 export function registrar(arquivo, linha) {
@@ -162,6 +170,8 @@ export function resumir(chamadas) {
     const kT = c.tarefa ?? "(sem tarefa)";
     const t = porTarefa.get(kT) ?? { id: kT, papel: c.papel ?? null, provedor: c.provedor, modelo: c.modelo, usd: 0, tokens: 0 };
     t.usd += v ?? 0; t.tokens += totalTokens(c.uso);
+    // Revisão: fica o último resultado com achados (uma nova rodada de revisão é outra tarefa).
+    if (c.achados) { t.achados = c.achados; if (c.autor) t.autor = c.autor; }
     porTarefa.set(kT, t);
   }
   const arred = (x) => ({ ...x, usd: r4(x.usd) });
@@ -185,6 +195,10 @@ export function bloco(resumo) {
   const json = JSON.stringify(resumo).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
   const linhas = resumo.por_ia.map((x) => `| ${x.provedor} | \`${x.modelo}\` | ${x.chamadas} | ${milBr(x.tokens)} | ${usdBr(x.usd)} |`);
   const aviso = resumo.sem_preco ? `\n_${resumo.sem_preco} chamada(s) sem preço conhecido ficaram fora do total._` : "";
+  const revs = (resumo.tarefas ?? []).filter((t) => t.achados);
+  const achados = revs.length
+    ? `\nRevisão cruzada: ${revs.length} rodada(s), achados ${revs.map((t) => `alto=${t.achados.alto} médio=${t.achados.medio} baixo=${t.achados.baixo}`).join(" · ")}.`
+    : "";
   return [
     INICIO,
     "### Custo de IA",
@@ -193,7 +207,7 @@ export function bloco(resumo) {
     "|---|---|---:|---:|---:|",
     ...linhas,
     "",
-    `**Total: ${usdBr(resumo.total_usd)}** em ${resumo.chamadas} chamada(s), pelo preço da API. Na CLI com assinatura, é o equivalente: não sai do bolso.${aviso}`,
+    `**Total: ${usdBr(resumo.total_usd)}** em ${resumo.chamadas} chamada(s), pelo preço da API. Na CLI com assinatura, é o equivalente: não sai do bolso.${aviso}${achados}`,
     `<!-- forja-custo-ia ${json} -->`,
     FIM,
   ].join("\n");

@@ -25,7 +25,7 @@ grill -> PRD -> RFC -> ADR -> issues -> código -> revisão pós-implementação
 
 ## 1. Escrever a RFC
 Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
-- **Cabeçalho**: número, título, status (Rascunho, Em revisão, Aprovada, Rejeitada, Substituída), autor, data, links para PRD/issues.
+- **Cabeçalho**: número, título, status (Rascunho, Em revisão, Aprovada, Rejeitada, Substituída), autor, data, **Prazo previsto** (ex.: `**Prazo previsto:** 10 dias`), links para PRD/issues. O prazo previsto é comparado com o real no índice de qualidade dos RFCs (painel da observabilidade, aba Decisões).
 - **Contexto e problema**.
 - **Objetivos e não objetivos**.
 - **Proposta**: arquitetura (módulos), fluxos, modelo de dados, rotas/API, portas, configs e variáveis de ambiente, requisitos.
@@ -47,12 +47,12 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 ## 3. Depois de aprovada
 - Registre como ADR as decisões marcadas "Vira ADR" no grill (difícil de reverter, estranha sem contexto e com alternativa real); as demais ficam só no registro de decisões. ADR em `docs/adr/ADR-NNNN-titulo.md`: contexto, decisão, análise de impacto (mesma tabela 2x2), consequências esperadas, status, link para a RFC. Se substitui outra ADR, marque a antiga como Substituída e linke as duas.
 - **Registro de decisões**: adicione uma linha em `docs/decisoes.md` (tabela: Data | Decisão | Quem decidiu | Motivo | Link ADR/RFC | Status). É a linha do tempo única da evolução do produto.
-- Quebre o plano de entrega em issues no GitHub (título, contexto, critérios de aceite, links, labels), mantendo painel local e GitHub iguais se houver.
+- Quebre o plano de entrega em issues no GitHub (título, contexto, critérios de aceite, links, labels), mantendo painel local e GitHub iguais se houver. Cada PR da entrega cita o número no corpo (`RFC-0003`, `ADR-0007`): é assim que o painel liga bugs, incidentes e prazo à decisão.
 - Ideias fora do escopo vão para "Para depois".
 - Atualize o índice de docs/README.
 
 ## 4. Revisão pós-implementação
-- Depois que as issues da decisão forem entregues (ou quando o usuário pedir), adicione ao fim da ADR um bloco **Revisão pós-implementação**: data, o que foi feito (PRs), consequências confirmadas, efeitos não previstos, resultado (confirmada / ajustar / substituir).
+- Depois que as issues da decisão forem entregues (ou quando o usuário pedir), adicione ao fim da ADR um bloco **Revisão pós-implementação**: data, o que foi feito (PRs), consequências confirmadas, efeitos não previstos, resultado (confirmada / ajustar / substituir). Se o repo tem a observabilidade, traga a nota da decisão no índice de qualidade (aba Decisões do painel): bugs, incidentes, mudanças no plano e previsto contra real.
 - Se o resultado pedir mudança, proponha nova RFC/ADR e atualize `docs/decisoes.md`.
 
 ## 5. Ao terminar
