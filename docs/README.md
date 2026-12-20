@@ -19,7 +19,7 @@ para pessoas e para IAs que precisam descobrir qual skill usar.
                 (decisões)                  │ (divide entre IAs) quality gate: testes + seguranca + decisão
                                             │                    │  vermelho → babysit-pr
                                             │                    ▼  verde → robô de merge por risco
-                                            │                  main ──► release (versão, tag)
+                                            │                  main ──► release ──► deploy
                                             │                    │
                                             │                    ▼
            registrar-aprendizado ◄── postmortem ◄── incidente ◄── produção ◄── observabilidade
@@ -71,11 +71,12 @@ Comando entre parênteses = a skill só roda quando você chama.
 | --- | --- | --- |
 | [orquestrar-ias](skills/orquestrar-ias.md) | Divide a tarefa entre Claude, Codex e Gemini, troca quando o limite acaba, mede o custo | `/orquestrar-ias` |
 
-### 7 · Release
+### 7 · Entrega
 
 | Skill | Em uma linha | Como chamar |
 | --- | --- | --- |
 | [release](skills/release.md) | Versão, CHANGELOG, tag e release a cada merge, com release-please | (`/release`) |
+| [deploy](skills/deploy.md) | Pergunta onde o projeto roda e monta preview por PR, produção em etapas e rollback automático | (`/deploy`) |
 
 ## Qual skill usar?
 
@@ -92,6 +93,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | "O gate errou", "leva isso para a skill" | [registrar-aprendizado](skills/registrar-aprendizado.md) |
 | Métricas, painel, Grafana, logs, incidente | [observabilidade](skills/observabilidade.md) |
 | Versão, CHANGELOG, tag | [release](skills/release.md) |
+| Colocar no ar, preview por PR, voltar versão em produção | [deploy](skills/deploy.md) |
 | "Divide entre as IAs", "segunda opinião", "meu limite acabou" (com outra IA disponível) | [orquestrar-ias](skills/orquestrar-ias.md) |
 | "Meu limite está acabando" (para salvar e parar) | [alerta-de-uso](skills/alerta-de-uso.md) |
 | "Grava um vídeo da feature" | [gravar-demo](skills/gravar-demo.md) |
@@ -121,6 +123,7 @@ Algumas skills ou partes delas ainda estão em PR. Atualize esta lista quando ca
 | [#5](https://github.com/MathSMB/forja/pull/5) | Custo de IA (`orquestrar-ias` e aba IA do painel) |
 | [#6](https://github.com/MathSMB/forja/pull/6) | Reforço da `seguranca` (`.env`, pacotes maliciosos, workflows) |
 | [#7](https://github.com/MathSMB/forja/pull/7) | Placar de qualidade por IA e nota de cada RFC/ADR |
+| [#9](https://github.com/MathSMB/forja/pull/9) | Skill `deploy` e a página dela; o bloco 7 vira "Entrega" (`release` + `deploy`) |
 
 ## Como documentar uma skill nova
 

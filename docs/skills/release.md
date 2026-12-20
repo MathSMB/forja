@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| Bloco | 7 · Release |
+| Bloco | 7 · Entrega |
 | Como chamar | `/release [instalar \| status]` (só quando você chama) |
 | Onde roda | Na conversa, para instalar; depois, no GitHub Actions (release-please) |
 | Usa IA no CI? | Não |
@@ -85,7 +85,7 @@ título `revert: ...`, que gera uma versão de correção. Nunca apague nem mova
 
 - [`commit`](commit.md): o título do PR decide a versão e vira a linha do CHANGELOG.
 - [`setup-quality-gate`](setup-quality-gate.md): o PR de release passa pelo gate.
-- Uma skill de deploy pode usar o job `publicar`, que roda só quando nasce uma tag.
+- [`deploy`](deploy.md): coloca no ar a versão que a release marcou; o job `publicar` roda só quando nasce uma tag.
 
 ## Para saber mais
 
