@@ -113,7 +113,8 @@ docker compose --env-file .env up -d
   (`references/metricas-por-stack.md`).
 - O painel do Grafana e o alerta esperam métricas HTTP do app. Se o app ainda não expõe, a skill
   propõe o pacote da stack (dependência nova, com a sua aprovação).
-- Canary, feature flags e rollback automático dependem do deploy e não são montados aqui.
+- Canary, feature flags e rollback automático são da skill `deploy`. Com ela, o agente de incidente aponta a flag
+  suspeita, um script desliga, e o painel avisa das flags vencidas (`flags/flags.json`).
 
 ## Arquivos da skill
 

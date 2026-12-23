@@ -10,7 +10,7 @@
 // permissão de escrita no GitHub: quem escreve é este script, que só sabe abrir issue e PR com
 // precisa-humano, recusa mudança em arquivo protegido e apaga o que parecer credencial.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { lerPatch, limpar, linha, recusarProtegidos } from './saida-segura.mjs';
@@ -61,6 +61,15 @@ function principal([modo, pasta, numeroArg]) {
   }
   if (!/^\d+$/.test(issue ?? '')) throw new Error('sem número da issue');
   if (!saida) { if (modo === 'postmortem') throw new Error('a IA não escreveu o saida.json'); return; }
+
+  // A IA pode apontar uma feature flag. Só vale nome que está no cadastro; quem desliga é o job seguinte.
+  if (modo === 'incidente' && saida.flag && existsSync('flags/flags.json')) {
+    const f = (JSON.parse(readFileSync('flags/flags.json', 'utf8')).flags ?? []).find((x) => x.nome === saida.flag);
+    if (f && f.desligar_no_incidente !== false && /^[a-zA-Z0-9][\w.-]{0,99}$/.test(f.nome)) {
+      console.log(`Flag suspeita: ${f.nome}`);
+      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `flag=${f.nome}\n`);
+    }
+  }
 
   // 2. Só depois de conferir a mudança inteira é que algo vai para o repositório.
   const patch = join(pasta, 'mudancas.patch');

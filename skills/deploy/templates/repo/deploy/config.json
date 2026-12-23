@@ -10,5 +10,6 @@
   "saude": { "caminho": "/saude", "tentativas": 3, "limite_tentativas": 30, "intervalo_segundos": 5 },
   "metricas": { "consultas": [], "sem_dados": "avisar" },
   "rollback": { "automatico": true, "preparar_revert": true, "janela_minutos": 60, "severidades": ["alta", "critica"] },
+  "flags": { "ativo": false, "ferramenta": "arquivo", "ramo": "forja-flags", "janela_minutos": 60, "observar_minutos": 6 },
   "construir": { "contexto": ".", "dockerfile": "Dockerfile" }
 }

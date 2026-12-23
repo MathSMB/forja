@@ -179,3 +179,15 @@ test("postmortem: cria as issues das ações e põe o número no documento", { s
   assert.ok(!chamadas.some((c) => c.a.includes("bypass")));
   assert.match(chamadas.find((c) => c.a[0] === "pr").corpo, /^Incidente: #3\n/);
 });
+
+test("incidente: a IA só aponta flag que está no cadastro e pode ser desligada", { skip: process.platform === "win32" }, () => {
+  const apontar = (flag) => {
+    const { d, publicar } = repositorio(); mkdirSync(join(d, "flags"));
+    return publicar("incidente", { issue: "x", flag }, () => writeFileSync(join(d, "flags/flags.json"), "")).r.stdout;
+  };
+  assert.doesNotMatch(apontar("nova"), /Flag suspeita/); // sem cadastro na principal
+  const { d, publicar } = repositorio(); mkdirSync(join(d, "flags"));
+  const git = (...a) => execFileSync("git", a, { cwd: d });
+  writeFileSync(join(d, "flags/flags.json"), JSON.stringify({ flags: [{ nome: "nova" }, { nome: "fixa", desligar_no_incidente: false }] })); git("add", "-A", "--", "flags"); git("commit", "-qm", "flags");
+  for (const [f, sim] of [["nova", true], ["fixa", false], ["x\nflag=nova", false], [{ a: 1 }, false]]) assert.equal(/Flag suspeita: nova/.test(publicar("incidente", { issue: "x", flag: f }, () => {}).r.stdout), sim, String(f));
+});

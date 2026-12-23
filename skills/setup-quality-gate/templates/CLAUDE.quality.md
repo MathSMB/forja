@@ -46,6 +46,12 @@ para o caso. Nesse caso:
 - A segunda linha do PR é `Spec: openspec/changes/<nome>`, ou `Spec: n/a` para correção e mudança pequena.
 - Cada cenário vira pelo menos um teste. O job `avaliador` confere cada um e reprova cenário sem código ou sem teste que o prove. Nunca mude o contrato para o código passar: se um cenário estiver errado, pare e peça aprovação.
 
+### Feature flags (só se `flags.ativo` for `true` em `deploy/config.json`)
+- Funcionalidade nova de risco **médio ou alto** (`quality/risk-paths.json`) entra atrás de uma flag **desligada**. O caminho antigo continua funcionando, e os testes cobrem os dois: ligada e desligada.
+- Cadastre em `flags/flags.json`, no mesmo PR, com `dono` e `remover_ate`. Diga no PR o nome da flag.
+- Correção de bug, migração e refatoração sem mudança visível não precisam de flag. Nunca use flag para pular autenticação ou teste.
+- Você não liga flag em produção: quem liga é a pessoa. Flag vencida sai do código, com o caminho antigo, num PR só dela.
+
 ### Como trabalhar
 1. Crie uma branch por tarefa e faça PRs pequenos (até ~300 linhas).
 2. Rode os testes localmente antes de abrir o PR.

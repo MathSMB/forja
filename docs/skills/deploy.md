@@ -31,6 +31,7 @@ entrevista (estilo grill) → instala workflows + deploy/provedor.sh da hospedag
 PR aberto  → preview com a URL comentada no PR (some quando fecha)
 tag nova   → homologação → aprovação (opcional) → produção 10% → 50% → 100%
 falhou?    → volta para a última versão boa   ·   alerta do Grafana logo depois → rollback
+flag suspeita? → desliga e mede de novo antes de voltar a versão (se usar feature flags)
 voltou?    → issue com os PRs suspeitos + PR de revert em rascunho → produção bloqueada até resolver
 ```
 
@@ -49,6 +50,11 @@ voltou?    → issue com os PRs suspeitos + PR de revert em rascunho → produç
 5. **Depois do rollback.** Voltar a produção não tira o código ruim da principal. A issue `rollback`
    lista os PRs entre a versão boa e a ruim e marca o provável culpado; um PR `revert: ...` sai em
    rascunho. Até a issue fechar, nenhum deploy vai para produção (dá para forçar à mão).
+
+6. **Feature flags (opcional).** A funcionalidade nova vai para produção desligada, e você liga pelo Actions, até do
+   celular. No alerta, a flag citada nele ou ligada há pouco é desligada primeiro; se as métricas melhorarem, a
+   versão não volta. Ferramentas: um arquivo no próprio repositório, OpenFeature (flagd, Unleash,
+   GrowthBook) ou a da hospedagem. Toda segunda, uma issue cobra as que passaram da data de sair do código.
 
 ## Exemplo
 
@@ -73,6 +79,7 @@ IA:   PR #41 na branch ci/deploy. Falta: cadastrar VPS_* no ambiente producao, c
 | `.github/workflows/deploy-rollback.yml` | Rollback pelo alerta do Grafana ou à mão |
 | `deploy/provedor.sh` | O adaptador da hospedagem |
 | `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
+| `flags/flags.json`, `deploy/flags.mjs`, `.github/workflows/flags.yml` | Cadastro das flags (dono e data), liga e desliga, aviso das vencidas |
 | `deploy/*.sh` | Etapas, rollback, registro e revert, saúde e histórico de versões |
 
 ## O que precisa de você
@@ -81,6 +88,8 @@ IA:   PR #41 na branch ci/deploy. Falta: cadastrar VPS_* no ambiente producao, c
 - O preparo de uma vez na hospedagem (pasta e `docker login` na VPS, Workload Identity no Google,
   desligar o deploy automático da Vercel). O `/deploy` mostra os passos.
 - Revisores no ambiente `producao-aprovacao`, se quiser aprovar antes da produção.
+
+Com feature flags: ligar cada uma quando estiver pronta, e tirar do código as vencidas.
 
 ## Conversa com outras skills
 

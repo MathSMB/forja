@@ -82,6 +82,7 @@ async function principal([modo, pasta, numero]) {
     const j = janela(alerta.inicio, null, config.incidente.janelaMinutos ?? 30);
     gravar('alerta.txt', JSON.stringify(alerta, null, 2), 'alerta do Grafana');
     gravar('logs.txt', await logs(config, j), 'logs do Loki');
+    if (existsSync('flags/flags.json')) gravar('flags.txt', readFileSync('flags/flags.json', 'utf8'), 'feature flags cadastradas');
     const desde = new Date(Date.parse(j.inicio) - 48 * 3_600_000).toISOString().slice(0, 10);
     gravar('prs-mergeados.txt', JSON.stringify(prsMergeados(desde), null, 2), 'PRs mergeados antes do alerta');
   }

@@ -32,6 +32,7 @@
 //
 // Instalado pela skill observabilidade.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { flagsVencidas } from './flags-vencidas.mjs';
 import { lerCusto, resumoCusto } from './custo-ia.mjs';
 import { ehCorrecao, ehRevert, idDoArquivo, idsDecisao, indiceRfc, lerCabecalho, placarIa } from './qualidade.mjs';
 
@@ -403,6 +404,9 @@ if (dado.postmortem.acoesAtrasadas > 0)
     `${dado.postmortem.acoesAtrasadas} ação(ões) de postmortem aberta(s) há mais de ${regua.acaoPostmortemDiasMax} dias: ` +
       lista(dado.postmortem.acoes.filter((a) => a.dias > regua.acaoPostmortemDiasMax).map((a) => a.numero)),
   );
+// Feature flags (skill deploy) que passaram da data de sair do código
+const flags = existsSync('flags/flags.json') ? (JSON.parse(readFileSync('flags/flags.json', 'utf8')).flags ?? []) : [];
+alertas.push(...flagsVencidas(flags, agora));
 dado.alertas = alertas;
 
 const historico = existsSync(saida) ? JSON.parse(readFileSync(saida, 'utf8')) : { semanas: [] };

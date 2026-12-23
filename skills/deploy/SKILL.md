@@ -16,6 +16,7 @@ merge      -->  release cria a tag v1.5.0  -->  deploy: homologação -> aprova�
            -->  produção em etapas (10% -> 50% -> 100%, conferindo saúde e métricas em cada uma)
            -->  não aguentou? volta sozinho para a última versão boa
 alerta do Grafana até 60 min depois do deploy  -->  rollback automático
+flag suspeita (se usar feature flags)  -->  desliga antes de pensar em rollback
 depois de qualquer rollback  -->  issue "rollback" + PR de revert em rascunho; produção bloqueada até fechar
 ```
 
@@ -63,7 +64,7 @@ recomendação). A árvore completa, com o que perguntar para cada hospedagem e 
 - **Rodada 1, o que decide o resto:** onde roda, como sobe hoje, quais ambientes (preview,
   homologação, produção), o que começa o deploy (tag da release ou cada merge) e se há dado sensível.
 - **Rodada 2, depende da primeira:** etapas e espera, aprovação humana antes da produção, rota de
-  saúde, migrações de banco, quando o rollback é automático, quem cadastra os secrets.
+  saúde, migrações de banco, quando o rollback é automático, quem cadastra os secrets, feature flags.
 
 Comece a rodada 1 já com o que o reconhecimento achou ("vi `fly.toml` e um workflow com `flyctl`:
 é Fly.io mesmo?"). Termine com o **resumo do acordo** da `grill` (tabela de decisões, fora de
@@ -80,6 +81,10 @@ bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --provedor vps-docker            
 bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --provedor cloud-run --gatilho main
 ```
 
+Quis feature flags? Acrescente `--flags arquivo` (ou `flagd`, `unleash`, `growthbook`, `outra`). Leia
+`${CLAUDE_SKILL_DIR}/references/flags.md` antes: ele diz como o app lê as flags, e essa leitura no código
+quem escreve é você, num commit separado. O script grava a escolha em `deploy/config.json`.
+
 Provedores prontos: `vps-docker`, `vercel`, `fly`, `cloud-run`. Outra hospedagem: `--provedor modelo`
 e escreva o `deploy/provedor.sh` seguindo o contrato do próprio arquivo e as dicas de
 `${CLAUDE_SKILL_DIR}/references/provedores.md` (Render, Railway, Netlify, Cloudflare, AWS, Azure,
@@ -93,6 +98,7 @@ Kubernetes). O script não sobrescreve nada e não mexe no GitHub nem na hospeda
 | `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
 | `deploy/provedor.sh` | O adaptador da hospedagem (o único arquivo que muda de projeto para projeto) |
 | `deploy/registrar-rollback.sh` | Depois do rollback: issue com os PRs entre as duas versões e PR de revert em rascunho |
+| `deploy/flags.mjs`, `flags/flags.json`, `.github/workflows/flags.yml` | Feature flags: liga e desliga, cadastro com dono e data, aviso das vencidas (só com `--flags`) |
 | `deploy/etapas.sh`, `voltar.sh`, `saude.sh`, `versoes.sh` | O fluxo, igual para todos |
 
 Com a skill `release` instalada, o instalador troca o job `publicar` (comentado) do `release.yml` por
@@ -112,6 +118,8 @@ apps, serviços, etapas, `saude.caminho`, `metricas.consultas`) e confira com `j
   antes de gravar: consulta que não devolve número só gera aviso e não protege nada. O workflow precisa alcançar o
   Prometheus (secret `PROMETHEUS_URL`, e `PROMETHEUS_TOKEN` se tiver senha). Sem Prometheus
   acessível, fica só a saúde: diga isso no resumo.
+- **Feature flags:** sem consulta de métrica, desligar a flag não prova que resolveu, e a versão volta do
+  mesmo jeito. Ponha o label `flag: <nome>` nos alertas de uma funcionalidade só.
 - **Migrações:** o rollback volta o **código**, não o banco. Combine a regra "toda migração funciona
   com a versão anterior do código" (expandir agora, remover a coluna velha numa versão seguinte) e
   rode a migração antes da produção do jeito que o projeto já faz. Se não houver jeito, anote como

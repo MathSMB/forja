@@ -5,6 +5,8 @@
 #     se: rollback.automatico no config, a severidade do alerta está em rollback.severidades e o
 #     último deploy em produção tem menos de rollback.janela_minutos. Fora disso, o alerta
 #     provavelmente não é da versão nova, e quem cuida é o agente de incidente;
+#   Antes disso, com feature flags ligadas (flags.ativo no config), o job desligar-flag desliga a flag
+#   suspeita e mede de novo: se resolveu, a versão não volta. Isso vale também fora da janela;
 #   - à mão: Actions > deploy-rollback > Run workflow.
 #
 # A versão ruim fica marcada como failure na aba Deployments e nunca é escolhida de novo.
@@ -37,6 +39,7 @@ jobs:
     outputs:
       voltar: ${{ steps.d.outputs.voltar }}
       motivo: ${{ steps.d.outputs.motivo }}
+      flags: ${{ steps.d.outputs.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +59,9 @@ jobs:
           nao() { echo "voltar=false" >> "$GITHUB_OUTPUT"; echo "Sem rollback: $1" >> "$GITHUB_STEP_SUMMARY"; }
           if [ "$EVENTO" = workflow_dispatch ]; then sim "manual: $MOTIVO_MANUAL"; exit 0; fi
           C=deploy/config.json
+          if [ "$(jq -r '.flags.ativo // false' $C)" = true ] && jq -e --arg s "$SEVERIDADE" '(.rollback.severidades // ["alta","critica"]) | index($s)' $C > /dev/null; then
+            echo "flags=true" >> "$GITHUB_OUTPUT"
+          fi
           [ "$(jq -r '.rollback.automatico != false' $C)" = true ] || { nao "rollback automático desligado no config."; exit 0; }
           jq -e --arg s "$SEVERIDADE" '(.rollback.severidades // ["alta","critica"]) | index($s)' $C > /dev/null \
             || { nao "alerta $ALERTA com severidade '$SEVERIDADE', fora de rollback.severidades."; exit 0; }
@@ -69,9 +75,54 @@ jobs:
             sim "alerta $ALERTA ($SEVERIDADE) $IDADE min depois do deploy de $(cut -f1 <<< "$ATUAL")"
           fi
 
-  voltar:
+  # Desligar uma flag é mais rápido e mexe em menos coisa que voltar a versão inteira.
+  desligar-flag:
     needs: decidir
-    if: ${{ needs.decidir.outputs.voltar == 'true' }}
+    if: ${{ needs.decidir.outputs.flags == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: producao
+      deployment: false
+    permissions:
+      contents: write # ramo das flags
+      deployments: read # qual versão está no ar
+      issues: write
+    outputs:
+      resolveu: ${{ steps.medir.outputs.resolveu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            deploy
+            flags
+      - name: Desligar a flag suspeita
+        id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTA: ${{ github.event.client_payload.alertname }}
+          FLAG_DO_ALERTA: ${{ github.event.client_payload.labels.flag }}
+          UNLEASH_URL: ${{ vars.UNLEASH_URL }}
+          UNLEASH_TOKEN: ${{ secrets.UNLEASH_TOKEN }}
+          GROWTHBOOK_URL: ${{ vars.GROWTHBOOK_URL }}
+          GROWTHBOOK_TOKEN: ${{ secrets.GROWTHBOOK_TOKEN }}
+        run: node deploy/flags.mjs incidente
+      - name: Resolveu?
+        id: medir
+        if: ${{ steps.f.outputs.desligadas != '' }}
+        env:
+          DESLIGADAS: ${{ steps.f.outputs.desligadas }}
+          GH_TOKEN: ${{ github.token }}
+          PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+          PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+          SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+        run: bash deploy/flag-resolveu.sh
+
+  voltar:
+    needs: [decidir, desligar-flag]
+    # Se a flag não resolveu, ou se o job dela falhou, a versão volta como sempre.
+    if: ${{ !cancelled() && needs.decidir.outputs.voltar == 'true' && needs.desligar-flag.outputs.resolveu != 'sim' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:

@@ -105,7 +105,7 @@ function repoComDeploy(provedor = "modelo") {
 
 test("deploy: o instalador junta o config do provedor e escolhe o gatilho", { skip: semBash }, () => {
   const { d, r } = repoComDeploy("vps-docker");
-  assert.match(r.stdout, /criados \(12\)/);
+  assert.match(r.stdout, /criados \(14\)/);
   const cfg = JSON.parse(readFileSync(join(d, "deploy/config.json"), "utf8"));
   assert.equal(cfg.provedor, "vps-docker");
   assert.deepEqual(cfg.etapas, [100]);
@@ -116,7 +116,7 @@ test("deploy: o instalador junta o config do provedor e escolhe o gatilho", { sk
   assert.doesNotMatch(wf, /gatilho-main/);
   for (const f of ["deploy.yml", "deploy-preview.yml", "deploy-rollback.yml"])
     assert.doesNotMatch(readFileSync(join(d, ".github/workflows", f), "utf8"), /__[A-Z_]+__/, f);
-  assert.match(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "fly"], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(12\)/);
+  assert.match(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "fly"], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(14\)/);
   assert.notEqual(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "xyz"], { cwd: d }).status, 0);
 });
 

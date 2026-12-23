@@ -99,6 +99,8 @@ jobs:
     needs: [coletar, investigar]
     if: ${{ !cancelled() && needs.coletar.result != 'skipped' }}
     runs-on: ubuntu-latest
+    outputs:
+      flag: ${{ steps.p.outputs.flag }}
     timeout-minutes: 10
     permissions:
       contents: write
@@ -130,7 +132,36 @@ jobs:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: mkdir -p .observabilidade-incidente && printf '%s' "$PAYLOAD" > .observabilidade-incidente/alerta.json
       - name: Conferir e publicar
+        id: p
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
           TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
         run: node observabilidade/publicar.mjs incidente .observabilidade-incidente
+
+  # Só com as feature flags da skill deploy. O deploy-rollback já desligou, sem IA, a flag citada no alerta
+  # ou ligada há pouco; aqui entra a que a investigação achou. Desligar não apaga nada: dá para religar.
+  desligar-flag:
+    needs: publicar
+    if: ${{ !cancelled() && needs.publicar.outputs.flag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: producao
+      deployment: false
+    permissions:
+      contents: write # ramo das flags
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Desligar a flag suspeita
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTA: ${{ github.event.client_payload.alertname }}
+          FLAG_DO_ALERTA: ${{ needs.publicar.outputs.flag }}
+          UNLEASH_URL: ${{ vars.UNLEASH_URL }}
+          UNLEASH_TOKEN: ${{ secrets.UNLEASH_TOKEN }}
+          GROWTHBOOK_URL: ${{ vars.GROWTHBOOK_URL }}
+          GROWTHBOOK_TOKEN: ${{ secrets.GROWTHBOOK_TOKEN }}
+        run: "[ ! -f deploy/flags.mjs ] || node deploy/flags.mjs incidente"

@@ -96,6 +96,16 @@ hospedagem (cada push publica) · workflow próprio · ainda não está no ar.
   (`rollback.preparar_revert`): sem isso, a próxima release leva o código ruim de volta.
 - Cutucar: sem Grafana, o automático vale só durante as etapas; o resto é `deploy-rollback` à mão.
 
+**P10b · Feature flags.** Quer poder ligar uma funcionalidade depois do deploy, e desligar na hora se der
+problema? Com qual ferramenta? (`flags.md` compara)
+- Recomendação: sim, com `arquivo`, se há usuários de verdade em produção. OpenFeature com flagd, Unleash ou
+  GrowthBook quando precisar ligar só para parte deles. A da hospedagem, se já usa.
+- Com flags, funcionalidade de risco médio ou alto entra desligada, e o alerta desliga a flag antes de voltar a
+  versão. Cada flag tem dono e data para sair do código.
+- Cutucar: app sem servidor próprio (só arquivos estáticos) e repositório privado não tem onde guardar o
+  token de leitura; aí a flag precisa de uma ferramenta com chave pública de cliente.
+- Cutucar: quem vai tirar as flags velhas? Sem dono, em seis meses ninguém sabe o que está ligado.
+
 **P11 · Quem cadastra o quê.** Liste os secrets e a configuração de uma vez na hospedagem
 (`references/provedores.md`) e confirme quem faz cada um. Você nunca vê nem digita valor de secret.
 
