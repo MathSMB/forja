@@ -1,6 +1,6 @@
 ---
 name: testes
-description: Instala num repositório do GitHub as verificações de teste que rodam em todo PR (testes com cobertura, cobertura das linhas novas, teste de regressão em PR de bug, testes de mutação e ponta a ponta) e a detecção de testes instáveis, que abre issue para o teste que falha e passa sem mudança no código. Funciona sozinha ou como parte do quality gate. Use quando pedirem para configurar, cobrar ou atualizar os testes no CI de um projeto.
+description: Instala num repositório do GitHub as verificações de teste que rodam em todo PR (testes com cobertura, cobertura das linhas novas, teste de regressão em PR de bug, testes de mutação, ponta a ponta e, opcional, desempenho P50/P90/P99 contra a principal) e a detecção de testes instáveis, que abre issue para o teste que falha e passa sem mudança no código. Funciona sozinha ou como parte do quality gate. Use quando pedirem para configurar, cobrar ou atualizar os testes no CI de um projeto.
 ---
 
 # Instalar as verificações de teste num projeto
@@ -42,6 +42,7 @@ Descubra em qual modo está:
 | PR com label `bug` traz teste novo numa pasta `regression/` | Todo bug corrigido vira teste | `git diff` |
 | Mutação nos arquivos alterados ≥ mínimo (padrão 60%) | Teste que não confere nada reprova | Stryker |
 | Fluxos principais de ponta a ponta | Quebra do que importa para o usuário reprova | Playwright (job `e2e`) |
+| P99 no máximo 20% pior que na principal (**opcional, vem desligado**) | PR que deixa o código lento reprova | vitest bench, JMH ou k6 (job `desempenho`) |
 
 A mutação é a trava contra o **teste tautológico** (o que passaria sem o código: só confere mock, confere
 o valor que ele mesmo pôs, repete a conta do código). A regra também vai para o `CLAUDE.md` do projeto, para
@@ -115,11 +116,12 @@ Sozinha: `git checkout -b chore/testes`. Dentro do gate: na branch do gate.
 
 | Modelo | Destino | O que adaptar |
 | --- | --- | --- |
-| `.github/workflows/testes.yml` | igual | Placeholders; comandos da stack (`references/stacks.md`). Dentro do gate, apague do `QG_SOZINHA_INICIO` ao `QG_SOZINHA_FIM` |
+| `.github/workflows/testes.yml` | igual | Placeholders; comandos da stack (`references/stacks.md`). Dentro do gate, apague cada trecho de `QG_SOZINHA_INICIO` a `QG_SOZINHA_FIM` (são dois) |
 | `stryker.config.mjs` | igual, em cada pacote com lógica (só Node) | Test runner e limite de mutação |
 | `tests/regression/README.md` | igual, na pasta de testes do projeto | Nada |
 | `.github/workflows/testes-instaveis.yml` | igual (nos dois modos: ele não é chamado pelo gate) | Placeholders |
 | `.github/scripts/testes-instaveis.mjs` | igual | Nada |
+| `.github/scripts/desempenho.mjs` | igual (o job do `testes.yml` chama, mesmo desligado) | Nada. Só se o usuário quiser: `references/desempenho.md` |
 | `CLAUDE.testes.md` | anexar ao fim do `CLAUDE.md` (e do `AGENTS.md`, se existir) | Se não houver, crie com este conteúdo |
 
 Placeholders (procure por `__` depois de copiar; nenhum pode sobrar):
@@ -169,7 +171,8 @@ Projeto sem e2e ainda: o job `e2e` fica instalado e só avisa.
 5. Confira que o comando de testes gerou `reports/junit/*.xml` e que
    `node .github/scripts/testes-instaveis.mjs resumir reports/junit/*.xml` grava
    `reports/testes-resultado.json` com os testes do projeto.
-6. Valide o YAML (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/testes.yml`),
+6. Com o desempenho ligado, faça os três testes do fim de `references/desempenho.md`.
+7. Valide o YAML (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" .github/workflows/testes.yml`),
    e o de `testes-instaveis.yml` também.
 
 Não commite `coverage/` nem `reports/`; inclua no `.gitignore` se faltar.
@@ -200,8 +203,11 @@ Depois do merge, diga ao usuário:
 
 Se `.github/workflows/testes.yml` já existir: compare com o modelo atual (`diff`), mostre o que
 mudou, aplique só o que o usuário aprovar e mantenha os comandos e limites do projeto. Dentro do
-gate, o bloco `pull_request` continua apagado.
+gate, os trechos `QG_SOZINHA` continuam apagados.
 
 Instalação anterior aos testes instáveis: além do diff do `testes.yml`, acrescente o JUnit ao
 comando de testes (`references/stacks.md`), copie `testes-instaveis.yml` e o script e crie a label
 `teste-instavel`.
+
+Instalação anterior ao desempenho: copie `desempenho.mjs` junto com o job (sem o script, o job falha) e, no gate,
+acrescente a chave `desempenho`, desligada, ao `gate.config.json`.

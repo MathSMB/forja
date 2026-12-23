@@ -25,6 +25,16 @@ Monorepo: um arquivo por pacote (`reports/junit/<pacote>.xml`, com caminho a par
 runner repetir teste que falhou (retry), o JUnit traz as duas tentativas e o detector conta a
 oscilação também.
 
+## Desempenho (opcional)
+
+| Stack | Micro benchmark | Carga em API |
+| --- | --- | --- |
+| Node | `vitest bench` | k6 |
+| Java | JMH, modo `sample` | k6 |
+| Outras | Qualquer uma que grave P50, P90 e P99 em JSON | k6 |
+
+Comandos, config e cuidados com ruído: `desempenho.md`.
+
 ## Node / TypeScript (modelo padrão)
 
 | Camada | Ferramenta | Comando típico |

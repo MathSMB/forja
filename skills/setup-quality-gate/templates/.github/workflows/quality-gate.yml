@@ -79,7 +79,7 @@ jobs:
             reports/
           if-no-files-found: ignore
 
-  # Testes: unidade, cobertura, linhas novas, regressão, mutação e ponta a ponta (skill testes)
+  # Testes: unidade, cobertura, linhas novas, regressão, mutação, ponta a ponta e, se ligado, desempenho (skill testes)
   testes:
     uses: ./.github/workflows/testes.yml
     permissions:
@@ -337,6 +337,7 @@ jobs:
             echo "| Contrato (cenários da spec) | ${TXT:-$(icone "$CONTRATO")} |"
             echo "| Catraca | $(icone "$CATRACA") |"
             echo
+            if [ -f reports/desempenho.md ]; then cat reports/desempenho.md; echo; fi
             if [ -f reports/contrato.md ]; then cat reports/contrato.md; echo; fi
             if [ -f reports/quality-summary.md ]; then cat reports/quality-summary.md; fi
           } > reports/decisao.md

@@ -27,7 +27,7 @@ estiverem, peça ao usuário para rodar `npx github:MathSMB/forja init --blocos 
 skills do bloco (gate, `testes`, `seguranca`, `babysit-pr` e `registrar-aprendizado`).
 
 Se o projeto já tiver `testes.yml` ou `seguranca.yml` instalados sozinhos, reaproveite: confira com
-o modelo (modo atualização daquela skill) e apague o bloco `QG_SOZINHA_INICIO` a `QG_SOZINHA_FIM`,
+o modelo (modo atualização daquela skill) e apague todo trecho de `QG_SOZINHA_INICIO` a `QG_SOZINHA_FIM`,
 para não rodarem duas vezes.
 
 Os modelos de arquivo estão em `templates/`, ao lado deste SKILL.md. As referências estão em
@@ -158,7 +158,7 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `quality/contrato.mjs` | igual | Nada: decide se o contrato da spec foi cumprido |
 | `quality/saida-segura.mjs` | igual | Nada: confere e limpa o que a IA escreve antes de um script publicar |
 | `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
-| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3); `mergeSempreHumano` (`true`: o robô só avisa) |
+| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3); `desempenho` (desligado; `../testes/references/desempenho.md`); `mergeSempreHumano` (`true`: o robô só avisa) |
 | `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
