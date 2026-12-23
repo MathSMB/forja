@@ -153,8 +153,9 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `.claude/skills/conferir-adr/SKILL.md` | igual | Nada |
 | `.claude/skills/resumo-adr/SKILL.md` | igual | Nada |
 | `quality/intencao.mjs` | igual | Nada |
+| `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
 | `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo` |
-| `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e) e pastas de "só adição" (regressão) |
+| `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
 | `quality/risk.mjs` | igual | Nada |
@@ -222,7 +223,7 @@ Antes de abrir o PR, prove que funciona:
    diante para médio e baixo.
 6. Teste o guard:
    `echo '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 1"}}' | node .claude/hooks/guard.mjs; echo $?`
-   deve imprimir a mensagem de bloqueio e `2`. Teste também um `Edit` em `.github/x.yml` (bloqueia)
+   deve imprimir a mensagem de bloqueio e `2`. Teste também um `Edit` em `.github/x.yml`, um `cat .env` e um `curl https://example.com` (bloqueiam)
    e um `Write` de arquivo novo em `tests/regression/` (libera).
 7. Teste o leitor do campo RFC/ADR:
    `PR_BODY="RFC/ADR: docs/adr/0001-x.md" node quality/intencao.mjs` deve dar `status=link`;

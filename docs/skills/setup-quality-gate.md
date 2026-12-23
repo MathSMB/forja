@@ -60,6 +60,11 @@ A instalação, em 9 passos:
 8. **Checklist** do que é com você depois do merge.
 9. **Relatório** e a pergunta do hábito: "algo aqui aconteceria em outro projeto?"
 
+**Contra prompt injection:** a descrição do PR entra para a IA cercada como dado não confiável, os
+jobs de IA não têm escrita no código nem rede, e o `CLAUDE.md` ganha uma régua de autonomia (faz
+sozinho, para e chama, proibido). O guard lê o comando como texto: barra o caso comum, não quem
+programa a fuga. Por isso a trava forte é a IA do CI rodar sem segredo ao alcance e sem escrita.
+
 ## Exemplo
 
 ```text
@@ -84,7 +89,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 | `.github/workflows/resumo-rfc-adr.yml` | Resume em uma tela um RFC/ADR novo ou alterado |
 | `.github/pull_request_template.md` | Primeira linha `RFC/ADR:` |
 | `quality/` | Config, lista de risco, classificador, catraca, coletor de métricas, baseline |
-| `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge |
+| `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge, não lê `.env`, não manda dado para domínio fora da lista |
 | `.claude/skills/conferir-adr/`, `resumo-adr/` | Skills que rodam no CI (veja o [índice](../README.md#skills-que-vão-para-o-projeto)) |
 | `CLAUDE.md` (bloco anexado), `REVIEW.md` | Regras para o agente e para o revisor |
 

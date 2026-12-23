@@ -482,7 +482,11 @@ agente obedecer instruções.
 
 O `settings.json` também tem regras `permissions.deny` com o mesmo objetivo, como segunda camada.
 
-**Ajustes por projeto:** ficam em `quality/guard.config.json`, com duas listas: `protegidosExtras`
+Também bloqueia ler `.env` e as variáveis de ambiente, e usar `curl`, `wget` e afins para domínio fora
+da lista `dominiosPermitidos` (localhost já pode). Ele lê o comando como texto, então barra o caso
+comum, não um script escrito para fugir.
+
+**Ajustes por projeto:** ficam em `quality/guard.config.json`, com `dominiosPermitidos` e mais duas listas: `protegidosExtras`
 (caminhos a mais que o agente não pode editar, como configs do projeto e a pasta de e2e) e
 `apenasAdicao` (pastas onde o agente só pode criar arquivo novo, como as de regressão de cada
 pacote). O guard soma essas listas às padrão.

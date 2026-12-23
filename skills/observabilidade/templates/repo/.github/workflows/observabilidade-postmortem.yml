@@ -8,6 +8,9 @@
 # Não roda quando a issue é fechada como "não planejada" (alarme falso) ou tem a label sem-postmortem.
 # Para refazer ou rodar à mão: aba Actions › observabilidade-postmortem › Run workflow, com o número.
 #
+# Três jobs: coletar (sem IA, junta os dados), escrever (IA, só arquivos) e publicar (sem IA, confere
+# e abre o PR e as issues). Issue e comentário são texto de fora e podem tentar enganar a IA.
+#
 # Instalado pela skill observabilidade.
 name: observabilidade-postmortem
 
@@ -24,15 +27,10 @@ concurrency:
   group: observabilidade-postmortem-${{ github.event.issue.number || inputs.issue }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: read
-  id-token: write
+permissions: {}
 
 jobs:
-  escrever:
+  coletar:
     if: >-
       github.event_name == 'workflow_dispatch' || (
         contains(github.event.issue.labels.*.name, 'incidente') &&
@@ -41,53 +39,131 @@ jobs:
         github.event.issue.pull_request == null
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    outputs:
+      seguir: ${{ steps.pode.outputs.seguir }}
     env:
       GH_TOKEN: ${{ github.token }}
       NUMERO: ${{ github.event.issue.number || inputs.issue }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 200
+          persist-credentials: false
+
+      # Em repositório público, qualquer pessoa abre e fecha a própria issue. A IA só roda quando quem
+      # fechou tem permissão de escrita (ou é um bot, como o robô de merge).
+      - name: Quem fechou pode disparar? Já existe postmortem?
+        id: pode
+        env:
+          REPO: ${{ github.repository }}
+          QUEM: ${{ github.actor }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          seguir=true
+          if [[ "$QUEM" != *"[bot]" ]]; then
+            nivel=$(gh api "repos/$REPO/collaborators/$QUEM/permission" --jq .permission 2>/dev/null || echo none)
+            case "$nivel" in admin|write) ;; *) seguir=false; echo "::notice::Quem fechou a issue não tem permissão de escrita: a IA não roda." ;; esac
+          fi
+          n=$(gh pr list --state all --label postmortem --search "\"Incidente: #$NUMERO\" in:body" --json number --jq length)
+          if [ "$n" -gt 0 ] && [ "$EVENTO" != workflow_dispatch ]; then seguir=false; echo "Já existe postmortem."; fi
+          echo "seguir=$seguir" >> "$GITHUB_OUTPUT"
 
       - name: Juntar os dados do incidente
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          d=.observabilidade-postmortem
-          mkdir -p "$d"
-          gh api "repos/$REPO/issues/$NUMERO" > "$d/issue.json"
-          gh api "repos/$REPO/issues/$NUMERO/comments?per_page=100" > "$d/comentarios.json"
-          gh api "repos/$REPO/issues/$NUMERO/timeline?per_page=100" \
-            | jq '[.[] | {evento: .event, quando: (.created_at // .submitted_at // .committed_at),
-                   pr: (if .source.issue.pull_request then .source.issue.number else null end), label: .label.name,
-                   commit: .commit_id, estado: .state_reason}]' > "$d/linha-do-tempo.json"
-          echo '[]' > "$d/prs.json"
-          for n in $(jq -r '[.[].pr | select(. != null)] | unique | .[]' "$d/linha-do-tempo.json"); do
-            gh pr view "$n" --json number,title,state,createdAt,mergedAt,mergedBy,labels,headRefName,files,body \
-              | jq '.mergedBy = (.mergedBy.login // null | if . == "github-actions[bot]" then "robô de merge" elif . then "pessoa" else null end)' \
-              | jq -s --slurpfile atual "$d/prs.json" '$atual[0] + .' > "$d/prs.tmp" && mv "$d/prs.tmp" "$d/prs.json"
-          done
-          jq -r '"Incidente #\(.number): \(.title) (aberto \(.created_at), fechado \(.closed_at))"' "$d/issue.json"
-
-      - name: Já existe postmortem?
-        id: existe
-        env:
-          REPO: ${{ github.repository }}
-        run: |
-          n=$(gh pr list --state all --label postmortem --search "\"Incidente: #$NUMERO\" in:body" --json number --jq length)
-          echo "ja=$([ "$n" -gt 0 ] && [ "${{ github.event_name }}" != workflow_dispatch ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
-      # Sem github_token: a action usa a Claude GitHub App, e o PR do postmortem passa pelo gate.
-      - uses: anthropics/claude-code-action@v1
-        if: steps.existe.outputs.ja != 'true'
+        if: steps.pode.outputs.seguir == 'true'
         env:
           LOKI_URL: ${{ secrets.LOKI_URL }}
           LOKI_USER: ${{ secrets.LOKI_USER }}
           LOKI_TOKEN: ${{ secrets.LOKI_TOKEN }}
+        run: mkdir -p .observabilidade-postmortem && node observabilidade/coletar.mjs postmortem .observabilidade-postmortem "$NUMERO"
+      - if: steps.pode.outputs.seguir == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
+          name: postmortem-dados
+          path: .observabilidade-postmortem/*.txt
+          include-hidden-files: true
+          retention-days: 7
+
+  # A IA lê e escreve arquivos, e só. Sem rede, sem gh, sem chave do Loki, e com um token do GitHub
+  # que só lê: se um texto malicioso enganar a IA, ela não tem como agir nem mandar dado para fora.
+  escrever:
+    needs: coletar
+    if: needs.coletar.outputs.seguir == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 200
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: postmortem-dados
+          path: .observabilidade-postmortem
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }} # só leitura; sem ele, a action pega um token com escrita
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # OBS_AUTH
           prompt: "/postmortem .observabilidade-postmortem"
           claude_args: |
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git:*),Bash(curl:*),Bash(jq:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(gh issue view:*),Bash(gh issue create:*),Bash(gh issue comment:*),Bash(gh run list:*),Bash(gh run view:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git log:*),Bash(git show:*),Bash(git diff:*)"
+            --disallowedTools "WebFetch,WebSearch"
+      - name: Guardar o que a IA escreveu
+        if: always()
+        run: |
+          mkdir -p saida-ia
+          cp .observabilidade-postmortem/saida.json saida-ia/ 2>/dev/null || true
+          git add -A -- . ':!.observabilidade-postmortem' ':!saida-ia'
+          git diff --cached --binary --no-renames > saida-ia/mudancas.patch
+          echo ok > saida-ia/feito.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: postmortem-saida
+          path: saida-ia/
+          retention-days: 7
+
+  # Sem IA: um script confere o que ela escreveu e só então abre a issue e o PR (precisa-humano).
+  # Num job separado, com checkout novo, para a IA não ter como mexer no próprio script.
+  publicar:
+    needs: [coletar, escrever]
+    if: needs.escrever.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # Com o GitHub App (ou o RELEASE_TOKEN) da skill release, o PR dispara o quality gate.
+      # Com o token padrão o GitHub não dispara: o PR avisa para fechar e reabrir.
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }} # o script faz push do ramo
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: postmortem-saida
+          path: .observabilidade-postmortem
+      - name: Conferir e publicar
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
+          NUMERO: ${{ github.event.issue.number || inputs.issue }}
+        run: node observabilidade/publicar.mjs postmortem .observabilidade-postmortem "$NUMERO"
