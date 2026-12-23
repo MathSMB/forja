@@ -98,14 +98,16 @@ um que dispara o deploy da tag nova. Sem ela, recomende `/release` (mesmo bloco 
 usuário não quiser, `--gatilho main` cria uma tag `deploy-...` a cada push na principal.
 
 Depois do script, preencha o `deploy/config.json` com as respostas da entrevista (URLs, pastas,
-apps, serviços, etapas, `saude.caminho`, `metricas.consulta`) e confira com `jq . deploy/config.json`.
+apps, serviços, etapas, `saude.caminho`, `metricas.consultas`) e confira com `jq . deploy/config.json`.
 
 ## 3. Saúde, métricas e banco
 
 - **Rota de saúde:** se não existe, proponha uma mínima (responde 200 e confere a conexão com o
   banco) num commit separado. Sem ela, as etapas só sabem se o servidor abriu, não se funciona.
-- **Métricas:** com a skill `observabilidade`, use em `metricas.consulta` a mesma conta do alerta
-  `erro-5xx-alto` (taxa de 5xx dos últimos 5 minutos) e `limite` 0.02. O workflow precisa alcançar o
+- **Métricas:** com a skill `observabilidade`, preencha `metricas.consultas` com a taxa
+  de erro 5xx e o P99 (modelo pronto na P6b da entrevista). Cada consulta tem o seu `limite` e, se
+  quiser, `piora_max` (quantas vezes pior que a versão anterior é aceito). Rode cada uma no Prometheus
+  antes de gravar: consulta que não devolve número só gera aviso e não protege nada. O workflow precisa alcançar o
   Prometheus (secret `PROMETHEUS_URL`, e `PROMETHEUS_TOKEN` se tiver senha). Sem Prometheus
   acessível, fica só a saúde: diga isso no resumo.
 - **Migrações:** o rollback volta o **código**, não o banco. Combine a regra "toda migração funciona
