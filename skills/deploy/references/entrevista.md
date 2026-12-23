@@ -48,6 +48,30 @@ hospedagem (cada push publica) · workflow próprio · ainda não está no ar.
 - Cutucar: pouco tráfego (sistema interno, poucas clínicas) faz 10% ser meia dúzia de requisições;
   aí a espera maior (10 a 15 min) vale mais que a porcentagem.
 
+**P6b · Métricas entre as etapas.** Só se houver Prometheus que o GitHub Actions alcance (com a skill
+`observabilidade`, um Grafana Cloud ou servidor publicado; o da sua máquina não serve).
+- Recomendação: as duas consultas abaixo, já preenchidas. A etapa que passar do limite volta a versão.
+  Troque os nomes das métricas pelos da stack (`observabilidade/references/metricas-por-stack.md`, ou
+  copie de `observabilidade/stack/grafana/provisioning/alerting/alertas.yml`, que já está preenchido):
+  ```json
+  "metricas": {
+    "sem_dados": "avisar",
+    "consultas": [
+      { "nome": "erro 5xx", "limite": 0.02,
+        "consulta": "(sum(rate(http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 1e-9)" },
+      { "nome": "P99 (s)", "limite": 1, "piora_max": 1.5,
+        "consulta": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))" }
+    ]
+  }
+  ```
+  Pergunte o limite do P99: quanto o usuário aceita esperar? Se ele não souber, use o dobro do valor
+  de hoje e anote como pendente.
+- Cutucar: o app põe a versão nas métricas (label `versao`)? Sem ela, a conta mistura a versão nova
+  com a velha: na etapa de 10%, um erro de 10% na nova aparece como 1% no total e passa. Com a label,
+  ponha `versao=\"{{versao}}\"` nas consultas e só a nova é medida.
+- Cutucar: a janela `[5m]` precisa caber na espera da etapa, senão mede tráfego de antes.
+- Pouco tráfego de madrugada: `sem_dados: "avisar"`. Sistema crítico com tráfego o dia todo: `"falhar"`.
+
 **P7 · Aprovação humana antes da produção.**
 - Recomendação: sim no começo, enquanto o fluxo ganha confiança; tirar depois. Fica no ambiente
   `producao-aprovacao`, nunca no `producao` (o rollback não pode esperar).

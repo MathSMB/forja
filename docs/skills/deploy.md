@@ -38,7 +38,10 @@ falhou?    → volta para a última versão boa   ·   alerta do Grafana logo de
    saúde, migrações, quando voltar sozinho. Nada é instalado antes do "é isso".
 2. **Instalação.** Os workflows são iguais para qualquer hospedagem; só `deploy/provedor.sh` muda.
    Prontos: VPS com Docker Compose, Vercel, Fly.io e Cloud Run. Outras: a IA escreve pelo modelo.
-3. **Cada etapa** confere a rota de saúde e, se houver Prometheus, a taxa de erro. Falhou, volta.
+3. **Cada etapa** confere a rota de saúde e, se houver Prometheus, as métricas da
+   lista `metricas.consultas` (erro 5xx e P99 já vêm prontos), cada uma com o seu limite e, se quiser, a
+   comparação com a versão anterior. Uma passou do limite, volta. Sem o secret `PROMETHEUS_URL`, avisa
+   no resumo que não conferiu.
 4. **Histórico** na aba Deployments do GitHub: cada versão por ambiente, com URL. A versão que
    precisou de rollback fica marcada e nunca é escolhida de novo.
 
@@ -79,7 +82,7 @@ IA:   PR #41 na branch ci/deploy. Falta: cadastrar VPS_* no ambiente producao, c
 - [`release`](release.md): o job `publicar` dela dispara o deploy de cada tag nova.
 - [`grill`](grill.md): a entrevista segue o formato dela.
 - [`observabilidade`](observabilidade.md): o alerta `alerta-grafana` que acorda o agente de incidente
-  também decide o rollback, e a consulta do alerta de 5xx vira a métrica das etapas.
+  também decide o rollback, e as métricas dela (erro 5xx e P99) viram a conferência das etapas.
 
 ## Para saber mais
 
