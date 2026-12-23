@@ -112,6 +112,7 @@ Você não chama nenhuma delas: os workflows chamam.
 | Skill no projeto | Instalada por | Quem chama | O que faz |
 | --- | --- | --- | --- |
 | `conferir-adr` | setup-quality-gate | Job `intencao` do `quality-gate` | Confere se o PR seguiu o RFC/ADR citado no campo `RFC/ADR:` |
+| `avaliar-contrato` | setup-quality-gate | Job `avaliador` do `quality-gate` | Confere cada cenário da spec citada em `Spec:` contra o código e os testes, só lendo |
 | `resumo-adr` | setup-quality-gate | Workflow `resumo-rfc-adr` (ou `/resumo-adr <arquivo>`) | Resume em uma tela um RFC/ADR novo ou alterado |
 | `incidente` | observabilidade | Workflow `observabilidade-incidente` | Alerta do Grafana → issue, leitura do Loki, PR de correção |
 | `postmortem` | observabilidade | Workflow `observabilidade-postmortem` | Incidente fechado → postmortem sem culpados e issues de ação |

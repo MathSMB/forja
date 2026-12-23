@@ -43,6 +43,10 @@ Descubra em qual modo está:
 | Mutação nos arquivos alterados ≥ mínimo (padrão 60%) | Teste que não confere nada reprova | Stryker |
 | Fluxos principais de ponta a ponta | Quebra do que importa para o usuário reprova | Playwright (job `e2e`) |
 
+A mutação é a trava contra o **teste tautológico** (o que passaria sem o código: só confere mock, confere
+o valor que ele mesmo pôs, repete a conta do código). A regra também vai para o `CLAUDE.md` do projeto, para
+o agente não escrever esse teste, e o avaliador do gate não aceita ele como prova de um cenário da spec.
+
 Todas as checagens rodam mesmo quando uma falha: quem corrige vê todos os problemas de uma vez.
 
 ### Testes instáveis

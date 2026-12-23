@@ -26,6 +26,19 @@ O RFC/ADR vale para muitas funcionalidades; a spec (skill `spec`) descreve uma, 
 `quality/spec.mjs` confere, sem IA, se a pasta existe e se a spec está completa. O campo é obrigatório por
 padrão (`spec.exigirCampo`), com `n/a` aceito; do Dependabot e do release-please ele não é cobrado.
 
+## O contrato foi cumprido? (job `avaliador`)
+
+```text
+avaliador (IA, só leitura) → parecer por cenário → decisao (script) → vermelho? babysit-pr corrige → avalia de novo
+```
+
+- Quem avalia não é quem escreveu: é outra sessão, sem permissão de escrita e com roteiro de procurar
+  falha. Dá para usar outro modelo com a variável `QG_MODELO_AVALIADOR`.
+- `quality/contrato.mjs` decide. Cenário sem parecer, sem código ou sem teste que o prove reprova.
+- O `babysit-pr` lê a tabela e corrige, até `correcao.maxRodadas` (padrão 3); depois, `precisa-humano`.
+- PR que só traz a spec não é avaliado: ele existe para você aprovar o contrato.
+- Sem a chave da Anthropic, o gate avisa na tabela que o contrato não foi avaliado, e não reprova.
+
 ## Quando a IA roda
 
 - Campo com caminho ou link: roda e decide `segue`, `fugiu` ou `sem-doc`. Só `segue` deixa o job verde.

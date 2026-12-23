@@ -151,11 +151,13 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `.github/workflows/resumo-rfc-adr.yml` | igual | `paths:` com as pastas de RFC/ADR |
 | `.github/pull_request_template.md` | igual | Se já existir, mescle: a primeira linha precisa ser `RFC/ADR:` e a segunda `Spec:` |
 | `.claude/skills/conferir-adr/SKILL.md` | igual | Nada |
+| `.claude/skills/avaliar-contrato/SKILL.md` | igual | Nada |
 | `.claude/skills/resumo-adr/SKILL.md` | igual | Nada |
 | `quality/intencao.mjs` | igual | Nada |
 | `quality/spec.mjs` | igual | Nada: lê o campo `Spec:` e valida a spec citada |
+| `quality/contrato.mjs` | igual | Nada: decide se o contrato da spec foi cumprido |
 | `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
-| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo` |
+| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3) |
 | `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
@@ -198,7 +200,8 @@ adotar.
 listadas em `apenasAdicao`. Veja `references/stacks.md` (e o de cada skill de verificação).
 
 **Camada de intenção:** leia `references/intencao.md`. O job `intencao` do `quality-gate.yml` e o
-workflow `resumo-rfc-adr` usam a IA só quando o PR cita um RFC/ADR. Se o projeto já usa a ONP
+workflow `resumo-rfc-adr` usam a IA só quando o PR cita um RFC/ADR; o job `avaliador`, só quando cita
+uma spec. Para avaliar com outro modelo, crie a variável `QG_MODELO_AVALIADOR` no repositório. Se o projeto já usa a ONP
 (`.spec/`), o passo de audit dela já está no job `estatica`.
 
 Dependências de desenvolvimento: as do gate não existem (os scripts `quality/*.mjs` usam só o

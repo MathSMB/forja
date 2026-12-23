@@ -5,6 +5,7 @@
 #   testes     workflow testes.yml, instalado pela skill testes
 #   seguranca  workflow seguranca.yml, instalado pela skill seguranca
 #   intencao   a IA confere o PR contra o RFC/ADR citado (neste arquivo)
+#   avaliador  outra IA, só leitura, confere o PR contra o contrato da spec (neste arquivo)
 #   decisao    junta os relatórios, roda a catraca e diz se o PR passa
 #
 # O robô de merge (auto-merge.yml) só age quando este workflow inteiro termina verde.
@@ -178,10 +179,71 @@ jobs:
           echo "Conferência contra o RFC/ADR: $v"
           [ "$v" = "segue" ] || { echo "::error::O PR não seguiu o RFC/ADR ($v). Veja o comentário no PR."; exit 1; }
 
+  # Contrato: uma IA que não escreveu o código confere cada cenário da spec citada em "Spec:". Ela só
+  # lê: não comenta, não escreve no repositório e não decide. O parecer vai para o job decisao, onde
+  # um script (quality/contrato.mjs) decide. Sem spec (ou "n/a"), não gasta IA.
+  # Outro modelo só para avaliar: variável do repositório QG_MODELO_AVALIADOR.
+  avaliador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      situacao: ${{ steps.contrato.outputs.situacao }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+          fetch-depth: 0
+
+      - name: Montar o contrato
+        id: contrato
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          TEM_CHAVE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node quality/spec.mjs campo > campo.txt
+          PASTA="$(sed -n 's/^pasta=//p' campo.txt)"
+          CENARIOS=0
+          if [ -n "$PASTA" ]; then
+            node quality/contrato.mjs montar "$PASTA"
+            CENARIOS="$(jq length .quality-contrato/contrato.json)"
+          fi
+          # Só a spec no PR (nenhum arquivo fora de openspec/): é o PR que aprova o contrato, ainda sem código.
+          FORA="$(git diff --name-only "$BASE...HEAD" -- . ':!openspec' | wc -l)"
+          if [ "$CENARIOS" = 0 ] || [ "$FORA" = 0 ]; then S=sem-contrato
+          elif [ "$TEM_CHAVE" != true ]; then
+            S=sem-chave
+            echo "::warning::PR cita uma spec, mas falta o secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN). Contrato não avaliado."
+          else S=avaliar; fi
+          { echo "situacao=$S"; echo "pasta=$PASTA"; } >> "$GITHUB_OUTPUT"
+
+      - name: Avaliar cada cenário
+        if: steps.contrato.outputs.situacao == 'avaliar'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }} # só as permissões deste job; sem ele, a action pega um token com escrita
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/avaliar-contrato ${{ steps.contrato.outputs.pasta }} ${{ github.event.pull_request.base.sha }}"
+          claude_args: |
+            --max-turns 40
+            ${{ vars.QG_MODELO_AVALIADOR != '' && format('--model {0}', vars.QG_MODELO_AVALIADOR) || '' }}
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --disallowedTools "WebFetch,WebSearch"
+
+      - if: steps.contrato.outputs.situacao == 'avaliar'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: parecer-contrato
+          path: .quality-contrato/parecer.json
+          include-hidden-files: true
+          if-no-files-found: ignore # sem parecer, o job decisao reprova
+
   # Decisão: junta os relatórios de todas as verificações, roda a catraca e diz se o PR passa.
   # Roda mesmo quando uma verificação falhou, para o comentário mostrar tudo de uma vez.
   decisao:
-    needs: [estatica, testes, seguranca, intencao]
+    needs: [estatica, testes, seguranca, intencao, avaliador]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -203,6 +265,23 @@ jobs:
           pattern: relatorios-*
           merge-multiple: true
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.avaliador.outputs.situacao == 'avaliar'
+        continue-on-error: true # sem parecer, o passo abaixo reprova
+        with:
+          name: parecer-contrato
+          path: .quality-contrato
+
+      - name: Julgar o contrato
+        id: contrato
+        if: needs.avaliador.outputs.situacao == 'avaliar'
+        continue-on-error: true
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          node quality/spec.mjs campo > campo.txt
+          node quality/contrato.mjs julgar "$(sed -n 's/^pasta=//p' campo.txt)"
+
       - name: Coletar métricas
         id: coletar
         continue-on-error: true
@@ -222,9 +301,20 @@ jobs:
           TESTES: ${{ needs.testes.result }}
           SEGURANCA: ${{ needs.seguranca.result }}
           INTENCAO: ${{ needs.intencao.result }}
+          AVALIADOR: ${{ needs.avaliador.result }}
+          SITUACAO: ${{ needs.avaliador.outputs.situacao }}
+          JULGADO: ${{ steps.contrato.outcome }}
           CATRACA: ${{ steps.catraca.outcome }}
         run: |
           mkdir -p reports
+          # Contrato: sem spec passa; sem chave passa com aviso; avaliado, vale o que o script julgou.
+          CONTRATO="$AVALIADOR"
+          if [ "$AVALIADOR" = success ] && [ "$SITUACAO" = avaliar ]; then CONTRATO="$JULGADO"; fi
+          case "$AVALIADOR/$SITUACAO" in
+            success/sem-contrato) TXT="➖ sem contrato para conferir" ;;
+            success/sem-chave) TXT="⚠️ não avaliado (falta a chave da Anthropic)" ;;
+            *) TXT="" ;;
+          esac
           icone() {
             case "$1" in
               success) echo "✅ passou" ;;
@@ -242,12 +332,14 @@ jobs:
             echo "| Testes | $(icone "$TESTES") |"
             echo "| Segurança | $(icone "$SEGURANCA") |"
             echo "| Intenção (RFC/ADR) | $(icone "$INTENCAO") |"
+            echo "| Contrato (cenários da spec) | ${TXT:-$(icone "$CONTRATO")} |"
             echo "| Catraca | $(icone "$CATRACA") |"
             echo
-            [ -f reports/quality-summary.md ] && cat reports/quality-summary.md
+            if [ -f reports/contrato.md ]; then cat reports/contrato.md; echo; fi
+            if [ -f reports/quality-summary.md ]; then cat reports/quality-summary.md; fi
           } > reports/decisao.md
           cat reports/decisao.md >> "$GITHUB_STEP_SUMMARY"
-          for r in "$ESTATICA" "$TESTES" "$SEGURANCA" "$INTENCAO" "$CATRACA"; do
+          for r in "$ESTATICA" "$TESTES" "$SEGURANCA" "$INTENCAO" "$CONTRATO" "$CATRACA"; do
             [ "$r" = "success" ] || { echo "aprovado=false" >> "$GITHUB_OUTPUT"; exit 0; }
           done
           echo "aprovado=true" >> "$GITHUB_OUTPUT"

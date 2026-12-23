@@ -7,7 +7,7 @@
 | Bloco | 4 · Documentação e decisão |
 | Como chamar | `/spec <funcionalidade ou #issue>`, `/spec aplicar <nome>`, `/spec arquivar <nome>` |
 | Onde roda | Na conversa; grava em `openspec/` |
-| Usa IA no CI? | Não (o gate valida a spec com um script) |
+| Usa IA no CI? | A skill, não. O gate usa, para avaliar o PR contra o contrato |
 | Arquivos | [`skills/spec/`](../../skills/spec/) |
 
 ## Para que serve
@@ -69,7 +69,7 @@ Responder as perguntas e aprovar o contrato.
 
 - [`rfc`](rfc.md): decide a estrutura; a spec cita a RFC/ADR que segue.
 - [`grill`](grill.md): o formato das perguntas.
-- [`setup-quality-gate`](setup-quality-gate.md): lê o campo `Spec:` do PR e recusa spec incompleta.
+- [`setup-quality-gate`](setup-quality-gate.md): lê o campo `Spec:` do PR, recusa spec incompleta e avalia cada cenário com outra IA, só de leitura.
 - [`commit`](commit.md): o PR segue o mesmo padrão.
 
 ## Para saber mais

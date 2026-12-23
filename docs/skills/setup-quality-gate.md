@@ -7,7 +7,7 @@
 | Bloco | 1 · Quality gate |
 | Como chamar | `/setup-quality-gate` (também para atualizar um gate já instalado) |
 | Onde roda | Na conversa, para instalar; depois, tudo roda no GitHub Actions |
-| Usa IA no CI? | Só na conferência de intenção, quando o PR cita um RFC/ADR |
+| Usa IA no CI? | Na conferência de intenção (PR que cita RFC/ADR) e no avaliador do contrato (PR que cita uma spec) |
 | Arquivos | [`skills/setup-quality-gate/`](../../skills/setup-quality-gate/) |
 
 ## Para que serve
@@ -33,6 +33,7 @@ O fluxo de um PR depois de instalado:
 Agente abre o PR (o guard impede que ele mexa nas regras)
       ▼
 Verificações: estática + testes (skill testes) + segurança (skill seguranca) + intenção (RFC/ADR)
+              + contrato (outra IA, só leitura, confere cada cenário da spec)
       ▼
 Job decisao: junta tudo e roda a catraca (nenhuma métrica pode piorar)
       ├── vermelho → babysit-pr corrige, até 3 rodadas → senão, label precisa-humano
@@ -59,6 +60,10 @@ A instalação, em 9 passos:
 7. **Labels e PR.** O PR de instalação é alto risco: você revisa e faz o merge.
 8. **Checklist** do que é com você depois do merge.
 9. **Relatório** e a pergunta do hábito: "algo aqui aconteceria em outro projeto?"
+
+**O avaliador do contrato** não escreveu o código e não pode mudar nada: marca cada cenário da spec como
+cumprido, faltando ou contrariado, com o arquivo e o teste que provam. Quem reprova é um script, e
+cenário sem parecer reprova. O `babysit-pr` corrige e o avaliador confere de novo, até o limite de rodadas.
 
 **Contra prompt injection:** a descrição do PR entra para a IA cercada como dado não confiável, os
 jobs de IA não têm escrita no código nem rede, e o `CLAUDE.md` ganha uma régua de autonomia (faz
@@ -90,7 +95,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 | `.github/pull_request_template.md` | Primeira linha `RFC/ADR:`, segunda `Spec:` |
 | `quality/` | Config, lista de risco, classificador, catraca, coletor de métricas, baseline |
 | `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge, não lê `.env`, não manda dado para domínio fora da lista |
-| `.claude/skills/conferir-adr/`, `resumo-adr/` | Skills que rodam no CI (veja o [índice](../README.md#skills-que-vão-para-o-projeto)) |
+| `.claude/skills/conferir-adr/`, `avaliar-contrato/`, `resumo-adr/` | Skills que rodam no CI (veja o [índice](../README.md#skills-que-vão-para-o-projeto)) |
 | `CLAUDE.md` (bloco anexado), `REVIEW.md` | Regras para o agente e para o revisor |
 
 ## O que precisa de você

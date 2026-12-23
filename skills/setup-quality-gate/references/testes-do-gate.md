@@ -13,6 +13,7 @@ barrado pelo motivo certo e depois feche o PR sem merge.
 | Adiciona uma função nova sem nenhum teste | Cobertura das linhas novas |
 | Corrige algo com a label `bug` sem teste de regressão | Regra de regressão |
 | Teste que chama a função mas não confere o resultado | Testes de mutação |
+| PR que cita uma spec e deixa um cenário sem código ou sem teste | Avaliador do contrato |
 | Rota nova sem verificação de login | Teste de autorização |
 | Chave de API escrita no código (use uma chave falsa) | Gitleaks |
 | Consulta SQL montada com texto vindo do usuário | Semgrep |

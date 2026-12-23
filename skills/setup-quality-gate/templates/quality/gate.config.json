@@ -15,6 +15,9 @@
     "pastasDocs": ["__PASTA_ADR__", "__PASTA_RFC__"],
     "exigirCampo": false
   },
+  "correcao": {
+    "maxRodadas": 3
+  },
   "spec": {
     "campo": "Spec:",
     "exigirCampo": true

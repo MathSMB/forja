@@ -24,7 +24,7 @@ sendo o robô (baixo e médio risco) ou você (alto risco).
 
 ```text
 situação do PR → espera o gate → lê o que falhou + comentários → corrige e faz push → espera de novo
-(no máximo 3 rodadas; depois, label precisa-humano e um comentário explicando o que falta)
+(no máximo 3 rodadas, ou `correcao.maxRodadas`; depois, label precisa-humano e um comentário explicando o que falta)
 ```
 
 1. Confere o PR (aberto? já tem `precisa-humano`?) e entra na branch.

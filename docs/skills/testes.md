@@ -31,6 +31,9 @@ teste de regressão ou se o fluxo principal quebrou.
 | Mutação nos arquivos alterados ≥ 60% | Teste que não confere nada reprova | Stryker |
 | Fluxos principais de ponta a ponta | Quebra do que importa reprova | Playwright |
 
+**Teste tautológico** (passaria sem o código: só confere mock, ou o valor que ele mesmo pôs) é proibido
+nas regras do agente e barrado pela mutação.
+
 Todas as checagens rodam mesmo quando uma falha, para quem corrige ver tudo de uma vez.
 
 **Testes instáveis** (falham e passam sem mudança no código) não barram o PR:
