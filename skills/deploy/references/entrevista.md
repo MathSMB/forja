@@ -91,6 +91,9 @@ hospedagem (cada push publica) · workflow próprio · ainda não está no ar.
 **P10 · Rollback automático.**
 - Recomendação: ligado, para alertas de severidade `alta` e `critica`, até 60 min depois do deploy.
   Depois disso, o alerta vai para o agente de incidente (skill `observabilidade`), não para o rollback.
+- Depois do rollback, um PR de revert do provável culpado é aberto em rascunho na principal, e a
+  produção fica bloqueada até a issue `rollback` fechar. Recomende deixar ligado
+  (`rollback.preparar_revert`): sem isso, a próxima release leva o código ruim de volta.
 - Cutucar: sem Grafana, o automático vale só durante as etapas; o resto é `deploy-rollback` à mão.
 
 **P11 · Quem cadastra o quê.** Liste os secrets e a configuração de uma vez na hospedagem

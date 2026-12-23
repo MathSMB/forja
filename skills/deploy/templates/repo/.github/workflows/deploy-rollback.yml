@@ -8,7 +8,9 @@
 #   - à mão: Actions > deploy-rollback > Run workflow.
 #
 # A versão ruim fica marcada como failure na aba Deployments e nunca é escolhida de novo.
-# Abre uma issue com a label rollback para registrar o que aconteceu.
+# Depois, deploy/registrar-rollback.sh abre uma issue com a label rollback (o que entrou entre as duas
+# versões e o provável culpado) e um PR de revert em rascunho na principal. Enquanto a issue estiver
+# aberta, o workflow deploy não leva nada para produção.
 # Instalado pela skill deploy do kit Forja.
 name: deploy-rollback
 
@@ -81,8 +83,10 @@ jobs:
     permissions:
       contents: read
       deployments: write
-      issues: write
       id-token: write
+    outputs:
+      versao_ruim: ${{ steps.v.outputs.versao_ruim }}
+      voltou_para: ${{ steps.v.outputs.voltou_para }}
     env:
       # Só os da sua hospedagem precisam existir; os outros ficam vazios.
       VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -113,25 +117,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MOTIVO: ${{ needs.decidir.outputs.motivo }}
         run: bash deploy/voltar.sh producao "" "$MOTIVO"
-      - name: Registrar na issue
-        if: ${{ always() && steps.v.outcome != 'skipped' }}
+
+  # O rollback tira o problema da produção; este job cuida do passo seguinte, na principal: issue com o
+  # que entrou entre as duas versões e PR de revert em rascunho. Sem os secrets da hospedagem.
+  registrar-rollback:
+    needs: [decidir, voltar]
+    if: ${{ !cancelled() && needs.decidir.outputs.voltar == 'true' && needs.voltar.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # ramo do revert
+      issues: write
+      pull-requests: write
+    steps:
+      # Com o GitHub App (ou o RELEASE_TOKEN) da skill release, o PR de revert dispara o quality gate.
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }} # o script faz push do ramo
+      - name: Issue e revert
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
+          RUIM: ${{ needs.voltar.outputs.versao_ruim }}
+          BOA: ${{ needs.voltar.outputs.voltou_para }}
           MOTIVO: ${{ needs.decidir.outputs.motivo }}
-          RUIM: ${{ steps.v.outputs.versao_ruim }}
-          BOA: ${{ steps.v.outputs.voltou_para }}
-          RESULTADO: ${{ steps.v.outcome }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          gh label create rollback --color B60205 --description "Produção voltou para uma versão anterior" 2>/dev/null || true
-          if [ "$RESULTADO" = success ]; then
-            TITULO="Rollback: produção voltou de $RUIM para $BOA"
-            CORPO="A produção voltou sozinha para **$BOA**. A versão **$RUIM** ficou marcada como ruim e não volta mais sem um deploy novo."
-          else
-            TITULO="Rollback FALHOU: produção precisa de atenção"
-            CORPO="O rollback automático não conseguiu terminar. Confira a produção agora."
-          fi
-          printf '%s\n\n- Motivo: %s\n- Execução: %s\n\nPróximo passo: corrigir num PR novo com título fix: ..., que gera outra versão.\n' \
-            "$CORPO" "$MOTIVO" "$RUN" | gh issue create --title "$TITULO" --label rollback --body-file -
+        run: bash deploy/registrar-rollback.sh "$RUIM" "$BOA" "$MOTIVO"

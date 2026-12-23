@@ -60,7 +60,7 @@ for f in deploy.yml deploy-preview.yml deploy-rollback.yml; do
   grava ".github/workflows/$f" < <(workflow "$f")
 done
 
-for f in lib.sh saude.sh versoes.sh etapas.sh voltar.sh comentar-preview.sh; do
+for f in lib.sh saude.sh versoes.sh etapas.sh voltar.sh registrar-rollback.sh comentar-preview.sh; do
   grava "deploy/$f" < "$ORIGEM/deploy/$f"
 done
 grava deploy/provedor.sh < "$ORIGEM/deploy/provedores/$PROVEDOR.sh"

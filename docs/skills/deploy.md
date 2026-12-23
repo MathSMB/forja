@@ -30,7 +30,8 @@ investigar um erro em produção, a [`observabilidade`](observabilidade.md) (age
 entrevista (estilo grill) → instala workflows + deploy/provedor.sh da hospedagem → PR
 PR aberto  → preview com a URL comentada no PR (some quando fecha)
 tag nova   → homologação → aprovação (opcional) → produção 10% → 50% → 100%
-falhou?    → volta para a última versão boa   ·   alerta do Grafana logo depois → rollback + issue
+falhou?    → volta para a última versão boa   ·   alerta do Grafana logo depois → rollback
+voltou?    → issue com os PRs suspeitos + PR de revert em rascunho → produção bloqueada até resolver
 ```
 
 1. **Entrevista.** Rodada 1: onde roda (VPS, Vercel, Fly.io, Cloud Run, AWS...), como sobe hoje,
@@ -44,6 +45,10 @@ falhou?    → volta para a última versão boa   ·   alerta do Grafana logo de
    no resumo que não conferiu.
 4. **Histórico** na aba Deployments do GitHub: cada versão por ambiente, com URL. A versão que
    precisou de rollback fica marcada e nunca é escolhida de novo.
+
+5. **Depois do rollback.** Voltar a produção não tira o código ruim da principal. A issue `rollback`
+   lista os PRs entre a versão boa e a ruim e marca o provável culpado; um PR `revert: ...` sai em
+   rascunho. Até a issue fechar, nenhum deploy vai para produção (dá para forçar à mão).
 
 ## Exemplo
 
@@ -68,7 +73,7 @@ IA:   PR #41 na branch ci/deploy. Falta: cadastrar VPS_* no ambiente producao, c
 | `.github/workflows/deploy-rollback.yml` | Rollback pelo alerta do Grafana ou à mão |
 | `deploy/provedor.sh` | O adaptador da hospedagem |
 | `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
-| `deploy/*.sh` | Etapas, rollback, saúde e histórico de versões |
+| `deploy/*.sh` | Etapas, rollback, registro e revert, saúde e histórico de versões |
 
 ## O que precisa de você
 

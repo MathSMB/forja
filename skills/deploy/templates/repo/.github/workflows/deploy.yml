@@ -23,6 +23,11 @@ on:
         description: "Tag da versão (ex.: v1.4.0)"
         required: true
         type: string
+      forcar:
+        description: "Levar para produção mesmo com issue de rollback aberta"
+        required: false
+        default: false
+        type: boolean
   # gatilho-main (o instalador tira este bloco quando o deploy começa pela release)
   push:
     branches: [__DEFAULT_BRANCH__]
@@ -146,9 +151,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash .forja-deploy/deploy/etapas.sh homologacao "$VERSAO"
 
+  # Depois de um rollback, o código ruim continua na principal até o revert ou a correção entrar. Este
+  # job segura a produção enquanto houver issue com a label rollback aberta, a não ser com `forcar`.
+  liberar:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+    steps:
+      - name: Há rollback em aberto?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          FORCAR: ${{ inputs.forcar }}
+        run: |
+          set -euo pipefail
+          ABERTAS="$(gh api "repos/$R/issues?labels=rollback&state=open&per_page=20" --jq '[.[] | select(.pull_request == null) | "#\(.number)"] | join(", ")')"
+          if [ -z "$ABERTAS" ]; then echo "Nenhum rollback em aberto."; exit 0; fi
+          if [ "$FORCAR" = true ]; then
+            echo "::warning::Produção forçada com rollback em aberto: $ABERTAS"
+            echo "⚠️ Forçado com rollback em aberto: $ABERTAS" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          echo "::error::Produção bloqueada: há rollback em aberto ($ABERTAS). Feche a issue com o revert ou a correção, ou rode de novo com forcar."
+          exit 1
+
   aprovar:
-    needs: [preparar, homologacao]
-    if: ${{ !cancelled() && needs.preparar.result == 'success' && needs.homologacao.result != 'failure' }}
+    needs: [preparar, liberar, homologacao]
+    if: ${{ !cancelled() && needs.liberar.result == 'success' && needs.homologacao.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
@@ -173,6 +203,9 @@ jobs:
       contents: read
       deployments: write
       id-token: write
+    outputs:
+      precisou_voltar: ${{ steps.etapas.outputs.precisou_voltar }}
+      voltou_para: ${{ steps.etapas.outputs.voltou_para }}
     env: *hospedagem
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -186,7 +219,45 @@ jobs:
           sparse-checkout: deploy
           persist-credentials: false
       - name: Produção em etapas
+        id: etapas
         env:
           VERSAO: ${{ needs.preparar.outputs.versao }}
           GH_TOKEN: ${{ github.token }}
         run: bash .forja-deploy/deploy/etapas.sh producao "$VERSAO"
+
+  # O rollback tira o problema da produção; este job cuida do passo seguinte, na principal: issue com o
+  # que entrou entre as duas versões e PR de revert em rascunho. Sem os secrets da hospedagem.
+  registrar-rollback:
+    needs: [preparar, producao]
+    if: ${{ !cancelled() && needs.producao.outputs.precisou_voltar == 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # ramo do revert
+      issues: write
+      pull-requests: write
+    steps:
+      # Com o GitHub App (ou o RELEASE_TOKEN) da skill release, o PR de revert dispara o quality gate.
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }} # o script faz push do ramo
+      - name: Issue e revert
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
+          RUIM: ${{ needs.preparar.outputs.versao }}
+          BOA: ${{ needs.producao.outputs.voltou_para }}
+          MOTIVO: ${{ 'a versão não passou nas etapas do deploy' }}
+        run: bash deploy/registrar-rollback.sh "$RUIM" "$BOA" "$MOTIVO"

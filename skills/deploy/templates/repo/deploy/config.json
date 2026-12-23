@@ -9,6 +9,6 @@
   "espera_minutos": 5,
   "saude": { "caminho": "/saude", "tentativas": 3, "limite_tentativas": 30, "intervalo_segundos": 5 },
   "metricas": { "consultas": [], "sem_dados": "avisar" },
-  "rollback": { "automatico": true, "janela_minutos": 60, "severidades": ["alta", "critica"] },
+  "rollback": { "automatico": true, "preparar_revert": true, "janela_minutos": 60, "severidades": ["alta", "critica"] },
   "construir": { "contexto": ".", "dockerfile": "Dockerfile" }
 }

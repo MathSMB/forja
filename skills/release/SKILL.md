@@ -148,7 +148,9 @@ variável e o secret do App.
 - Conferir: aba Actions (`release`), o PR `chore(main): release X.Y.Z`, depois Releases e `git tag`.
 - **Voltar para uma versão:** `git checkout vX.Y.Z` para olhar ou fazer deploy do que estava lá. Para
   desfazer na principal, `git revert` do commit problemático com título `revert: ...`; isso gera uma
-  versão nova de correção. Nunca apague nem mova uma tag publicada.
+  versão nova de correção. Nunca apague nem mova uma tag publicada. Com a
+  skill `deploy`, o rollback já abre esse PR de revert em rascunho e segura a produção até ele (ou a
+  correção) entrar: a release seguinte cria a tag, mas o deploy dela só passa com a issue fechada.
 - **Forçar um número** (por exemplo, lançar a 1.0.0): commit vazio com `Release-As: 1.0.0` no corpo,
   ou `release-as` no `release-please-config.json` só para essa vez.
 - Não edite `CHANGELOG.md` à mão; para mudar o texto de uma linha, edite o título do PR antes do merge.

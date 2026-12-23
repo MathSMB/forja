@@ -15,7 +15,8 @@ PR aberto  -->  preview do PR (URL comentada no PR, some quando fecha)
 merge      -->  release cria a tag v1.5.0  -->  deploy: homologação -> aprovação (opcional)
            -->  produção em etapas (10% -> 50% -> 100%, conferindo saúde e métricas em cada uma)
            -->  não aguentou? volta sozinho para a última versão boa
-alerta do Grafana até 60 min depois do deploy  -->  rollback automático + issue "rollback"
+alerta do Grafana até 60 min depois do deploy  -->  rollback automático
+depois de qualquer rollback  -->  issue "rollback" + PR de revert em rascunho; produção bloqueada até fechar
 ```
 
 `${CLAUDE_SKILL_DIR}` é a pasta deste arquivo. O Claude Code preenche sozinho; em outra IA (Codex,
@@ -91,6 +92,7 @@ Kubernetes). O script não sobrescreve nada e não mexe no GitHub nem na hospeda
 | `.github/workflows/deploy-rollback.yml` | Rollback pelo alerta do Grafana (`alerta-grafana`) ou à mão |
 | `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
 | `deploy/provedor.sh` | O adaptador da hospedagem (o único arquivo que muda de projeto para projeto) |
+| `deploy/registrar-rollback.sh` | Depois do rollback: issue com os PRs entre as duas versões e PR de revert em rascunho |
 | `deploy/etapas.sh`, `voltar.sh`, `saude.sh`, `versoes.sh` | O fluxo, igual para todos |
 
 Com a skill `release` instalada, o instalador troca o job `publicar` (comentado) do `release.yml` por
@@ -156,7 +158,8 @@ mão e pelas etapas; sugira `/observabilidade` para o automático.
 2. `gh workflow run deploy.yml -f versao=<última tag>`: acompanhe em Actions e na aba
    **Deployments** do repositório (cada versão por ambiente, com a URL).
 3. Teste o rollback antes de precisar: `gh workflow run deploy-rollback.yml -f motivo="teste"` volta
-   para a versão anterior; depois, rode o deploy da atual de novo.
+   para a versão anterior e abre a issue (e o PR de revert). Feche os dois sem merge e rode o deploy da
+   atual de novo: com a issue aberta, o deploy fica bloqueado.
 4. Desligue o deploy antigo (workflow manual, integração Git da hospedagem), senão os dois brigam.
 
 ## 7. Voltar a produção agora (`/deploy voltar`)
@@ -165,4 +168,11 @@ mão e pelas etapas; sugira `/observabilidade` para o automático.
 - À mão: `gh workflow run deploy-rollback.yml -f motivo="<o que aconteceu>"`. Volta para a última
   versão boa da aba Deployments, sem build, e abre uma issue `rollback`.
 - Para uma versão específica: `gh workflow run deploy.yml -f versao=v1.4.0` (passa pelas etapas).
-- A versão ruim nunca volta sozinha. A correção vem num PR `fix: ...`, que gera uma versão nova.
+- **Depois, na principal:** a issue `rollback` lista os PRs entre as duas versões e marca o provável
+  culpado (o que o agente de incidente apontou, ou o único que entrou). Se houver um, um PR
+  `revert: ...` é aberto em rascunho; desligue com `rollback.preparar_revert: false`. Reverta por ele
+  ou corrija num PR `fix: ...` com `Fixes #<issue>`: o merge fecha a issue e gera uma versão nova.
+- Enquanto a issue estiver aberta, nenhum deploy vai para produção. Para forçar:
+  `gh workflow run deploy.yml -f versao=<tag> -f forcar=true`.
+- Para o PR de revert disparar o gate, use o GitHub App ou token da skill `release`. Sem ele, ligue
+  "Allow GitHub Actions to create and approve pull requests" em Settings › Actions › General.

@@ -51,6 +51,7 @@ falhou() {
   bash "$V" estado "$ID" failure "$URL"
   resumo "### ❌ $VERSAO não passou em $AMB"
   if [ "$AMB" = producao ] && [ "$(cfg '.rollback.automatico')" != false ] && [ -n "$ANTERIOR" ]; then
+    saida precisou_voltar sim # o workflow abre a issue e prepara o revert
     resumo "Voltando para $(cut -f1 <<< "$ANTERIOR")."
     bash "$DEPLOY_DIR/voltar.sh" "$AMB" "$VERSAO" "a versão não passou nas etapas do deploy"
   elif [ -z "$ANTERIOR" ]; then
