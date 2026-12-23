@@ -60,6 +60,11 @@ Grafana"), com 5 abas:
 | Produção | Incidentes, tempo para resolver, correções, postmortems e ações atrasadas |
 | Decisões | PRs com RFC/ADR e a **nota de cada decisão** (bugs, incidentes, mudança de plano, prazo previsto x real, em 90 dias) |
 
+**A IA não escreve no GitHub.** Log, issue e comentário são texto de fora e podem trazer uma instrução
+escrita para enganar a IA (prompt injection). Por isso cada workflow tem três jobs: `coletar` (sem IA,
+com as chaves), a IA (só lê e escreve arquivos, sem rede e sem segredo do Loki) e `publicar` (sem IA:
+confere, recusa mudança em arquivo protegido, abre a issue e o PR com `precisa-humano`).
+
 **Grafana** cuida da saúde do app (no ar, requisições, erro 5xx, latência, logs) e tem o link de
 volta para o painel.
 
@@ -81,6 +86,7 @@ IA:   Gate instalado ✓. App em Node na porta 3000, ainda sem métricas Prometh
 | --- | --- |
 | `observabilidade/config.json` | Grafana, régua, pastas de decisão, como reconhecer PR de IA, pesos da qualidade |
 | `observabilidade/metricas-fluxo.mjs`, `custo-ia.mjs`, `qualidade.mjs` | Leem o GitHub e gravam `metricas.json` |
+| `observabilidade/coletar.mjs`, `publicar.mjs`, `nao-confiavel.mjs` | Juntam os dados para a IA e publicam o que ela escreveu, depois de conferir |
 | `observabilidade/painel/` | Código do painel; o workflow faz o build e publica |
 | `observabilidade/stack/` | Docker compose: Grafana 13.4, Prometheus 3.17, Loki 3.7, Alloy 1.23, já provisionados |
 | `observabilidade/postmortem-modelo.md` | Modelo do postmortem |
@@ -94,6 +100,7 @@ IA:   Gate instalado ✓. App em Node na porta 3000, ainda sem métricas Prometh
 2. Depois do merge: rodar "observabilidade-metricas" à mão uma vez e ligar o GitHub Pages na branch `observabilidade-painel`.
 3. Para o Grafana local: abrir o Docker Desktop, preencher o `.env` e `docker compose up -d` em `observabilidade/stack/`.
 4. Para o alerta chegar ao GitHub: um token do GitHub só do repo no `.env`. Para o agente ler logs: um Loki publicado (servidor ou Grafana Cloud) e os secrets `LOKI_*`.
+5. Para esses PRs dispararem o gate: o GitHub App ou token da [`release`](release.md). Sem ele, feche e reabra o PR.
 
 ## Conversa com outras skills
 

@@ -29,6 +29,7 @@ cada um, olhando só o que o PR mudou, para não travar projeto antigo.
 | 2. Cadeia de pacotes | `npm ci --ignore-scripts`, lockfile-lint, `npm audit signatures`, OSV-Scanner, `pacotes-novos.mjs`, `npm audit`, Dependabot | Lockfile divergente ou fora do registro, pacote adulterado ou malicioso, pacote novo com script de instalação ou publicado há menos de 3 dias, vulnerabilidade crítica |
 | 3. Código | Semgrep | Achado **novo** em relação à principal |
 | 4. Workflows do GitHub | zizmor | Achado alto num workflow que o PR criou ou mudou |
+| Workflows com IA | Revisão contra prompt injection, na instalação | Não reprova: a skill mostra o que corrigir |
 | 5. Acesso | Teste de autorização | Rota responde sem token |
 
 Os próprios workflows instalados seguem as regras: actions fixadas por SHA, permissões mínimas

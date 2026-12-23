@@ -102,8 +102,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: write
-      id-token: write
+      pull-requests: write # comentários da conferência
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -127,17 +126,27 @@ jobs:
         if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave != 'true'
         run: echo "::warning::PR cita um RFC/ADR, mas falta o secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN). Conferência pulada."
 
+      # Título e descrição do PR são texto de fora: entram num arquivo cercado, que a IA lê como dado.
+      - name: Separar o texto do PR
+        if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave == 'true'
+        env:
+          TITULO: ${{ github.event.pull_request.title }}
+          CORPO: ${{ github.event.pull_request.body }}
+        run: |
+          mkdir -p .quality-intencao
+          printf '%s\n\n%s\n' "$TITULO" "$CORPO" | node quality/nao-confiavel.mjs "título e descrição do PR" > .quality-intencao/pr.txt
+
       - name: Conferir o PR contra o RFC/ADR
         if: steps.campo.outputs.status == 'link' && steps.campo.outputs.tem_chave == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        env:
-          GH_TOKEN: ${{ github.token }}
         with:
+          github_token: ${{ github.token }} # só as permissões deste job; sem ele, a action pega um token com escrita
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: "/conferir-adr ${{ github.repository }} ${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.sha }}"
           claude_args: |
             --max-turns 30
-            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "WebFetch,WebSearch"
 
       - name: Comentário da conferência no PR
         if: always() && hashFiles('.quality-intencao/comentario.md') != ''

@@ -19,12 +19,12 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  id-token: write
+  pull-requests: write # comentário com o resumo
 
 jobs:
   resumo:
-    if: github.event.pull_request.draft == false
+    # PR de fork não recebe os secrets e vem de quem não tem permissão de escrita: a IA não roda.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,14 +41,19 @@ jobs:
           # shellcheck disable=SC2086 # $pastas é uma lista de pastas, separada de propósito
           docs=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- $pastas | grep -E '\.(md|mdx|adoc|txt)$' | tr '\n' ' ' || true)
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
+          # Nome de arquivo também é texto de fora: vai cercado, num arquivo, e não direto no prompt.
+          mkdir -p .quality-intencao
+          printf '%s\n' "$docs" | node quality/nao-confiavel.mjs "documentos alterados no PR" > .quality-intencao/documentos.txt
       - if: steps.d.outputs.docs != ''
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
+          github_token: ${{ github.token }} # só as permissões deste workflow
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH
-          prompt: "/resumo-adr ${{ steps.d.outputs.docs }}"
+          prompt: "/resumo-adr .quality-intencao/documentos.txt"
           claude_args: |
             --max-turns 15
             --allowedTools "Read,Glob,Grep,Write,Bash(git diff:*),Bash(git log:*)"
+            --disallowedTools "WebFetch,WebSearch"
       - if: steps.d.outputs.docs != '' && hashFiles('.quality-intencao/resumo.md') != ''
         uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
         with:

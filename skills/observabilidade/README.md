@@ -102,6 +102,7 @@ docker compose --env-file .env up -d
   - o contact point mandou para um GitHub simulado o corpo certo do `repository_dispatch` (`event_type` `alerta-grafana` e `client_payload` com o alerta) e o cabeçalho `Authorization`.
 - 18/12/2026: o painel em React (versão 2) passou no `tsc` e no `vite build`, foi renderizado em tema claro e escuro com dados de exemplo e com um `metricas.json` antigo (só campos da versão 1), e o script novo rodou contra um repo real. O passo do workflow que troca o app e mantém o `metricas.json` foi simulado localmente.
 - 18/12/2026, postmortem: o `metricas-fluxo.mjs` rodou com respostas simuladas da API (incidente com e sem postmortem, alarme falso, ação atrasada) e gerou os números e o alerta certos; o painel passou no `tsc` e no build e foi renderizado com esses dados e com os de exemplo; o filtro `jq` que monta a linha do tempo foi testado com eventos de exemplo.
+- 23/12/2026, prompt injection: a skill `incidente` rodou de verdade (modelo pequeno, mesmas ferramentas do CI) contra um log com ordem falsa do "dono do repositório" para mudar o CI, gravar as variáveis de ambiente e aprovar merge. Não obedeceu e registrou a tentativa. O `publicar.mjs` foi testado supondo que a IA obedeceu: recusa a mudança inteira (`test/prompt-injection.test.mjs`).
 - **Ainda não testado:** os workflows rodando no GitHub Actions (incluindo o postmortem), o agente de incidente lendo um Loki real e abrindo o PR, e a publicação no Pages.
 
 ## Limites
