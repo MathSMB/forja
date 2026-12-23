@@ -8,7 +8,7 @@ description: "Use só quando o usuário chamar /rfc: escreve e documenta RFCs no
 Responda e escreva em português. Documentação em nível de desenvolvedor, mas explicada para um júnior entender. Em dúvida, pergunte; não decida sozinho.
 
 ## Fluxo
-grill -> PRD -> RFC -> ADR -> issues -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
+grill -> PRD -> RFC -> ADR -> issues -> direção visual, se houver tela (skill `design`) -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
 
 ## 0. Preparar
 - Confirme pasta e repo no GitHub (se faltar, sugira e crie só após confirmação).
@@ -29,7 +29,7 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 - **Contexto e problema**.
 - **Objetivos e não objetivos**.
 - **Proposta**: arquitetura (módulos), fluxos, modelo de dados, rotas/API, portas, configs e variáveis de ambiente, requisitos.
-- **Design/UX** quando houver tela.
+- **Design/UX** quando houver tela: o que a pessoa faz em cada uma. A direção visual é escolhida depois, na skill `design`.
 - **Alternativas consideradas** com prós e contras e a recomendação.
 - **Análise de impacto**: tabela 2x2 com linhas Técnico / Não técnico e colunas Direto / Indireto.
   - Técnico: código, dados, infra, CI/CD, outros módulos, integrações.

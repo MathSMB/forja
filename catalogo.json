@@ -38,8 +38,8 @@
       "id": 4,
       "slug": "decisao",
       "nome": "Documentação e decisão",
-      "resumo": "do mercado à decisão: brainstorm, grill, PRD, RFC, ADR, spec, features",
-      "skills": ["brainstorm", "grill", "rfc", "spec", "features"],
+      "resumo": "do mercado à decisão: brainstorm, grill, PRD, RFC, ADR, design, spec, features",
+      "skills": ["brainstorm", "grill", "rfc", "design", "spec", "features"],
       "comece": "/brainstorm, ou /rfc se a ideia já está madura",
       "com_voce": []
     },

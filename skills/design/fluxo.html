@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill design. Edite aqui e rode `node docs/fluxo/gerar.mjs design`. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>design</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css"></head><body>
+<h1><code style="font-size:34px">design</code><br>a cara do produto <em>antes do código</em></h1>
+<p class="sub">Você compara 5 direções de verdade, escolhe uma, e ela vira a régua de todas as telas.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa de você</span></div>
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>Entender</div>
+  <div class="linha">
+    <div class="cx branca"><h3>rfc</h3>PRD, RFC e a marca que já existe</div>
+    <div class="seta">→</div>
+    <div class="cx" style="flex:1.3"><h3 class="n">2 ou 3 telas principais</h3>As que a pessoa mais usa, não a de login</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>Criar 5 direções</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Desenhar</h3>No Paper, por MCP. Sem o Paper, em HTML</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Conferir</h3>Um script reprova contraste fora do WCAG AA e direções parecidas demais</div>
+  </div>
+  <div class="nota">Cada uma traz conceito, o que transmite, fontes, paleta, componentes base e as mesmas telas.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>3</b>Escolher <span class="voce">VOCÊ</span></div>
+  <div class="cx"><h3>grill</h3>Uma ou duas rodadas: qual direção, o que misturar, o que incomodou</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Virar regra</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">ADR</h3>A escolha e por que as outras quatro ficaram de fora</div>
+    <div style="width:12px"></div>
+    <div class="cx"><h3 class="n">Tokens</h3><code>design/tokens.json</code> e <code>docs/design-system.md</code></div>
+    <div style="width:12px"></div>
+    <div class="cx"><h3 class="n">Referência</h3>As telas aprovadas, em imagem</div>
+  </div>
+</section>
+<div class="fundo"><b>Depois:</b> o <code>setup-quality-gate</code> cobra o uso dos tokens e dos componentes em todo PR.</div>
+<div class="rodape">Forja · design · dezembro de 2026</div>
+</body></html>
