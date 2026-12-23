@@ -42,6 +42,7 @@ Robô de merge (script, sem IA) consulta a lista de risco
       ├── baixo → merge
       ├── médio → merge + label risco-medio (entra no sorteio de segunda)
       └── alto  → comenta "aguardando revisão humana" e espera você
+      (com mergeSempreHumano: true, espera você em todos)
 ```
 
 A instalação, em 9 passos:
@@ -112,6 +113,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 - [`testes`](testes.md) e [`seguranca`](seguranca.md): as verificações que o gate chama.
 - [`babysit-pr`](babysit-pr.md): corrige o PR até ficar verde.
 - [`registrar-aprendizado`](registrar-aprendizado.md): leva o que o gate errou para o projeto ou para a Forja.
+- [`issue-para-pr`](issue-para-pr.md): abre os PRs a partir de issues; quem julga e decide continua sendo o gate.
 - [`rfc`](rfc.md): o PR que cita `RFC-NNNN` é conferido contra o documento.
 - [`spec`](spec.md): o PR cita a spec no campo `Spec:`; o gate confere se ela existe e está completa.
 - [`observabilidade`](observabilidade.md): só lê os rastros do gate (labels, execuções, merges) e mostra no painel.

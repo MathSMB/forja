@@ -1,0 +1,280 @@
+# Issue para PR: a label forja:fazer numa issue dispara triagem, código, PR e correções até o gate
+# ficar verde. O merge continua com o robô (baixo e médio risco) ou com você.
+#
+#    preparar  (sem IA)  quem pôs a label pode? o que falta fazer? junta os dados, cercados
+#    triar     (IA)      pequena, precisa de spec, precisa de RFC ou tem dúvida?
+#    decidir   (sem IA)  confere a triagem com a lista de risco e comenta na issue
+#    escrever  (IA)      escreve o documento, o código ou a correção em arquivos
+#    publicar  (sem IA)  confere a mudança, faz push e abre o PR
+#
+# Issue é texto de fora. Por isso a IA não tem rede, nem token com escrita, nem segredo do projeto, e um
+# script confere tudo o que ela escreve. Ela também não roda o código: quem roda os testes é o gate.
+#
+# Instalado pela skill issue-para-pr. Arquivo protegido: mudanças passam por revisão humana.
+name: issue-para-pr
+
+on:
+  issues:
+    types: [labeled]
+  pull_request: # o merge da RFC ou da spec libera o código
+    types: [closed]
+  # Roda com o arquivo da branch principal quando o gate termina. Só segue para ramo deste repositório
+  # criado por este fluxo (forja/issue-N-...), e a IA lê o ramo sem executar nada dele.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [quality-gate]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: issue-para-pr-${{ github.event.issue.number || github.event.workflow_run.head_branch || github.head_ref }}
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    if: >
+      (github.event_name == 'issues' && github.event.label.name == 'forja:fazer')
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'forja/issue-'))
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository && startsWith(github.event.workflow_run.head_branch, 'forja/issue-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # relatório e log do gate
+      contents: read
+      issues: write
+      pull-requests: write # label precisa-humano
+    outputs:
+      fazer: ${{ steps.p.outputs.fazer }}
+      issue: ${{ steps.p.outputs.issue }}
+      ramo: ${{ steps.p.outputs.ramo }}
+      sha: ${{ steps.p.outputs.sha }}
+      orcamento: ${{ steps.p.outputs.orcamento }}
+      robo: ${{ steps.app.outputs.app-slug }}
+    steps:
+      - name: Token do GitHub App
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-actions: read
+          permission-contents: read
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: O que fazer?
+        id: p
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
+          TEM_CHAVE: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: node .github/scripts/issue-para-pr.mjs preparar .forja-issue
+      - if: steps.p.outputs.fazer != 'nada'
+        run: rm -rf .forja-issue/relatorios # já está dentro do gate.txt, cercado
+      - if: steps.p.outputs.fazer != 'nada'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forja-dados
+          path: .forja-issue/
+          include-hidden-files: true
+          retention-days: 7
+
+  triar:
+    needs: preparar
+    if: needs.preparar.outputs.fazer == 'triar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      custo: ${{ steps.custo.outputs.usd }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: forja-dados
+          path: .forja-issue
+      - name: IA (só lê e escreve arquivos)
+        id: ia
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }} # só leitura; sem ele, a action pega um token com escrita
+          allowed_bots: ${{ needs.preparar.outputs.robo }} # o push do GitHub App também dispara este fluxo
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/implementar-issue triar .forja-issue"
+          claude_args: |
+            --max-turns 30
+            --max-budget-usd ${{ needs.preparar.outputs.orcamento }}
+            --allowedTools "Read,Glob,Grep,Write"
+            --disallowedTools "WebFetch,WebSearch"
+      - name: Custo desta execução
+        id: custo
+        if: ${{ !cancelled() }}
+        env:
+          ARQUIVO: ${{ steps.ia.outputs.execution_file }}
+        run: |
+          usd="$(jq -r '[.. | objects | .total_cost_usd? | numbers] | max // empty' "$ARQUIVO" 2>/dev/null || true)"
+          echo "usd=$usd" >> "$GITHUB_OUTPUT"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forja-triagem
+          path: .forja-issue/triagem.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  decidir:
+    needs: [preparar, triar]
+    if: ${{ !cancelled() && needs.preparar.outputs.fazer == 'triar' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      caminho: ${{ steps.d.outputs.caminho }}
+      orcamento: ${{ steps.d.outputs.orcamento }}
+    steps:
+      - name: Token do GitHub App
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: read
+          permission-issues: write
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true # sem triagem, o script avisa na issue
+        with:
+          name: forja-triagem
+          path: .forja-issue
+      - name: Decidir o caminho
+        id: d
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          ISSUE: ${{ needs.preparar.outputs.issue }}
+          ORCAMENTO: ${{ needs.preparar.outputs.orcamento }}
+          CUSTO: ${{ needs.triar.outputs.custo }}
+        run: node .github/scripts/issue-para-pr.mjs decidir .forja-issue
+
+  escrever:
+    needs: [preparar, decidir]
+    if: >
+      !cancelled() && (needs.preparar.outputs.fazer == 'codigo' || needs.preparar.outputs.fazer == 'corrigir'
+      || (needs.decidir.result == 'success' && needs.decidir.outputs.caminho != 'parar'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      caminho: ${{ steps.c.outputs.caminho }}
+      orcamento: ${{ steps.c.outputs.orcamento }}
+      custo: ${{ steps.custo.outputs.usd }}
+    steps:
+      - name: Caminho
+        id: c
+        env:
+          FAZER: ${{ needs.preparar.outputs.fazer }}
+          DECIDIDO: ${{ needs.decidir.outputs.caminho }}
+          O1: ${{ needs.preparar.outputs.orcamento }}
+          O2: ${{ needs.decidir.outputs.orcamento }}
+        run: |
+          if [ "$FAZER" = triar ]; then C="$DECIDIDO"; else C="$FAZER"; fi
+          { echo "caminho=$C"; echo "orcamento=${O2:-$O1}"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.preparar.outputs.sha || github.event.repository.default_branch }}
+          fetch-depth: 100
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: forja-dados
+          path: .forja-issue
+      - name: IA (só lê e escreve arquivos)
+        id: ia
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }} # só leitura; sem ele, a action pega um token com escrita
+          allowed_bots: ${{ needs.preparar.outputs.robo }} # o push do GitHub App também dispara este fluxo
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/implementar-issue ${{ steps.c.outputs.caminho }} .forja-issue"
+          claude_args: |
+            --max-turns 80
+            --max-budget-usd ${{ steps.c.outputs.orcamento }}
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git log:*),Bash(git show:*),Bash(git diff:*)"
+            --disallowedTools "WebFetch,WebSearch"
+      - name: Custo desta execução
+        id: custo
+        if: ${{ !cancelled() }}
+        env:
+          ARQUIVO: ${{ steps.ia.outputs.execution_file }}
+        run: |
+          usd="$(jq -r '[.. | objects | .total_cost_usd? | numbers] | max // empty' "$ARQUIVO" 2>/dev/null || true)"
+          echo "usd=$usd" >> "$GITHUB_OUTPUT"
+      - name: Guardar o que a IA escreveu
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p saida-ia
+          cp .forja-issue/saida.json saida-ia/ 2>/dev/null || true
+          git add -A -- . ':!.forja-issue' ':!saida-ia'
+          git diff --cached --binary --no-renames > saida-ia/mudancas.patch
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forja-saida
+          path: saida-ia/
+          retention-days: 7
+
+  publicar:
+    needs: [preparar, escrever]
+    if: ${{ !cancelled() && needs.escrever.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Token do GitHub App
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }} # script e regras vêm sempre da principal
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN }} # o script faz push do ramo
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          name: forja-saida
+          path: .forja-issue
+      - name: Conferir e publicar
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          ISSUE: ${{ needs.preparar.outputs.issue }}
+          SHA: ${{ needs.preparar.outputs.sha }}
+          ORCAMENTO: ${{ needs.escrever.outputs.orcamento }}
+          CUSTO: ${{ needs.escrever.outputs.custo }}
+          CAMINHO: ${{ needs.escrever.outputs.caminho }}
+        run: node .github/scripts/issue-para-pr.mjs publicar .forja-issue "$CAMINHO"

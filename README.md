@@ -12,7 +12,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 
 | # | Bloco | Skills | O que faz |
 |---|---|---|---|
-| 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `registrar-aprendizado` | Verifica o PR, decide e faz o merge por risco |
+| 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `issue-para-pr`, `registrar-aprendizado` | Leva a issue até o PR, verifica, decide e faz o merge por risco |
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `spec`, `features` | Do mercado à decisão registrada |
@@ -31,6 +31,7 @@ skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
 | `seguranca` | Verifica a segurança (segredos e `.env`, pacotes maliciosos, dependências, Semgrep, workflows do GitHub, rotas sem login) | Sim, como workflow `seguranca` |
 | `setup-quality-gate` | Junta as verificações com a estática, a catraca e a conferência do RFC/ADR, e decide | Não: usa as outras duas |
 | `babysit-pr` | Cuida de um PR até o gate ficar verde, sem fazer merge | Precisa do gate |
+| `issue-para-pr` | Uma label na issue dispara triagem, documento, código, PR e correções | Precisa do gate |
 | `registrar-aprendizado` | Leva o que um projeto ensinou ao gate para o projeto ou para a Forja | Precisa do gate |
 
 O relatório de cada funcionalidade está em [docs/quality-gate/RELATORIO.md](docs/quality-gate/RELATORIO.md)

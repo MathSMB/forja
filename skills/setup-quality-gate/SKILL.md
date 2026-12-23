@@ -156,8 +156,9 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `quality/intencao.mjs` | igual | Nada |
 | `quality/spec.mjs` | igual | Nada: lê o campo `Spec:` e valida a spec citada |
 | `quality/contrato.mjs` | igual | Nada: decide se o contrato da spec foi cumprido |
+| `quality/saida-segura.mjs` | igual | Nada: confere e limpa o que a IA escreve antes de um script publicar |
 | `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
-| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3) |
+| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3); `mergeSempreHumano` (`true`: o robô só avisa) |
 | `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
@@ -279,6 +280,8 @@ primeira instalação, o robô nem existe ainda na branch principal). O usuário
    não dispara outros workflows da principal. Se o projeto tiver ou vier a ter a skill `release`,
    o robô reaproveita o GitHub App dela (variável `RELEASE_APP_ID`, secret `RELEASE_APP_KEY`) ou o
    secret `RELEASE_TOKEN`, sem mudar nada no arquivo; o App precisa estar instalado no repositório.
+10. Se o GitHub App abre PRs (`issue-para-pr`, incidente, revert), criar a variável `FORJA_ROBO` com o
+   nome dele na URL (`github.com/apps/<nome>`): sem ela, a IA do gate recusa PR aberto por robô.
 
 ## Passo 9. Relatório final
 

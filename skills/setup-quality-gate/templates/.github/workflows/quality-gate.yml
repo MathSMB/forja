@@ -157,6 +157,7 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }} # só as permissões deste job; sem ele, a action pega um token com escrita
+          allowed_bots: ${{ vars.FORJA_ROBO }} # nome do GitHub App que abre PR; sem isto, a action recusa PR de robô
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: "/conferir-adr ${{ github.repository }} ${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.sha }}"
           claude_args: |
@@ -224,6 +225,7 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }} # só as permissões deste job; sem ele, a action pega um token com escrita
+          allowed_bots: ${{ vars.FORJA_ROBO }} # nome do GitHub App que abre PR; sem isto, a action recusa PR de robô
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }} # QG_AUTH: com a assinatura, troque por claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: "/avaliar-contrato ${{ steps.contrato.outputs.pasta }} ${{ github.event.pull_request.base.sha }}"
           claude_args: |

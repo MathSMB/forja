@@ -74,6 +74,7 @@ O que vai para o projeto:
 | `observabilidade/qualidade.mjs` | Índices de qualidade: placar por IA (aba IA) e nota de cada RFC/ADR (aba Decisões) |
 | `observabilidade/coletar.mjs` | Junta, sem IA, os logs do Loki, a issue e os PRs, cercados como dado não confiável |
 | `observabilidade/publicar.mjs` | Confere, sem IA, o que a IA escreveu e abre a issue e o PR; recusa mudança em arquivo protegido |
+| `observabilidade/saida-segura.mjs` | O que o `publicar.mjs` usa para recusar arquivo protegido e limpar o texto |
 | `observabilidade/nao-confiavel.mjs` | A cerca usada pelos dois |
 | `observabilidade/painel/` | Painel próprio em React (Vite + Ant Design): código-fonte. O workflow faz `npm ci`, o build e publica no GitHub Pages |
 | `.github/workflows/observabilidade-metricas.yml` | Segunda 8h: métricas, painel, IA se a régua estourar, issue |

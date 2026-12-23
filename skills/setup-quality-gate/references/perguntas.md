@@ -50,6 +50,9 @@ cobertura e mutação, e2e agora ou depois, rotas públicas, revisão de seguran
     Padrão: sim. O campo `Spec:` é obrigatório no PR (`spec.exigirCampo: true`), e `n/a` vale para correção
     e mudança pequena. Quem escreve a spec é a skill `spec`.
 
+13. **O robô pode fazer o merge de risco baixo e médio, ou todo merge é seu?**
+    Padrão: o robô faz (`mergeSempreHumano: false`). Com `true`, ele só avisa que o gate passou.
+
 ## Quando o usuário não souber responder
 
 Escolha o lado mais seguro e registre no relatório final:

@@ -44,6 +44,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | [testes](skills/testes.md) | Cobra teste no PR: cobertura nova, regressão, mutação, ponta a ponta, testes instáveis | "configura os testes no CI" |
 | [seguranca](skills/seguranca.md) | Barra segredo, `.env`, pacote malicioso, vulnerabilidade, workflow inseguro, rota sem login | "configura a segurança no CI" |
 | [babysit-pr](skills/babysit-pr.md) | Corrige um PR até o gate ficar verde, sem fazer merge | `/babysit-pr 12` |
+| [issue-para-pr](skills/issue-para-pr.md) | Uma label na issue dispara triagem, documento, código, PR e correções até o gate ficar verde | `/issue-para-pr` instala; depois, a label `forja:fazer` |
 | [registrar-aprendizado](skills/registrar-aprendizado.md) | Leva o que o gate errou para o projeto ou para a Forja | `/registrar-aprendizado` |
 
 ### 2 e 3 · Observabilidade e painel
@@ -94,6 +95,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | "O que foi feito e o que falta?" | [features](skills/features.md) |
 | "Commita", "abre o PR" | [commit](skills/commit.md) |
 | "Cuida desse PR até ficar verde" | [babysit-pr](skills/babysit-pr.md) |
+| "Abro a issue e a IA faz o resto" | [issue-para-pr](skills/issue-para-pr.md) |
 | Instalar ou atualizar merge automático por risco | [setup-quality-gate](skills/setup-quality-gate.md) |
 | Só cobrar testes, ou só segurança, no CI | [testes](skills/testes.md) / [seguranca](skills/seguranca.md) |
 | "O gate errou", "leva isso para a skill" | [registrar-aprendizado](skills/registrar-aprendizado.md) |
@@ -114,6 +116,7 @@ Você não chama nenhuma delas: os workflows chamam.
 | `conferir-adr` | setup-quality-gate | Job `intencao` do `quality-gate` | Confere se o PR seguiu o RFC/ADR citado no campo `RFC/ADR:` |
 | `avaliar-contrato` | setup-quality-gate | Job `avaliador` do `quality-gate` | Confere cada cenário da spec citada em `Spec:` contra o código e os testes, só lendo |
 | `resumo-adr` | setup-quality-gate | Workflow `resumo-rfc-adr` (ou `/resumo-adr <arquivo>`) | Resume em uma tela um RFC/ADR novo ou alterado |
+| `implementar-issue` | issue-para-pr | Workflow `issue-para-pr` | Triagem da issue e escrita da RFC, da spec, do código ou da correção |
 | `incidente` | observabilidade | Workflow `observabilidade-incidente` | Alerta do Grafana → issue, leitura do Loki, PR de correção |
 | `postmortem` | observabilidade | Workflow `observabilidade-postmortem` | Incidente fechado → postmortem sem culpados e issues de ação |
 

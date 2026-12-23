@@ -15,6 +15,10 @@
     "pastasDocs": ["__PASTA_ADR__", "__PASTA_RFC__"],
     "exigirCampo": false
   },
+  "mergeSempreHumano": false,
+  "issueParaPr": {
+    "custoMaximoUsd": 5
+  },
   "correcao": {
     "maxRodadas": 3
   },

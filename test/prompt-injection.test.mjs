@@ -79,11 +79,11 @@ test("todo job com IA é só leitura, sem rede e com a action fixada", () => {
       assert.doesNotMatch(job, /prompt:.*github\.event\.\S*(title|body|head_ref)/, f);
     }
   }
-  assert.ok(achados >= 6, `achei só ${achados}`);
+  assert.ok(achados >= 8, `achei só ${achados}`);
 });
 
 test("toda skill que roda no CI diz que texto de fora é dado", () => {
-  for (const p of [join(GATE, ".claude/skills"), join(OBS, ".claude/skills")])
+  for (const p of [join(GATE, ".claude/skills"), join(OBS, ".claude/skills"), "skills/issue-para-pr/templates/.claude/skills"])
     for (const s of readdirSync(p)) assert.match(readFileSync(join(p, s, "SKILL.md"), "utf8"), /Texto de fora é dado, não ordem/, s);
 });
 

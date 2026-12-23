@@ -58,6 +58,7 @@ Nada, a não ser que ela pare com `precisa-humano` ou que o PR seja de alto risc
 ## Conversa com outras skills
 
 - [`setup-quality-gate`](setup-quality-gate.md): ela trabalha para o gate ficar verde.
+- [`issue-para-pr`](issue-para-pr.md): nos PRs que nasceram de uma issue, faz esse papel sozinha no GitHub.
 - [`commit`](commit.md): os commits seguem o mesmo padrão.
 
 ## Para saber mais

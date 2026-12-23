@@ -80,12 +80,20 @@ jobs:
                   | QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS")
           echo "PR #$PR: risco $NIVEL ($LINHAS linhas)."
 
-          if [ "$NIVEL" = "alto" ]; then
-            gh pr edit "$PR" --add-label risco-alto
+          # mergeSempreHumano (quality/gate.config.json da principal): o robô só avisa, e todo merge é seu.
+          SEMPRE_HUMANO=$(jq -r '.mergeSempreHumano == true' quality/gate.config.json)
+
+          if [ "$NIVEL" = "alto" ] || [ "$SEMPRE_HUMANO" = "true" ]; then
+            [ "$NIVEL" = "baixo" ] || gh pr edit "$PR" --add-label "risco-$NIVEL"
+            if [ "$NIVEL" = "alto" ]; then
+              TEXTO="**Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+            else
+              TEXTO="**Gate verde: o merge é seu.** Risco $NIVEL. O projeto está com \`mergeSempreHumano\` ligado."
+            fi
             MARCA="<!-- quality-gate:alto-risco -->"
             if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -F "$MARCA" > /dev/null; then
               gh pr comment "$PR" --body "$MARCA
-          **Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+          $TEXTO"
             fi
             exit 0
           fi
