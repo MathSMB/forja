@@ -11,7 +11,18 @@ import { fileURLToPath } from "node:url";
 export const MARCA = "<!-- forja-demo -->";
 const ler = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 
-export function montar({ repo, pr, sha, ramo, run, roteiro, antes, depois, video, gif }) {
+function tabelaDaComparacao(c, pr, img) {
+  const l = [`#### ${c.ok ? "🟢 Telas iguais à referência" : "🔴 Tela diferente da referência"}`, "", "| Tela | Diferença | Referência | Onde mudou |", "| --- | --- | --- | --- |"];
+  for (const t of c.telas) {
+    const fonte = t.fonte === "aprovada" ? "tela aprovada" : t.fonte === "principal" ? "branch principal" : "nenhuma";
+    const imagens = !t.ok && t.pct !== undefined;
+    l.push(`| ${t.ok ? "✅" : "❌"} **${t.nome}** | ${t.motivo ?? `${t.pct}% (limite ${t.limite}%)`} | ${imagens ? img(`referencia-${t.n}.png`, `${t.nome} referência`) + "<br>" : ""}${fonte} | ${imagens ? img(`diferenca-${t.n}.png`, `${t.nome} diferença`) : ""} |`);
+  }
+  if (!c.ok) l.push("", `O robô não faz o merge deste PR. **Não era para mudar?** Corrija a tela. **É de propósito?** Olhe as imagens e faça você o merge, ou guarde a tela nova como referência com \`bash demo/aceitar-tela.sh ${pr}\` e o commit no PR.`);
+  return l;
+}
+
+export function montar({ repo, pr, sha, ramo, run, roteiro, antes, depois, video, gif, comparacao }) {
   const pasta = `pr-${pr}`;
   const url = (arq) => `https://github.com/${repo}/blob/${ramo}/${pasta}/${arq}?raw=true&v=${sha.slice(0, 7)}`;
   const img = (arq, alt) => `<img src="${url(arq)}" alt="${alt.replace(/"/g, "'")}" width="420">`;
@@ -34,6 +45,7 @@ export function montar({ repo, pr, sha, ramo, run, roteiro, antes, depois, video
       l.push(`| ${nome} | ${a} | ${d} |`);
     } else l.push(`| ${nome} | ${d} |`);
   }
+  if (comparacao?.ativo) l.push("", ...tabelaDaComparacao(comparacao, pr, img));
   const falhas = depois.telas.flatMap((t) => (t.falhas ?? []).map((f) => `${t.nome}: ${f}`));
   const problemas = [...falhas, ...(depois.erros ?? [])];
   if (problemas.length) {
@@ -62,6 +74,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     roteiro: ler(join(p, "roteiro.json")),
     antes: ler(join(p, "resultado-antes.json")),
     depois: ler(join(p, "resultado-depois.json")),
+    comparacao: ler(join(p, "comparacao.json")),
     video: existsSync(join(p, "demo.mp4")) ? "demo.mp4" : null,
     gif: existsSync(join(p, "demo.gif")) ? "demo.gif" : null,
   }));

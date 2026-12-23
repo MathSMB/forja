@@ -1,0 +1,84 @@
+# Feature flags: ligar e desligar à mão, sem deploy (dá para usar do celular), conferir o cadastro no PR
+# e cobrar toda segunda as que passaram da data de remoção.
+# Quem desliga sozinho num alerta é o deploy-rollback, antes de voltar a versão.
+# Instalado pela skill deploy do kit Forja.
+name: flags
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "O que fazer"
+        required: true
+        type: choice
+        options: [desligar, ligar]
+      nome:
+        description: "Nome da flag (como em flags/flags.json)"
+        required: true
+        type: string
+      motivo:
+        description: "Motivo"
+        required: false
+        type: string
+  pull_request:
+    paths: [flags/**]
+  schedule:
+    - cron: "23 11 * * 1"
+
+permissions: {}
+
+concurrency: # duas mudanças juntas não podem se sobrescrever
+  group: flags-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node deploy/flags.mjs conferir
+
+  vencidas:
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node deploy/flags.mjs vencidas
+
+  mudar:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: producao # os secrets da ferramenta de flags
+      deployment: false
+    permissions:
+      contents: write # ramo das flags
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ACAO: ${{ inputs.acao }}
+          NOME: ${{ inputs.nome }}
+          MOTIVO: ${{ inputs.motivo }}
+          UNLEASH_URL: ${{ vars.UNLEASH_URL }}
+          UNLEASH_TOKEN: ${{ secrets.UNLEASH_TOKEN }}
+          GROWTHBOOK_URL: ${{ vars.GROWTHBOOK_URL }}
+          GROWTHBOOK_TOKEN: ${{ secrets.GROWTHBOOK_TOKEN }}
+        run: node deploy/flags.mjs "$ACAO" "$NOME" "$MOTIVO"

@@ -35,6 +35,7 @@ Responda e escreva em português.
 
 ## 4. Pull Request (um por feature)
 - Título no mesmo padrão do commit. Com merge por squash, o título do PR vira o commit na branch principal e a linha do CHANGELOG, então escreva para quem vai ler a release.
+- Se o repositório tem `.github/pull_request_template.md`, siga-o: com o quality gate, a primeira linha é `RFC/ADR:` e a segunda `Spec:` (caminho ou `n/a`).
 - Corpo:
   - **Contexto**: o que e por quê, com link para issue/RFC/ADR.
   - **Mudanças**: lista curta por área.

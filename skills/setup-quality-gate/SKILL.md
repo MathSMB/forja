@@ -27,7 +27,7 @@ estiverem, peça ao usuário para rodar `npx github:MathSMB/forja init --blocos 
 skills do bloco (gate, `testes`, `seguranca`, `babysit-pr` e `registrar-aprendizado`).
 
 Se o projeto já tiver `testes.yml` ou `seguranca.yml` instalados sozinhos, reaproveite: confira com
-o modelo (modo atualização daquela skill) e apague o bloco `QG_SOZINHA_INICIO` a `QG_SOZINHA_FIM`,
+o modelo (modo atualização daquela skill) e apague todo trecho de `QG_SOZINHA_INICIO` a `QG_SOZINHA_FIM`,
 para não rodarem duas vezes.
 
 Os modelos de arquivo estão em `templates/`, ao lado deste SKILL.md. As referências estão em
@@ -149,12 +149,17 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `.github/workflows/auto-merge.yml` | igual | Nada, além de conferir o nome do workflow do gate |
 | `.github/workflows/amostragem-semanal.yml` | igual | Nada |
 | `.github/workflows/resumo-rfc-adr.yml` | igual | `paths:` com as pastas de RFC/ADR |
-| `.github/pull_request_template.md` | igual | Se já existir, mescle: a primeira linha precisa ser `RFC/ADR:` |
+| `.github/pull_request_template.md` | igual | Se já existir, mescle: a primeira linha precisa ser `RFC/ADR:` e a segunda `Spec:` |
 | `.claude/skills/conferir-adr/SKILL.md` | igual | Nada |
+| `.claude/skills/avaliar-contrato/SKILL.md` | igual | Nada |
 | `.claude/skills/resumo-adr/SKILL.md` | igual | Nada |
 | `quality/intencao.mjs` | igual | Nada |
-| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo` |
-| `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e) e pastas de "só adição" (regressão) |
+| `quality/spec.mjs` | igual | Nada: lê o campo `Spec:` e valida a spec citada |
+| `quality/contrato.mjs` | igual | Nada: decide se o contrato da spec foi cumprido |
+| `quality/saida-segura.mjs` | igual | Nada: confere e limpa o que a IA escreve antes de um script publicar |
+| `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
+| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo`; `correcao.maxRodadas` (rodadas do `babysit-pr`, padrão 3); `desempenho` (desligado; `../testes/references/desempenho.md`); `mergeSempreHumano` (`true`: o robô só avisa) |
+| `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
 | `quality/risk.mjs` | igual | Nada |
@@ -164,12 +169,22 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `CLAUDE.quality.md` | anexar ao fim do `CLAUDE.md` | Se não houver `CLAUDE.md`, crie com este conteúdo |
 | `REVIEW.md` | igual | Regras específicas que surgiram na entrevista |
 
+**Design system:** se a entrevista achou um, rode na raiz do projeto, com os modelos já copiados
+(`${CLAUDE_SKILL_DIR}` é a pasta deste arquivo):
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/design-system.mjs" --componentes <pasta> --tokens <arquivo>   # --duas-propostas se pediu
+```
+
+Ele escreve a regra no `REVIEW.md` e no `CLAUDE.md` e ajusta o `quality/risk-paths.json`. Sem argumento,
+procura sozinho (inclusive o `design/tokens.json` da skill `design`). Projeto sem design system fica como está.
+
 Depois, faça o passo 5 da skill `testes` e o da skill `seguranca`, nesta mesma branch, no modo
 "dentro do gate": eles instalam `testes.yml`, `seguranca.yml`, o `stryker.config.mjs`, o teste de
 autorização, o README de regressão e os blocos do `CLAUDE.md` de cada um, já sem o bloco
 `pull_request`. O `quality-gate.yml` depende desses dois arquivos: sem eles, o gate não roda.
 
-Copie também as skills `babysit-pr` e `registrar-aprendizado` para `.claude/skills/` se ainda não
+Copie também as skills `spec` (bloco 4), `babysit-pr` e `registrar-aprendizado` para `.claude/skills/` se ainda não
 estiverem no projeto (vêm no mesmo bloco da Forja: `npx github:MathSMB/forja init --blocos qualidade`). Em
 `quality/gate.config.json`, preencha `skillRepo` com o repositório de onde a skill foi instalada.
 
@@ -196,7 +211,8 @@ adotar.
 listadas em `apenasAdicao`. Veja `references/stacks.md` (e o de cada skill de verificação).
 
 **Camada de intenção:** leia `references/intencao.md`. O job `intencao` do `quality-gate.yml` e o
-workflow `resumo-rfc-adr` usam a IA só quando o PR cita um RFC/ADR. Se o projeto já usa a ONP
+workflow `resumo-rfc-adr` usam a IA só quando o PR cita um RFC/ADR; o job `avaliador`, só quando cita
+uma spec. Para avaliar com outro modelo, crie a variável `QG_MODELO_AVALIADOR` no repositório. Se o projeto já usa a ONP
 (`.spec/`), o passo de audit dela já está no job `estatica`.
 
 Dependências de desenvolvimento: as do gate não existem (os scripts `quality/*.mjs` usam só o
@@ -222,11 +238,12 @@ Antes de abrir o PR, prove que funciona:
    diante para médio e baixo.
 6. Teste o guard:
    `echo '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 1"}}' | node .claude/hooks/guard.mjs; echo $?`
-   deve imprimir a mensagem de bloqueio e `2`. Teste também um `Edit` em `.github/x.yml` (bloqueia)
+   deve imprimir a mensagem de bloqueio e `2`. Teste também um `Edit` em `.github/x.yml`, um `cat .env` e um `curl https://example.com` (bloqueiam)
    e um `Write` de arquivo novo em `tests/regression/` (libera).
 7. Teste o leitor do campo RFC/ADR:
    `PR_BODY="RFC/ADR: docs/adr/0001-x.md" node quality/intencao.mjs` deve dar `status=link`;
-   com `RFC/ADR: n/a`, `status=na`.
+   com `RFC/ADR: n/a`, `status=na`. E o da spec:
+   `PR_BODY="Spec: n/a" node quality/spec.mjs campo` deve dar `status=na` e `falhar=false`.
 8. Confira que os três workflows são YAML válido e que o `quality-gate.yml` aponta para
    `./.github/workflows/testes.yml` e `./.github/workflows/seguranca.yml`, que existem e só têm
    `workflow_call` como gatilho.
@@ -273,6 +290,8 @@ primeira instalação, o robô nem existe ainda na branch principal). O usuário
    não dispara outros workflows da principal. Se o projeto tiver ou vier a ter a skill `release`,
    o robô reaproveita o GitHub App dela (variável `RELEASE_APP_ID`, secret `RELEASE_APP_KEY`) ou o
    secret `RELEASE_TOKEN`, sem mudar nada no arquivo; o App precisa estar instalado no repositório.
+10. Se o GitHub App abre PRs (`issue-para-pr`, incidente, revert), criar a variável `FORJA_ROBO` com o
+   nome dele na URL (`github.com/apps/<nome>`): sem ela, a IA do gate recusa PR aberto por robô.
 
 ## Passo 9. Relatório final
 

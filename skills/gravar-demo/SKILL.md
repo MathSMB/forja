@@ -92,6 +92,7 @@ PR aberto ou push novo
   → roteiro: o PR mexe em tela? quais telas? (regras do demo/config.json; IA barata só se ligada)
   → gravar: abre o "antes" (branch principal) e o "depois" (preview do PR ou app subido no CI)
             tira os prints e grava o vídeo, com cursor, destaque e legenda
+  → comparar-telas: diferença pixel a pixel com a tela aprovada (ou a principal); acima do limite, vermelho
   → publicar: guarda tudo no ramo forja-demos e mantém UM comentário no PR
               (antes | depois por tela, GIF, link do MP4, avisos do navegador)
 PR fechado → apaga a pasta do PR
@@ -120,6 +121,27 @@ PR fechado → apaga a pasta do PR
 4. Confira `arquivos_de_tela` (o que conta como "mexe em tela") e `local` (instalar, iniciar, url).
    Sem preview, o app sobe no próprio CI; ele precisa subir sem serviços externos ou com os de teste.
 5. Abra o PR e diga o que fica com o usuário (abaixo).
+
+### Comparar as telas
+
+Cada print do PR é comparado pixel a pixel com a referência: `design/referencia/<nome-da-tela>.png` (a tela
+aprovada na skill `design`, ou aceita depois) e, sem ela, o print da branch principal. Acima do limite, o
+check `comparar-telas` fica vermelho e o robô de merge do quality gate não faz o merge. O comentário mostra a
+referência, o depois e a diferença em vermelho. Em `demo/config.json`:
+
+```json
+"comparar": { "ativo": true, "limite_pct": 0.2, "tolerancia": 0.1, "mascaras": [".relogio", "[data-testid=avatar]"] }
+```
+
+- `limite_pct`: quantos % dos pixels podem mudar (numa tela de 1280x720, 0,2% é um botão pequeno). Uma tela pode ter o seu (`"limite_pct": 15` dentro dela).
+- `mascaras`: seletores do que muda sozinho (data, contador, avatar). Também aceita dentro da tela. Se o PR
+  que não mexeu na tela ficar vermelho, falta máscara ou dado fixo de teste: resolva isso, não suba o limite.
+- **Mudou de propósito?** A pessoa olha as imagens e faz o merge, ou roda `bash demo/aceitar-tela.sh <pr>` e
+  commita a referência nova no PR. Se a tela já tem arquivo em `design/referencia/`, atualize-o, senão o
+  próximo PR compara com a imagem velha. Você (IA) nunca aceita uma tela sozinho.
+- **Imagem vinda do Paper ou de outro programa:** fonte e dados nunca batem no pixel com o app. No PR que
+  constrói a tela, use um limite maior nela; depois de aprovada, troque a referência pelo print real.
+- Com o preview, "antes" só existe com `antes_url`. Sem ele e sem referência, a tela não é comparada.
 
 ### O que fica com o usuário
 

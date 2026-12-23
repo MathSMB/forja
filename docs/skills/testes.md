@@ -30,6 +30,10 @@ teste de regressão ou se o fluxo principal quebrou.
 | PR com label `bug` traz teste em `regression/` | Todo bug corrigido vira teste | `git diff` |
 | Mutação nos arquivos alterados ≥ 60% | Teste que não confere nada reprova | Stryker |
 | Fluxos principais de ponta a ponta | Quebra do que importa reprova | Playwright |
+| P99 até 20% pior (opcional, vem desligado) | PR que deixa o código lento reprova | vitest bench, JMH ou k6 |
+
+**Teste tautológico** (passaria sem o código: só confere mock, ou o valor que ele mesmo pôs) é proibido
+nas regras do agente e barrado pela mutação.
 
 Todas as checagens rodam mesmo quando uma falha, para quem corrige ver tudo de uma vez.
 
@@ -39,6 +43,17 @@ Todas as checagens rodam mesmo quando uma falha, para quem corrige ver tudo de u
 cada execução grava o JUnit → workflow diário junta por commit → mesmo commit com falha e acerto = episódio
 → episódios em 2+ commits em 14 dias → issue "teste-instavel" (atualiza ou reabre se já existir)
 ```
+
+**Desempenho** (opcional). P50 é o tempo de que metade das chamadas não passa; P99, o que só 1% ultrapassa:
+
+```text
+mesmo runner, mesmos dados → mede principal e PR, 5 vezes alternadas → compara as medianas
+→ comentário no PR com P50, P90 e P99 dos dois → P99 pior que o limite? reprova e não há merge automático
+```
+
+Liga em `desempenho.ativo`, no `quality/gate.config.json`; o limite é `limiteP99Pct`, e cada benchmark pode ter o
+seu. Benchmark apagado também reprova. Só vale a pena onde a velocidade importa:
+[como ligar](../../skills/testes/references/desempenho.md).
 
 Passos da instalação: analisar os testes do projeto, perguntar o que o código não diz (mínimos,
 fluxos de ponta a ponta), propor (sozinha), instalar, validar localmente e abrir o PR.
@@ -59,6 +74,7 @@ PR #51 "fix: total errado no carrinho" com label bug
 | --- | --- |
 | `.github/workflows/testes.yml` | Testes, cobertura nova, regressão, mutação, ponta a ponta |
 | `.github/workflows/testes-instaveis.yml` + `.github/scripts/testes-instaveis.mjs` | Detecção diária de teste instável |
+| `.github/scripts/desempenho.mjs` | Compara o tempo do PR com o da principal (desligado até você ligar) |
 | `stryker.config.mjs` | Configuração dos testes de mutação |
 | `tests/regression/README.md` | Onde ficam os testes de bug |
 | `CLAUDE.md` (bloco anexado) | Regras de teste para o agente |

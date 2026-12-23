@@ -38,6 +38,10 @@ ANTERIOR="$(bash "$V" anterior "$AMB" "$VERSAO" || true)"
 ID="$(bash "$V" registrar "$AMB" "$VERSAO" "deploy")"
 bash "$V" estado "$ID" in_progress
 URL=""
+# O saude.sh usa isto para comparar a versão nova com a anterior.
+DEPLOY_VERSAO_ANTERIOR="$(cut -f1 <<< "$ANTERIOR")"
+DEPLOY_INICIO="$(date -u +%s)"
+export DEPLOY_VERSAO_ANTERIOR DEPLOY_INICIO
 
 falhou() {
   local codigo=$?
@@ -47,6 +51,7 @@ falhou() {
   bash "$V" estado "$ID" failure "$URL"
   resumo "### ❌ $VERSAO não passou em $AMB"
   if [ "$AMB" = producao ] && [ "$(cfg '.rollback.automatico')" != false ] && [ -n "$ANTERIOR" ]; then
+    saida precisou_voltar sim # o workflow abre a issue e prepara o revert
     resumo "Voltando para $(cut -f1 <<< "$ANTERIOR")."
     bash "$DEPLOY_DIR/voltar.sh" "$AMB" "$VERSAO" "a versão não passou nas etapas do deploy"
   elif [ -z "$ANTERIOR" ]; then
@@ -71,7 +76,7 @@ for i in "${!ETAPAS[@]}"; do
     echo "Etapa $pct%: observando por $ESPERA minuto(s)."
     sleep $(( ESPERA * 60 ))
   fi
-  bash "$S" "${PUBLICA:-$URL}" --metricas
+  DEPLOY_VERSAO="$VERSAO" bash "$S" "${PUBLICA:-$URL}" --metricas
   resumo "- etapa $pct%: ok"
 done
 

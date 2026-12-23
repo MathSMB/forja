@@ -52,9 +52,12 @@ async function carregar(page, url) {
   return r;
 }
 async function legenda(page, texto) { await page.evaluate((t) => window.__forjaLegenda?.(t), texto).catch(() => {}); }
-async function print(page, arquivo) {
+// Animação parada, cursor de texto escondido e máscara no que muda sozinho (data, avatar): sem isso, a
+// comparação pixel a pixel acusa diferença onde não há.
+async function print(page, arquivo, mascaras = []) {
+  await page.evaluate(() => document.fonts?.ready.then(() => true)).catch(() => {});
   await page.evaluate(() => window.__forjaEsconder?.(true)).catch(() => {});
-  await page.screenshot({ path: join(saida, arquivo) });
+  await page.screenshot({ path: join(saida, arquivo), animations: "disabled", caret: "hide", maskColor: "#c9c9d1", mask: [...(roteiro.mascaras ?? []), ...mascaras].map((s) => page.locator(s)) });
   await page.evaluate(() => window.__forjaEsconder?.(false)).catch(() => {});
 }
 async function apontar(page, alvo) {
@@ -114,9 +117,9 @@ for (const [i, t] of roteiro.telas.entries()) {
     if (modo === "depois") {
       item.marca_ms = Date.now() - inicio;
       await legenda(page, t.legenda);
-      await pausa(1200);
     }
-    await print(page, `${modo}-${n}.png`);
+    await pausa(1200);
+    await print(page, `${modo}-${n}.png`, t.mascaras);
     item.print = `${modo}-${n}.png`;
     if (modo === "depois") {
       for (const p of t.passos ?? []) {

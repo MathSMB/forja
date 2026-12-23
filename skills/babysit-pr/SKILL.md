@@ -13,7 +13,8 @@ Fale com o usuário em português.
 
 ## Regras
 
-- No máximo **3 rodadas de correção**. Se depois da terceira o gate ainda estiver vermelho,
+- No máximo **3 rodadas de correção**, ou o que estiver em `correcao.maxRodadas` no
+  `quality/gate.config.json`. Se depois da última o gate ainda estiver vermelho,
   aplique a label `precisa-humano`, comente no PR o que tentou e o que falta, e pare.
 - Corrija o problema de verdade. Nunca pule, apague ou enfraqueça um teste, nunca abaixe um limite
   e nunca mexa no gate para ficar verde. O guard bloqueia essas ações; se ele bloquear, não tente
@@ -55,7 +56,7 @@ gh run download <id> --name quality-reports --dir .quality-ci
 ```
 
 O comentário fixo do gate no PR tem uma tabela com cada verificação (estática, testes, segurança,
-intenção, catraca). Comece pelas que estão com ❌.
+intenção, contrato, catraca). Comece pelas que estão com ❌.
 
 Leia também os comentários:
 
@@ -80,6 +81,8 @@ Faça uma lista do que precisa mudar, separando por causa:
 | Semgrep | Corrija o padrão apontado (consulta parametrizada, escape de HTML etc.) |
 | Intenção: o PR fugiu do RFC/ADR | Leia o comentário da conferência. Corrija o código para seguir o documento. Se a decisão do documento ficou velha, não mude o documento: `precisa-humano` |
 | Intenção: campo `RFC/ADR:` obrigatório ausente | Preencha a primeira linha da descrição do PR (`gh pr edit <número> --body-file ...`) com o caminho do documento ou `n/a` |
+| Intenção: campo `Spec:` ausente ou spec com erro | Preencha a segunda linha com `openspec/changes/<nome>` ou `n/a`; erro na spec: `node quality/spec.mjs validar <pasta>` diz o que falta. Corrigir a forma pode; mudar um cenário, não |
+| Contrato: cenário `faltando`, `contrariado` ou `sem teste` | A tabela do comentário traz o parecer por cenário. Faça o código entregar o `THEN` e escreva um teste que falharia sem isso. Não mude o cenário, não discuta com o avaliador em comentário no código: se o cenário estiver errado, `precisa-humano` |
 | Comentário de revisor | Faça a mudança pedida, ou responda explicando por que não |
 
 Antes de corrigir, separe: **o problema é do código ou do gate?** É do gate quando a falha não

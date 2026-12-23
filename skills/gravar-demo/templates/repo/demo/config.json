@@ -26,6 +26,12 @@
   },
   "antes_url": "",
   "tamanho": { "largura": 1280, "altura": 720 },
+  "comparar": {
+    "ativo": true,
+    "limite_pct": 0.2,
+    "tolerancia": 0.1,
+    "mascaras": []
+  },
   "rascunho": false,
   "ia": {
     "ativo": false,

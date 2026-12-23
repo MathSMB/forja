@@ -7,13 +7,16 @@
       "Edit(tests/contract/**)",
       "Edit(tests/authz/**)",
       "Edit(tests/e2e/**)",
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|Read|Grep",
         "hooks": [
           {
             "type": "command",

@@ -69,6 +69,19 @@ Descubra em qual modo está:
 Os próprios workflows instalados já seguem essas regras: actions fixadas por SHA, permissões
 mínimas por job e `persist-credentials: false`.
 
+**IA nos workflows (prompt injection).** O zizmor não vê isto: ao analisar o projeto, procure
+`claude-code-action` (ou outra IA) em `.github/workflows/` e confira, mostrando ao usuário o que falhar:
+
+- o job da IA só tem `contents: read` (mais `pull-requests: write`, se comentar no PR); quem abre issue,
+  PR ou faz push é outro job, sem IA, que confere o que ela escreveu;
+- `github_token: ${{ github.token }}` na action (sem ele, ela pega um token com escrita) e nada de `id-token: write`;
+- `--allowedTools` sem `Bash` aberto, `curl`, `git:*` nem `gh:*`; `WebFetch` e `WebSearch` proibidos;
+- nenhum segredo além da chave da IA no passo dela;
+- título, corpo, comentário e log não entram direto em `prompt:`; vão num arquivo, cercados como dado;
+- o gatilho só vale para quem tem permissão de escrita (issue e comentário qualquer pessoa cria).
+
+Os workflows de IA da Forja (gate e observabilidade) já seguem isso.
+
 **5. Acesso**
 
 | Verificação | O que pega | Reprova quando |
@@ -116,7 +129,8 @@ dono for uma organização, avise que o Gitleaks pede uma licença gratuita (sec
    no git, pare e mostre ao usuário: as credenciais dele vazaram e precisam ser trocadas.
 6. Pacotes com script de instalação que o projeto já usa: `grep -B2 '"hasInstallScript": true'
    package-lock.json`. Eles vão para a lista permitida, com o usuário confirmando um por um.
-7. CI existente em `.github/workflows/`. Não apague nada.
+7. Workflows com IA: a lista de "IA nos workflows (prompt injection)", acima.
+8. CI existente em `.github/workflows/`. Não apague nada.
 
 Mostre um resumo curto (no máximo 8 linhas), com os achados que já existem.
 

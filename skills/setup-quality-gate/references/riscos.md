@@ -27,6 +27,18 @@ decidir o risco: é a lista que decide, sempre do mesmo jeito.
 4. Pastas em `apenasAdicao` (como `tests/regression/`): criar arquivo novo é baixo risco;
    alterar ou apagar um existente é alto.
 
+5. `excecoes`: arquivo que pode ser **alterado** como baixo risco dentro de uma pasta de nível maior.
+   Já vem com `openspec/changes/*/tasks.md`: marcar uma tarefa pronta não muda o contrato. O resto de
+   `openspec/` é alto, porque o contrato só muda com você aprovando.
+
+6. `precisaHumano`: tira o PR do merge automático, seja qual for o risco, com a label `precisa-humano`.
+   `arquivoNovo` são as pastas em que **criar** arquivo pede o seu olho (os componentes do design system);
+   `qualquerMudanca`, as que pedem em qualquer mudança (`design/referencia/`, a imagem aprovada das telas).
+
+7. **Telas comparadas** (skill `gravar-demo`): tela diferente da referência acima do limite deixa o check
+   `comparar-telas` vermelho, e o robô não faz o merge. Trocar a referência em `design/referencia/` cai na
+   regra 6. O merge feito por você é a aprovação.
+
 ## Cuidados
 
 - **Código compartilhado fica no nível do mais sensível que o usa.** Se o financeiro importa
@@ -53,6 +65,8 @@ decidir o risco: é a lista que decide, sempre do mesmo jeito.
 | `src/api/` | Médio | Contrato com quem consome a API |
 | `src/regras/` | Médio | Regra de negócio |
 | `src/components/` | Baixo | Visual |
+| `src/components/ui/` (design system) | Baixo para mudar; componente novo espera você | Evita componente repetido |
+| `design/tokens.json` | Médio | Muda a cara de todas as telas |
 | `docs/` | Baixo | Documentação |
 
 ## Como a lista evolui

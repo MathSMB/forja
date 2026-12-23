@@ -5,10 +5,14 @@
 #     se: rollback.automatico no config, a severidade do alerta está em rollback.severidades e o
 #     último deploy em produção tem menos de rollback.janela_minutos. Fora disso, o alerta
 #     provavelmente não é da versão nova, e quem cuida é o agente de incidente;
+#   Antes disso, com feature flags ligadas (flags.ativo no config), o job desligar-flag desliga a flag
+#   suspeita e mede de novo: se resolveu, a versão não volta. Isso vale também fora da janela;
 #   - à mão: Actions > deploy-rollback > Run workflow.
 #
 # A versão ruim fica marcada como failure na aba Deployments e nunca é escolhida de novo.
-# Abre uma issue com a label rollback para registrar o que aconteceu.
+# Depois, deploy/registrar-rollback.sh abre uma issue com a label rollback (o que entrou entre as duas
+# versões e o provável culpado) e um PR de revert em rascunho na principal. Enquanto a issue estiver
+# aberta, o workflow deploy não leva nada para produção.
 # Instalado pela skill deploy do kit Forja.
 name: deploy-rollback
 
@@ -35,6 +39,7 @@ jobs:
     outputs:
       voltar: ${{ steps.d.outputs.voltar }}
       motivo: ${{ steps.d.outputs.motivo }}
+      flags: ${{ steps.d.outputs.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +59,9 @@ jobs:
           nao() { echo "voltar=false" >> "$GITHUB_OUTPUT"; echo "Sem rollback: $1" >> "$GITHUB_STEP_SUMMARY"; }
           if [ "$EVENTO" = workflow_dispatch ]; then sim "manual: $MOTIVO_MANUAL"; exit 0; fi
           C=deploy/config.json
+          if [ "$(jq -r '.flags.ativo // false' $C)" = true ] && jq -e --arg s "$SEVERIDADE" '(.rollback.severidades // ["alta","critica"]) | index($s)' $C > /dev/null; then
+            echo "flags=true" >> "$GITHUB_OUTPUT"
+          fi
           [ "$(jq -r '.rollback.automatico != false' $C)" = true ] || { nao "rollback automático desligado no config."; exit 0; }
           jq -e --arg s "$SEVERIDADE" '(.rollback.severidades // ["alta","critica"]) | index($s)' $C > /dev/null \
             || { nao "alerta $ALERTA com severidade '$SEVERIDADE', fora de rollback.severidades."; exit 0; }
@@ -67,9 +75,54 @@ jobs:
             sim "alerta $ALERTA ($SEVERIDADE) $IDADE min depois do deploy de $(cut -f1 <<< "$ATUAL")"
           fi
 
-  voltar:
+  # Desligar uma flag é mais rápido e mexe em menos coisa que voltar a versão inteira.
+  desligar-flag:
     needs: decidir
-    if: ${{ needs.decidir.outputs.voltar == 'true' }}
+    if: ${{ needs.decidir.outputs.flags == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: producao
+      deployment: false
+    permissions:
+      contents: write # ramo das flags
+      deployments: read # qual versão está no ar
+      issues: write
+    outputs:
+      resolveu: ${{ steps.medir.outputs.resolveu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            deploy
+            flags
+      - name: Desligar a flag suspeita
+        id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTA: ${{ github.event.client_payload.alertname }}
+          FLAG_DO_ALERTA: ${{ github.event.client_payload.labels.flag }}
+          UNLEASH_URL: ${{ vars.UNLEASH_URL }}
+          UNLEASH_TOKEN: ${{ secrets.UNLEASH_TOKEN }}
+          GROWTHBOOK_URL: ${{ vars.GROWTHBOOK_URL }}
+          GROWTHBOOK_TOKEN: ${{ secrets.GROWTHBOOK_TOKEN }}
+        run: node deploy/flags.mjs incidente
+      - name: Resolveu?
+        id: medir
+        if: ${{ steps.f.outputs.desligadas != '' }}
+        env:
+          DESLIGADAS: ${{ steps.f.outputs.desligadas }}
+          GH_TOKEN: ${{ github.token }}
+          PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+          PROMETHEUS_TOKEN: ${{ secrets.PROMETHEUS_TOKEN }}
+          SAUDE_CABECALHO: ${{ secrets.DEPLOY_SAUDE_CABECALHO }}
+        run: bash deploy/flag-resolveu.sh
+
+  voltar:
+    needs: [decidir, desligar-flag]
+    # Se a flag não resolveu, ou se o job dela falhou, a versão volta como sempre.
+    if: ${{ !cancelled() && needs.decidir.outputs.voltar == 'true' && needs.desligar-flag.outputs.resolveu != 'sim' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -81,8 +134,10 @@ jobs:
     permissions:
       contents: read
       deployments: write
-      issues: write
       id-token: write
+    outputs:
+      versao_ruim: ${{ steps.v.outputs.versao_ruim }}
+      voltou_para: ${{ steps.v.outputs.voltou_para }}
     env:
       # Só os da sua hospedagem precisam existir; os outros ficam vazios.
       VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -113,25 +168,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MOTIVO: ${{ needs.decidir.outputs.motivo }}
         run: bash deploy/voltar.sh producao "" "$MOTIVO"
-      - name: Registrar na issue
-        if: ${{ always() && steps.v.outcome != 'skipped' }}
+
+  # O rollback tira o problema da produção; este job cuida do passo seguinte, na principal: issue com o
+  # que entrou entre as duas versões e PR de revert em rascunho. Sem os secrets da hospedagem.
+  registrar-rollback:
+    needs: [decidir, voltar]
+    if: ${{ !cancelled() && needs.decidir.outputs.voltar == 'true' && needs.voltar.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # ramo do revert
+      issues: write
+      pull-requests: write
+    steps:
+      # Com o GitHub App (ou o RELEASE_TOKEN) da skill release, o PR de revert dispara o quality gate.
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }} # o script faz push do ramo
+      - name: Issue e revert
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_DISPARA_GATE: ${{ steps.app.outputs.token != '' || secrets.RELEASE_TOKEN != '' }}
+          RUIM: ${{ needs.voltar.outputs.versao_ruim }}
+          BOA: ${{ needs.voltar.outputs.voltou_para }}
           MOTIVO: ${{ needs.decidir.outputs.motivo }}
-          RUIM: ${{ steps.v.outputs.versao_ruim }}
-          BOA: ${{ steps.v.outputs.voltou_para }}
-          RESULTADO: ${{ steps.v.outcome }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          gh label create rollback --color B60205 --description "Produção voltou para uma versão anterior" 2>/dev/null || true
-          if [ "$RESULTADO" = success ]; then
-            TITULO="Rollback: produção voltou de $RUIM para $BOA"
-            CORPO="A produção voltou sozinha para **$BOA**. A versão **$RUIM** ficou marcada como ruim e não volta mais sem um deploy novo."
-          else
-            TITULO="Rollback FALHOU: produção precisa de atenção"
-            CORPO="O rollback automático não conseguiu terminar. Confira a produção agora."
-          fi
-          printf '%s\n\n- Motivo: %s\n- Execução: %s\n\nPróximo passo: corrigir num PR novo com título fix: ..., que gera outra versão.\n' \
-            "$CORPO" "$MOTIVO" "$RUN" | gh issue create --title "$TITULO" --label rollback --body-file -
+        run: bash deploy/registrar-rollback.sh "$RUIM" "$BOA" "$MOTIVO"

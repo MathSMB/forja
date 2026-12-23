@@ -6,6 +6,10 @@
 //   - editar arquivos protegidos (o gate, os testes protegidos, dependências, a pasta .claude)
 //   - comandos de terminal que fazem merge, furam proteção, forçam push ou instalam pacotes
 //   - comandos de terminal que escrevem em caminho protegido (>, tee, sed -i, mv, cp, rm)
+//   - curl, wget e afins para domínio fora da lista (dado saindo do projeto)
+//   - leitura de .env e das variáveis de ambiente (segredo)
+// Ele lê o comando como texto: barra o descuido e a instrução injetada comum, não quem programa a
+// fuga (um script em Node pode abrir conexão). A trava forte é a IA do CI rodar sem segredo e sem escrita.
 //
 // Ele vale só para o agente. Para mudar um arquivo protegido, edite você mesmo.
 // Arquivo protegido: mudanças passam por revisão humana.
@@ -40,7 +44,8 @@ const normalizar = (p) =>
   p.replaceAll('\\', '/').replace(/^\/([a-zA-Z])\//, '$1:/').toLowerCase();
 
 // Ajustes do projeto em quality/guard.config.json:
-//   { "protegidosExtras": ["apps/web/e2e/"], "apenasAdicao": ["packages/core/test/regression/"] }
+//   { "protegidosExtras": ["apps/web/e2e/"], "apenasAdicao": ["packages/core/test/regression/"],
+//     "dominiosPermitidos": ["api.minhaempresa.com"] }
 const raizProjeto = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const arquivoConfig = join(raizProjeto, 'quality', 'guard.config.json');
 const config = existsSync(arquivoConfig) ? JSON.parse(readFileSync(arquivoConfig, 'utf8')) : {};
@@ -58,6 +63,74 @@ const ehProtegido = (relativo) =>
     const item = p.toLowerCase();
     return item.endsWith('/') ? relativo.startsWith(item) : relativo === item;
   });
+
+// Rede: só estes domínios (e os subdomínios de quem está em dominiosPermitidos).
+const DOMINIOS = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0', ...(config.dominiosPermitidos ?? [])].map((d) => d.toLowerCase());
+// Começo de comando: início, depois de ; & | ( ` ou quebra, dentro de sh -c "...", com env/sudo/xargs na frente.
+const INICIO = String.raw`(?:^|[;&|(\`\n]|\b(?:ba|z)?sh\s+-\w*c\s+["'])\s*(?:\w+=\S*\s+)*(?:(?:sudo|env|xargs|time|nohup|exec|command)\s+(?:-\S+\s+)*(?:\w+=\S*\s+)*)*(?:\S*\/)?`;
+const REDE = new RegExp(`${INICIO}(curl|wget)(?=\\s|$)`, 'gi');
+const REDE_CRUA = new RegExp(`${INICIO}(nc|ncat|netcat|telnet|ftp|sftp|scp|socat)\\s`, 'i');
+const DESPEJA_AMBIENTE = new RegExp(`${INICIO}(printenv\\b|env\\s*(?:$|[|>;&\\n]))`, 'i');
+
+// Separa os argumentos do comando, respeitando aspas, até o ; | & ou quebra de linha.
+function argumentosDe(texto) {
+  const args = [];
+  let atual = null, aspas = null;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (aspas) { if (c === aspas) aspas = null; else atual += c; continue; }
+    if (c === '"' || c === "'") { aspas = c; atual ??= ''; continue; }
+    if (c === '\\' && texto[i + 1] === '\n') { i++; continue; }
+    if (/[;|&\n)]/.test(c)) break;
+    if (/\s/.test(c)) { if (atual !== null) args.push(atual); atual = null; continue; }
+    atual = (atual ?? '') + c;
+  }
+  if (atual !== null) args.push(atual);
+  return args;
+}
+// Opções cujo valor vem no argumento seguinte e não é endereço.
+const COM_VALOR = /^(-[a-zA-Z]*[oOHdFXuAbcwmTDeEYyzCQ]|--(output|output-document|header|data|data-raw|data-binary|data-urlencode|form|form-string|json|request|method|user|user-agent|cookie|cookie-jar|write-out|max-time|connect-timeout|retry|retry-delay|upload-file|post-data|post-file|body-data|timeout|tries|directory-prefix|cacert|cert|key))$/;
+const DESVIA = /^(-x|-K|-i|--proxy|--preproxy|--socks.*|--config|--resolve|--connect-to|--input-file|--doh-url)(=|$)/;
+
+function saidaDeRede(comando) {
+  if (REDE_CRUA.test(comando)) return 'conexão direta para fora do projeto';
+  for (const m of comando.matchAll(REDE)) {
+    const programa = m[1].toLowerCase();
+    const args = argumentosDe(comando.slice(m.index + m[0].length));
+    const enderecos = [];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (DESVIA.test(a) && !(programa === 'curl' && a === '-i')) return `${programa} com ${a} (desvia o endereço)`;
+      if (a.startsWith('--url')) { enderecos.push(a.includes('=') ? a.split('=').slice(1).join('=') : args[++i] ?? ''); continue; }
+      if (/^\d*[<>]/.test(a)) { if (/^\d*[<>]+$/.test(a)) i++; continue; }
+      if (programa === 'wget' ? /^(-[OPUoTt]|--\w[\w-]*)$/.test(a) && COM_VALOR.test(a) : COM_VALOR.test(a)) { i++; continue; }
+      if (!a.startsWith('-')) enderecos.push(a);
+    }
+    if (!enderecos.length && args.every((a) => /^(--version|-V|--help|-h)$/.test(a)) && args.length) continue;
+    if (!enderecos.length) return `${programa} sem endereço escrito no comando (escreva a URL inteira)`;
+    for (const e of enderecos) {
+      const host = e.replace(/^[a-z]+:\/\//i, '').split(/[/?#]/)[0].split('@').pop().replace(/:\d+$/, '').toLowerCase();
+      if (/[$`\\{}*]/.test(host) || !DOMINIOS.some((d) => host === d || host.endsWith(`.${d}`)))
+        return `${programa} para ${host || e}, que não está em dominiosPermitidos (quality/guard.config.json)`;
+    }
+  }
+  return null;
+}
+
+const EXEMPLO = '(?:exemplo|example|sample|template)';
+const ehEnv = (caminho) => new RegExp(`(^|/)\\.env(\\.(?!${EXEMPLO}$)[\\w.-]+)?$`, 'i').test(normalizar(caminho)) ||
+  /^\/proc\/[^/]+\/environ$/.test(caminho);
+
+function leSegredo(comando) {
+  if (/\/proc\/\S*environ\b/.test(comando) || DESPEJA_AMBIENTE.test(comando)) return true;
+  return comando.split(/[;&|\n]+/).some((parte) => {
+    const resto = parte
+      .replace(/--env-file[= ]\S+/g, '') // docker compose lê o arquivo, o agente não
+      .replace(new RegExp(`\\bcp\\s+(-\\S+\\s+)*\\S*\\.env\\.${EXEMPLO}\\s+\\S+`, 'g'), ''); // criar o .env a partir do exemplo
+    if (/^\s*(git\s+(check-ignore|ls-files|status|rm\s+--cached)|ls|echo|printf|test|\[|touch)\b/.test(resto) && !/<\s*\S*\.env/.test(resto)) return false;
+    return resto.split(/[\s"'=<>()`]+/).some((p) => p && ehEnv(p));
+  });
+}
 
 function bloquear(motivo) {
   console.error(
@@ -83,8 +156,16 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(ferramenta)) {
   if (!podeCriar && ehProtegido(relativo)) bloquear(`${relativo} é um arquivo protegido`);
 }
 
+if (ferramenta === 'Read' || ferramenta === 'Grep') {
+  const alvos = [dados.file_path, dados.path, dados.glob].filter(Boolean);
+  if (alvos.some(ehEnv)) bloquear('arquivo com segredo não pode ser lido (use o .env.exemplo)');
+}
+
 if (ferramenta === 'Bash') {
   const comando = dados.command ?? '';
+  const rede = saidaDeRede(comando);
+  if (rede) bloquear(rede);
+  if (leSegredo(comando)) bloquear('leitura de .env ou das variáveis de ambiente (use o .env.exemplo)');
   for (const [regra, motivo] of COMANDOS_PROIBIDOS) {
     if (regra.test(comando)) bloquear(`${motivo} (comando: ${comando})`);
   }

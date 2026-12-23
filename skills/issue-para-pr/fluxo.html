@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill issue-para-pr. Edite aqui e rode `node docs/fluxo/gerar.mjs issue-para-pr`. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>issue-para-pr</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css"></head><body>
+<h1><code style="font-size:34px">issue-para-pr</code><br>da issue ao PR, <em>pela label</em></h1>
+<p class="sub">Você escreve a issue e põe a label. A IA trabalha, conta cada etapa na issue e para quando precisa de você.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa de você</span><span><span class="tag auto">AUTOMÁTICO</span> roda sozinho no GitHub</span></div>
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>Começar</div>
+  <div class="linha">
+    <div class="cx branca"><h3 class="n">Issue <span class="voce">VOCÊ</span></h3>+ label <code>forja:fazer</code></div>
+    <div class="seta">→</div>
+    <div class="cx" style="flex:1.4"><h3 class="n">Pode?</h3>Só vale de quem tem escrita no repositório. Dos outros, a IA avisa que não vai rodar.</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>Triagem <span class="tag auto">AUTOMÁTICO</span></div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Pequena</h3>Direto para o código</div>
+    <div style="width:12px"></div>
+    <div class="cx"><h3>spec <span class="voce">VOCÊ</span></h3>Funcionalidade nova: PR só da spec. O seu merge aprova.</div>
+    <div style="width:12px"></div>
+    <div class="cx"><h3>rfc <span class="voce">VOCÊ</span></h3>Grande ou arriscada: PR só da RFC. O seu merge aprova.</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>3</b>Código e gate <span class="tag auto">AUTOMÁTICO</span></div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">IA escreve</h3>Sem rede, sem segredo e sem escrita no GitHub</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Script confere</h3>Recusa o que é protegido, abre o PR com <code>Closes #N</code></div>
+    <div class="seta">⇄</div>
+    <div class="cx"><h3>setup-quality-gate</h3>Vermelho volta para a IA corrigir</div>
+  </div>
+  <div class="nota">Até 3 correções e US$ 5 por issue. Você muda os dois no config.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Terminar</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Gate verde</h3>Risco baixo e médio: robô faz o merge. Alto: <span class="voce">VOCÊ</span></div>
+    <div class="seta">ou</div>
+    <div class="cx"><h3 class="n">forja:bloqueada <span class="voce">VOCÊ</span></h3>Dúvida ou limite. Responda e ponha a label de novo.</div>
+  </div>
+</section>
+<div class="fundo"><b>Quer só o código?</b> Com <code>mergeSempreHumano: true</code>, a IA escreve e todo merge fica com você.</div>
+<div class="rodape">Forja · issue-para-pr · dezembro de 2026</div>
+</body></html>

@@ -29,11 +29,17 @@
   </div>
   <div class="desce">↓</div>
   <div class="cx"><h3>rfc <span class="voce">VOCÊ APROVA</span></h3>PRD → RFC → ADR: o que fazer, como fazer e por quê. Vira issues e, depois, revisão pós-implementação.</div>
+  <div class="desce">↓</div>
+  <div class="cx"><h3>design <span class="voce">VOCÊ ESCOLHE</span></h3>Se houver tela: 5 direções visuais, no Paper ou em HTML. A escolhida vira tokens e design system.</div>
+  <div class="desce">↓</div>
+  <div class="cx"><h3>spec <span class="voce">VOCÊ APROVA</span></h3>Cada funcionalidade ganha um contrato antes do código: cenários <b>quando / então</b>, com as bordas, e as tarefas em ordem.</div>
 </section>
 <div class="entre">↓</div>
 
 <section class="bloco azul">
   <div class="titulo"><b>2</b>Construir</div>
+  <div class="cx ciano"><h3>issue-para-pr <span class="tag auto">AUTOMÁTICO</span></h3>Atalho: a label <code>forja:fazer</code> numa issue dispara triagem, documento (se precisar), código, PR e correções.</div>
+  <div style="height:10px"></div>
   <div class="cx"><h3>orquestrar-ias</h3>
     <div style="margin:6px 0 8px"><span class="chip">Claude</span><span class="chip">Codex</span><span class="chip">Gemini</span></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><b>Quem faz:</b> uma IA escreve o código de cada parte.</div><div><b>Quem revisa:</b> outra IA faz a revisão cruzada, olhando também os prints e o vídeo do PR.</div></div>
@@ -64,7 +70,7 @@
   </div>
   <div class="desce">↓</div>
   <div class="rot">Quem decide</div>
-  <div class="cx" id="decide"><h3>setup-quality-gate</h3>Junta as verificações, confere se o PR seguiu o RFC/ADR e classifica o risco
+  <div class="cx" id="decide"><h3>setup-quality-gate</h3>Junta as verificações, confere se o PR seguiu o RFC/ADR, manda outra IA (só leitura) avaliar cada cenário da spec e classifica o risco
     <div class="risco">
       <div class="b"><h4>🟢 Baixo</h4>Merge sozinho</div>
       <div class="m"><h4>🟡 Médio</h4>Merge depois da revisão cruzada</div>

@@ -48,6 +48,30 @@ hospedagem (cada push publica) · workflow próprio · ainda não está no ar.
 - Cutucar: pouco tráfego (sistema interno, poucas clínicas) faz 10% ser meia dúzia de requisições;
   aí a espera maior (10 a 15 min) vale mais que a porcentagem.
 
+**P6b · Métricas entre as etapas.** Só se houver Prometheus que o GitHub Actions alcance (com a skill
+`observabilidade`, um Grafana Cloud ou servidor publicado; o da sua máquina não serve).
+- Recomendação: as duas consultas abaixo, já preenchidas. A etapa que passar do limite volta a versão.
+  Troque os nomes das métricas pelos da stack (`observabilidade/references/metricas-por-stack.md`, ou
+  copie de `observabilidade/stack/grafana/provisioning/alerting/alertas.yml`, que já está preenchido):
+  ```json
+  "metricas": {
+    "sem_dados": "avisar",
+    "consultas": [
+      { "nome": "erro 5xx", "limite": 0.02,
+        "consulta": "(sum(rate(http_request_duration_seconds_count{status_code=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 1e-9)" },
+      { "nome": "P99 (s)", "limite": 1, "piora_max": 1.5,
+        "consulta": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))" }
+    ]
+  }
+  ```
+  Pergunte o limite do P99: quanto o usuário aceita esperar? Se ele não souber, use o dobro do valor
+  de hoje e anote como pendente.
+- Cutucar: o app põe a versão nas métricas (label `versao`)? Sem ela, a conta mistura a versão nova
+  com a velha: na etapa de 10%, um erro de 10% na nova aparece como 1% no total e passa. Com a label,
+  ponha `versao=\"{{versao}}\"` nas consultas e só a nova é medida.
+- Cutucar: a janela `[5m]` precisa caber na espera da etapa, senão mede tráfego de antes.
+- Pouco tráfego de madrugada: `sem_dados: "avisar"`. Sistema crítico com tráfego o dia todo: `"falhar"`.
+
 **P7 · Aprovação humana antes da produção.**
 - Recomendação: sim no começo, enquanto o fluxo ganha confiança; tirar depois. Fica no ambiente
   `producao-aprovacao`, nunca no `producao` (o rollback não pode esperar).
@@ -67,7 +91,20 @@ hospedagem (cada push publica) · workflow próprio · ainda não está no ar.
 **P10 · Rollback automático.**
 - Recomendação: ligado, para alertas de severidade `alta` e `critica`, até 60 min depois do deploy.
   Depois disso, o alerta vai para o agente de incidente (skill `observabilidade`), não para o rollback.
+- Depois do rollback, um PR de revert do provável culpado é aberto em rascunho na principal, e a
+  produção fica bloqueada até a issue `rollback` fechar. Recomende deixar ligado
+  (`rollback.preparar_revert`): sem isso, a próxima release leva o código ruim de volta.
 - Cutucar: sem Grafana, o automático vale só durante as etapas; o resto é `deploy-rollback` à mão.
+
+**P10b · Feature flags.** Quer poder ligar uma funcionalidade depois do deploy, e desligar na hora se der
+problema? Com qual ferramenta? (`flags.md` compara)
+- Recomendação: sim, com `arquivo`, se há usuários de verdade em produção. OpenFeature com flagd, Unleash ou
+  GrowthBook quando precisar ligar só para parte deles. A da hospedagem, se já usa.
+- Com flags, funcionalidade de risco médio ou alto entra desligada, e o alerta desliga a flag antes de voltar a
+  versão. Cada flag tem dono e data para sair do código.
+- Cutucar: app sem servidor próprio (só arquivos estáticos) e repositório privado não tem onde guardar o
+  token de leitura; aí a flag precisa de uma ferramenta com chave pública de cliente.
+- Cutucar: quem vai tirar as flags velhas? Sem dono, em seis meses ninguém sabe o que está ligado.
 
 **P11 · Quem cadastra o quê.** Liste os secrets e a configuração de uma vez na hospedagem
 (`references/provedores.md`) e confirme quem faz cada um. Você nunca vê nem digita valor de secret.

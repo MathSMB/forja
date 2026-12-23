@@ -46,6 +46,22 @@ cobertura e mutação, e2e agora ou depois, rotas públicas, revisão de seguran
     Assinatura: `CLAUDE_CODE_OAUTH_TOKEN`, gerado com `claude setup-token`. Padrão: a assinatura,
     se o usuário tiver plano Pro, Max ou superior.
 
+12. **Toda funcionalidade nova vem com spec aprovada antes do código?**
+    Padrão: sim. O campo `Spec:` é obrigatório no PR (`spec.exigirCampo: true`), e `n/a` vale para correção
+    e mudança pequena. Quem escreve a spec é a skill `spec`.
+
+13. **O robô pode fazer o merge de risco baixo e médio, ou todo merge é seu?**
+    Padrão: o robô faz (`mergeSempreHumano: false`). Com `true`, ele só avisa que o gate passou.
+
+## Rodada 5: telas (só se o projeto tiver tela)
+
+14. **O projeto tem design system? Onde ficam os componentes e os tokens?**
+    Procure antes (`design/tokens.json` da skill `design`, `src/components/ui/`, `components.json` do shadcn,
+    tema do Tailwind). Se tiver, componente novo nessa pasta sai do merge automático. Se não tiver, não
+    entra regra nenhuma; sugira a skill `design`.
+15. **Mudança de tela vem com duas propostas para você escolher?** (só se a resposta 14 for sim)
+    Padrão: não. Com sim, todo PR que muda tela espera você.
+
 ## Quando o usuário não souber responder
 
 Escolha o lado mais seguro e registre no relatório final:

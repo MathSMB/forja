@@ -18,17 +18,25 @@ on:
   # só aceita PR do próprio repositório (não de fork), lê o script e a lista de risco da branch
   # principal e nunca executa código do PR.
   workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [quality-gate]
+    # demo-pr e deploy-preview (skills gravar-demo e deploy) comparam as telas e podem terminar depois
+    # do gate. Sem eles no projeto, nada muda.
+    workflows: [quality-gate, demo-pr, deploy-preview]
     types: [completed]
 
 permissions:
+  actions: read # o que ainda está rodando neste commit
+  checks: read # resultado da comparação das telas
   contents: write
   pull-requests: write
+
+concurrency: # dois workflows terminando juntos não decidem ao mesmo tempo
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 jobs:
   merge:
     if: >
-      github.event.workflow_run.conclusion == 'success'
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.name != 'quality-gate')
       && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
@@ -55,6 +63,7 @@ jobs:
       - name: Decidir e fazer o merge
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_LEITURA: ${{ github.token }} # o App da release não tem Actions nem Checks
         run: |
           set -euo pipefail
 
@@ -74,18 +83,56 @@ jobs:
             echo "O gate rodou num commit antigo do PR #$PR."; exit 0
           fi
 
+          # Todos os workflows deste commit, do mais novo para o mais velho; vale o último de cada um.
+          RODADAS=$(GH_TOKEN="$TOKEN_LEITURA" gh api "repos/$GH_REPO/actions/runs?head_sha=$SHA&event=pull_request&per_page=100")
+          ultimo() { jq -r --arg n "$1" --arg c "$2" '[.workflow_runs[] | select(.name == $n)] | sort_by(.run_number) | last | .[$c] // empty' <<< "$RODADAS"; }
+          if [ "$(ultimo quality-gate conclusion)" != "success" ]; then
+            echo "O gate do PR #$PR ainda não está verde."; exit 0
+          fi
+          for w in demo-pr deploy-preview; do
+            S=$(ultimo "$w" status)
+            if [ -n "$S" ] && [ "$S" != "completed" ]; then
+              echo "Esperando o $w do PR #$PR terminar: ele acorda este robô de novo."; exit 0
+            fi
+          done
+          TELAS=$(GH_TOKEN="$TOKEN_LEITURA" gh api "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100&filter=latest" --paginate \
+                    --jq '.check_runs[] | select(.name | endswith("comparar-telas")) | .conclusion // "rodando"')
+          if grep -qvE '^(success|skipped)?$' <<< "$TELAS"; then
+            echo "A comparação das telas do PR #$PR está vermelha. Veja o comentário da demo."; exit 0
+          fi
+
           LINHAS=$(jq '.additions + .deletions' <<< "$INFO")
-          NIVEL=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate \
-                    --jq '.[] | "\(.status)\t\(.filename)"' \
-                  | QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS")
+          ARQUIVOS=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')
+          NIVEL=$(QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS" <<< "$ARQUIVOS")
           echo "PR #$PR: risco $NIVEL ($LINHAS linhas)."
 
-          if [ "$NIVEL" = "alto" ]; then
-            gh pr edit "$PR" --add-label risco-alto
+          # "precisaHumano" no risk-paths.json: componente novo do design system, referência das telas.
+          # Vale mesmo em risco baixo ou médio. A label fica, e daqui em diante o merge é da pessoa.
+          PEDE=$(node quality/risk.mjs --humano <<< "$ARQUIVOS")
+          if [ -n "$PEDE" ]; then
+            # shellcheck disable=SC2016 # os acentos graves são de markdown, não de comando
+            LISTA=$(head -n 20 <<< "$PEDE" | sed 's/`//g; s/.*/- `&`/')
+            gh pr edit "$PR" --add-label precisa-humano
+            gh pr comment "$PR" --body "**Precisa do seu olho.** O gate passou, mas o PR cria componente no design system ou muda a referência das telas. Veja se faz sentido e faça o merge você mesmo.
+
+          $LISTA"
+            exit 0
+          fi
+
+          # mergeSempreHumano (quality/gate.config.json da principal): o robô só avisa, e todo merge é seu.
+          SEMPRE_HUMANO=$(jq -r '.mergeSempreHumano == true' quality/gate.config.json)
+
+          if [ "$NIVEL" = "alto" ] || [ "$SEMPRE_HUMANO" = "true" ]; then
+            [ "$NIVEL" = "baixo" ] || gh pr edit "$PR" --add-label "risco-$NIVEL"
+            if [ "$NIVEL" = "alto" ]; then
+              TEXTO="**Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+            else
+              TEXTO="**Gate verde: o merge é seu.** Risco $NIVEL. O projeto está com \`mergeSempreHumano\` ligado."
+            fi
             MARCA="<!-- quality-gate:alto-risco -->"
             if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -F "$MARCA" > /dev/null; then
               gh pr comment "$PR" --body "$MARCA
-          **Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+          $TEXTO"
             fi
             exit 0
           fi

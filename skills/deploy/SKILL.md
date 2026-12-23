@@ -15,7 +15,9 @@ PR aberto  -->  preview do PR (URL comentada no PR, some quando fecha)
 merge      -->  release cria a tag v1.5.0  -->  deploy: homologação -> aprovação (opcional)
            -->  produção em etapas (10% -> 50% -> 100%, conferindo saúde e métricas em cada uma)
            -->  não aguentou? volta sozinho para a última versão boa
-alerta do Grafana até 60 min depois do deploy  -->  rollback automático + issue "rollback"
+alerta do Grafana até 60 min depois do deploy  -->  rollback automático
+flag suspeita (se usar feature flags)  -->  desliga antes de pensar em rollback
+depois de qualquer rollback  -->  issue "rollback" + PR de revert em rascunho; produção bloqueada até fechar
 ```
 
 `${CLAUDE_SKILL_DIR}` é a pasta deste arquivo. O Claude Code preenche sozinho; em outra IA (Codex,
@@ -62,7 +64,7 @@ recomendação). A árvore completa, com o que perguntar para cada hospedagem e 
 - **Rodada 1, o que decide o resto:** onde roda, como sobe hoje, quais ambientes (preview,
   homologação, produção), o que começa o deploy (tag da release ou cada merge) e se há dado sensível.
 - **Rodada 2, depende da primeira:** etapas e espera, aprovação humana antes da produção, rota de
-  saúde, migrações de banco, quando o rollback é automático, quem cadastra os secrets.
+  saúde, migrações de banco, quando o rollback é automático, quem cadastra os secrets, feature flags.
 
 Comece a rodada 1 já com o que o reconhecimento achou ("vi `fly.toml` e um workflow com `flyctl`:
 é Fly.io mesmo?"). Termine com o **resumo do acordo** da `grill` (tabela de decisões, fora de
@@ -79,6 +81,10 @@ bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --provedor vps-docker            
 bash "${CLAUDE_SKILL_DIR}/scripts/instalar.sh" --provedor cloud-run --gatilho main
 ```
 
+Quis feature flags? Acrescente `--flags arquivo` (ou `flagd`, `unleash`, `growthbook`, `outra`). Leia
+`${CLAUDE_SKILL_DIR}/references/flags.md` antes: ele diz como o app lê as flags, e essa leitura no código
+quem escreve é você, num commit separado. O script grava a escolha em `deploy/config.json`.
+
 Provedores prontos: `vps-docker`, `vercel`, `fly`, `cloud-run`. Outra hospedagem: `--provedor modelo`
 e escreva o `deploy/provedor.sh` seguindo o contrato do próprio arquivo e as dicas de
 `${CLAUDE_SKILL_DIR}/references/provedores.md` (Render, Railway, Netlify, Cloudflare, AWS, Azure,
@@ -91,6 +97,8 @@ Kubernetes). O script não sobrescreve nada e não mexe no GitHub nem na hospeda
 | `.github/workflows/deploy-rollback.yml` | Rollback pelo alerta do Grafana (`alerta-grafana`) ou à mão |
 | `deploy/config.json` | Ambientes, URLs, etapas, espera, saúde, métricas e regras do rollback |
 | `deploy/provedor.sh` | O adaptador da hospedagem (o único arquivo que muda de projeto para projeto) |
+| `deploy/registrar-rollback.sh` | Depois do rollback: issue com os PRs entre as duas versões e PR de revert em rascunho |
+| `deploy/flags.mjs`, `flags/flags.json`, `.github/workflows/flags.yml` | Feature flags: liga e desliga, cadastro com dono e data, aviso das vencidas (só com `--flags`) |
 | `deploy/etapas.sh`, `voltar.sh`, `saude.sh`, `versoes.sh` | O fluxo, igual para todos |
 
 Com a skill `release` instalada, o instalador troca o job `publicar` (comentado) do `release.yml` por
@@ -98,16 +106,20 @@ um que dispara o deploy da tag nova. Sem ela, recomende `/release` (mesmo bloco 
 usuário não quiser, `--gatilho main` cria uma tag `deploy-...` a cada push na principal.
 
 Depois do script, preencha o `deploy/config.json` com as respostas da entrevista (URLs, pastas,
-apps, serviços, etapas, `saude.caminho`, `metricas.consulta`) e confira com `jq . deploy/config.json`.
+apps, serviços, etapas, `saude.caminho`, `metricas.consultas`) e confira com `jq . deploy/config.json`.
 
 ## 3. Saúde, métricas e banco
 
 - **Rota de saúde:** se não existe, proponha uma mínima (responde 200 e confere a conexão com o
   banco) num commit separado. Sem ela, as etapas só sabem se o servidor abriu, não se funciona.
-- **Métricas:** com a skill `observabilidade`, use em `metricas.consulta` a mesma conta do alerta
-  `erro-5xx-alto` (taxa de 5xx dos últimos 5 minutos) e `limite` 0.02. O workflow precisa alcançar o
+- **Métricas:** com a skill `observabilidade`, preencha `metricas.consultas` com a taxa
+  de erro 5xx e o P99 (modelo pronto na P6b da entrevista). Cada consulta tem o seu `limite` e, se
+  quiser, `piora_max` (quantas vezes pior que a versão anterior é aceito). Rode cada uma no Prometheus
+  antes de gravar: consulta que não devolve número só gera aviso e não protege nada. O workflow precisa alcançar o
   Prometheus (secret `PROMETHEUS_URL`, e `PROMETHEUS_TOKEN` se tiver senha). Sem Prometheus
   acessível, fica só a saúde: diga isso no resumo.
+- **Feature flags:** sem consulta de métrica, desligar a flag não prova que resolveu, e a versão volta do
+  mesmo jeito. Ponha o label `flag: <nome>` nos alertas de uma funcionalidade só.
 - **Migrações:** o rollback volta o **código**, não o banco. Combine a regra "toda migração funciona
   com a versão anterior do código" (expandir agora, remover a coluna velha numa versão seguinte) e
   rode a migração antes da produção do jeito que o projeto já faz. Se não houver jeito, anote como
@@ -154,7 +166,8 @@ mão e pelas etapas; sugira `/observabilidade` para o automático.
 2. `gh workflow run deploy.yml -f versao=<última tag>`: acompanhe em Actions e na aba
    **Deployments** do repositório (cada versão por ambiente, com a URL).
 3. Teste o rollback antes de precisar: `gh workflow run deploy-rollback.yml -f motivo="teste"` volta
-   para a versão anterior; depois, rode o deploy da atual de novo.
+   para a versão anterior e abre a issue (e o PR de revert). Feche os dois sem merge e rode o deploy da
+   atual de novo: com a issue aberta, o deploy fica bloqueado.
 4. Desligue o deploy antigo (workflow manual, integração Git da hospedagem), senão os dois brigam.
 
 ## 7. Voltar a produção agora (`/deploy voltar`)
@@ -163,4 +176,11 @@ mão e pelas etapas; sugira `/observabilidade` para o automático.
 - À mão: `gh workflow run deploy-rollback.yml -f motivo="<o que aconteceu>"`. Volta para a última
   versão boa da aba Deployments, sem build, e abre uma issue `rollback`.
 - Para uma versão específica: `gh workflow run deploy.yml -f versao=v1.4.0` (passa pelas etapas).
-- A versão ruim nunca volta sozinha. A correção vem num PR `fix: ...`, que gera uma versão nova.
+- **Depois, na principal:** a issue `rollback` lista os PRs entre as duas versões e marca o provável
+  culpado (o que o agente de incidente apontou, ou o único que entrou). Se houver um, um PR
+  `revert: ...` é aberto em rascunho; desligue com `rollback.preparar_revert: false`. Reverta por ele
+  ou corrija num PR `fix: ...` com `Fixes #<issue>`: o merge fecha a issue e gera uma versão nova.
+- Enquanto a issue estiver aberta, nenhum deploy vai para produção. Para forçar:
+  `gh workflow run deploy.yml -f versao=<tag> -f forcar=true`.
+- Para o PR de revert disparar o gate, use o GitHub App ou token da skill `release`. Sem ele, ligue
+  "Allow GitHub Actions to create and approve pull requests" em Settings › Actions › General.

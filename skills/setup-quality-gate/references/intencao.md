@@ -19,6 +19,26 @@ O job `intencao` fica **dentro** do workflow `quality-gate` de propósito: o rob
 quando esse workflow termina. Se fosse um workflow separado, o robô poderia fazer o merge antes
 da conferência acabar.
 
+## Spec por funcionalidade (campo `Spec:`)
+
+O RFC/ADR vale para muitas funcionalidades; a spec (skill `spec`) descreve uma, com cenários
+`WHEN`/`THEN`. O PR cita a pasta na segunda linha: `Spec: openspec/changes/<nome>`, ou `n/a`.
+`quality/spec.mjs` confere, sem IA, se a pasta existe e se a spec está completa. O campo é obrigatório por
+padrão (`spec.exigirCampo`), com `n/a` aceito; do Dependabot e do release-please ele não é cobrado.
+
+## O contrato foi cumprido? (job `avaliador`)
+
+```text
+avaliador (IA, só leitura) → parecer por cenário → decisao (script) → vermelho? babysit-pr corrige → avalia de novo
+```
+
+- Quem avalia não é quem escreveu: é outra sessão, sem permissão de escrita e com roteiro de procurar
+  falha. Dá para usar outro modelo com a variável `QG_MODELO_AVALIADOR`.
+- `quality/contrato.mjs` decide. Cenário sem parecer, sem código ou sem teste que o prove reprova.
+- O `babysit-pr` lê a tabela e corrige, até `correcao.maxRodadas` (padrão 3); depois, `precisa-humano`.
+- PR que só traz a spec não é avaliado: ele existe para você aprovar o contrato.
+- Sem a chave da Anthropic, o gate avisa na tabela que o contrato não foi avaliado, e não reprova.
+
 ## Quando a IA roda
 
 - Campo com caminho ou link: roda e decide `segue`, `fugiu` ou `sem-doc`. Só `segue` deixa o job verde.
@@ -48,7 +68,8 @@ Um dono por etapa, para não ter tarefa duplicada:
 | Etapa | Dono sugerido |
 | --- | --- |
 | Entrevista e rascunho do RFC/ADR | Grill With Docs (`npx skills add https://github.com/mattpocock/skills --skill grill-with-docs`) ou a skill `/rfc` do usuário |
-| Spec ancorada (critério de aceite ↔ teste) | ONP Spec Driven (`npx @onovoprogramador/onp-spec init --agents claude`) |
+| Spec por funcionalidade | Skill `spec` da Forja (`openspec/`), conferida no job `intencao` |
+| Outra opção: spec ancorada (critério de aceite ↔ teste) | ONP Spec Driven (`npx @onovoprogramador/onp-spec init --agents claude`) |
 | Audit mecânico no CI | Passo "Audit da spec (ONP)" do job `qualidade`: roda `npx @onovoprogramador/onp-spec audit --ci` quando existe `.spec/` |
 | Conferência de intenção | Job `intencao` |
 

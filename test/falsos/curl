@@ -1,3 +1,15 @@
 #!/usr/bin/env bash
 # curl falso: responde com o código que está no arquivo FAKE_CURL_CODIGO.
+# Consulta ao Prometheus (…/api/v1/query): anota em FAKE_PROM_LOG e devolve o valor da primeira linha
+# "trecho=valor" de FAKE_PROM cujo trecho aparece nos argumentos (valor vazio = sem dados).
+if [[ "$*" == *"/api/v1/query"* ]]; then
+  echo "$*" >> "${FAKE_PROM_LOG:-/dev/null}"
+  while IFS='=' read -r trecho valor; do
+    if [[ "$*" == *"$trecho"* ]]; then
+      if [ -n "$valor" ]; then echo "{\"data\":{\"result\":[{\"value\":[1,\"$valor\"]}]}}"; else echo '{"data":{"result":[]}}'; fi
+      exit 0
+    fi
+  done < "$FAKE_PROM"
+  echo '{"data":{"result":[]}}'; exit 0
+fi
 cat "$FAKE_CURL_CODIGO"

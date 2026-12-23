@@ -14,5 +14,28 @@
     "campo": "RFC/ADR:",
     "pastasDocs": ["__PASTA_ADR__", "__PASTA_RFC__"],
     "exigirCampo": false
+  },
+  "mergeSempreHumano": false,
+  "issueParaPr": {
+    "custoMaximoUsd": 5
+  },
+  "correcao": {
+    "maxRodadas": 3
+  },
+  "desempenho": {
+    "ativo": false,
+    "limiteP99Pct": 20,
+    "minimoMs": 0,
+    "rodadas": 5,
+    "preparar": "npm ci",
+    "comando": "",
+    "resultado": "reports/desempenho-bruto.json",
+    "copiar": [],
+    "limites": {},
+    "ignorar": []
+  },
+  "spec": {
+    "campo": "Spec:",
+    "exigirCampo": true
   }
 }

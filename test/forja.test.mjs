@@ -24,7 +24,7 @@ test("instala só o bloco pedido, nas duas pastas, com a grill ao lado", () => {
   const r = roda(d, "init", "--blocos", "decisao");
   assert.equal(r.status, 0, r.stderr);
   for (const p of [".claude/skills", ".agents/skills"])
-    assert.deepEqual(readdirSync(join(d, p)).sort(), ["brainstorm", "features", "grill", "rfc"]);
+    assert.deepEqual(readdirSync(join(d, p)).sort(), ["brainstorm", "design", "features", "grill", "rfc", "spec"]);
 });
 
 test("--ia limita o destino e _gitignore volta a ser .gitignore", () => {
@@ -66,7 +66,7 @@ test("o bloco 1 vem de dentro do kit, sem baixar nada, e aponta a Forja como rep
   const r = roda(d, "init", "--blocos", "qualidade", "--ia", "claude");
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(readdirSync(join(d, ".claude/skills")).sort(),
-    ["babysit-pr", "registrar-aprendizado", "seguranca", "setup-quality-gate", "testes"]);
+    ["babysit-pr", "issue-para-pr", "registrar-aprendizado", "seguranca", "setup-quality-gate", "testes"]);
   const cfg = JSON.parse(readFileSync(join(d, ".claude/skills/setup-quality-gate/templates/quality/gate.config.json"), "utf8"));
   assert.equal(cfg.skillRepo, "MathSMB/forja");
   assert.ok(existsSync(join(d, ".claude/skills/setup-quality-gate/templates/.github/workflows/quality-gate.yml")));
@@ -105,7 +105,7 @@ function repoComDeploy(provedor = "modelo") {
 
 test("deploy: o instalador junta o config do provedor e escolhe o gatilho", { skip: semBash }, () => {
   const { d, r } = repoComDeploy("vps-docker");
-  assert.match(r.stdout, /criados \(11\)/);
+  assert.match(r.stdout, /criados \(14\)/);
   const cfg = JSON.parse(readFileSync(join(d, "deploy/config.json"), "utf8"));
   assert.equal(cfg.provedor, "vps-docker");
   assert.deepEqual(cfg.etapas, [100]);
@@ -116,7 +116,7 @@ test("deploy: o instalador junta o config do provedor e escolhe o gatilho", { sk
   assert.doesNotMatch(wf, /gatilho-main/);
   for (const f of ["deploy.yml", "deploy-preview.yml", "deploy-rollback.yml"])
     assert.doesNotMatch(readFileSync(join(d, ".github/workflows", f), "utf8"), /__[A-Z_]+__/, f);
-  assert.match(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "fly"], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(11\)/);
+  assert.match(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "fly"], { cwd: d, encoding: "utf8" }).stdout, /NÃO mexi \(14\)/);
   assert.notEqual(spawnSync("bash", [resolve("skills/deploy/scripts/instalar.sh"), "--provedor", "xyz"], { cwd: d }).status, 0);
 });
 

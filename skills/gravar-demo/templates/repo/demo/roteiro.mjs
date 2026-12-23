@@ -141,7 +141,7 @@ async function main() {
     const ia = await porIa(cfg, pr, arquivos.filter((f) => r.arquivosDeTela.includes(f.filename)), r);
     if (ia) { r.telas = ia; r.roteiroPor = `ia:${cfg.ia.provedor}/${cfg.ia.modelo}`; } else r.roteiroPor = "regras";
   }
-  const roteiro = { ...r, motivo, pr: a.pr ? Number(a.pr) : null, titulo: pr.title, tamanho: cfg.tamanho, antes_url: cfg.antes_url || "", local: cfg.local };
+  const roteiro = { ...r, motivo, pr: a.pr ? Number(a.pr) : null, titulo: pr.title, tamanho: cfg.tamanho, antes_url: cfg.antes_url || "", local: cfg.local, mascaras: cfg.comparar?.mascaras ?? [] };
   mkdirSync(dirname(saida), { recursive: true });
   writeFileSync(saida, JSON.stringify(roteiro, null, 2));
   console.log(`${motivo}. Telas: ${r.telas.map((t) => t.nome).join(", ") || "nenhuma"}`);

@@ -72,6 +72,10 @@ O que vai para o projeto:
 | `observabilidade/metricas-fluxo.mjs` | Lê PRs, execuções do gate e issues; grava `metricas.json` |
 | `observabilidade/custo-ia.mjs` | Soma o custo de IA que a skill `orquestrar-ias` põe no corpo de cada PR (aba IA do painel) |
 | `observabilidade/qualidade.mjs` | Índices de qualidade: placar por IA (aba IA) e nota de cada RFC/ADR (aba Decisões) |
+| `observabilidade/coletar.mjs` | Junta, sem IA, os logs do Loki, a issue e os PRs, cercados como dado não confiável |
+| `observabilidade/publicar.mjs` | Confere, sem IA, o que a IA escreveu e abre a issue e o PR; recusa mudança em arquivo protegido |
+| `observabilidade/saida-segura.mjs` | O que o `publicar.mjs` usa para recusar arquivo protegido e limpar o texto |
+| `observabilidade/nao-confiavel.mjs` | A cerca usada pelos dois |
 | `observabilidade/painel/` | Painel próprio em React (Vite + Ant Design): código-fonte. O workflow faz `npm ci`, o build e publica no GitHub Pages |
 | `.github/workflows/observabilidade-metricas.yml` | Segunda 8h: métricas, painel, IA se a régua estourar, issue |
 | `.github/workflows/observabilidade-incidente.yml` | Alerta do Grafana → IA lê o Loki e abre PR de correção com `precisa-humano` |
@@ -145,5 +149,9 @@ Só o que ainda falta neste repo:
    e `LOKI_TOKEN` no GitHub. Um Loki só na sua máquina não é alcançável pelo GitHub Actions: o agente
    de incidente precisa de um Loki publicado (servidor ou Grafana Cloud).
 5. Se o app ainda não expõe métricas: aprovar a dependência da stack.
-6. Postmortem: nada a configurar além do secret do item 1. Quando um incidente for fechado, revise
+6. Para o PR de correção e o do postmortem dispararem o quality gate: o GitHub App ou o token da skill
+   `release` (`RELEASE_APP_ID` + `RELEASE_APP_KEY`, ou `RELEASE_TOKEN`). Sem ele, o PR é aberto com o
+   token padrão, que não dispara workflows: ligue Settings › Actions › General › "Allow GitHub Actions
+   to create and approve pull requests" e, em cada PR desses, feche e reabra.
+7. Postmortem: nada a configurar além do secret do item 1. Quando um incidente for fechado, revise
    o PR do postmortem e, para cada issue `aprendizado-gate`, rode `/registrar-aprendizado`.

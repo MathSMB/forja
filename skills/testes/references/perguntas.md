@@ -19,6 +19,10 @@ em uma frase. Dentro do gate, elas entram na rodada de testes da entrevista dele
    Padrão: quando o mesmo teste falhar e passar sem mudança no código em 2 commits nos últimos 14
    dias. Uma vez só pode ser acaso; duas já pedem atenção.
 
+7. **Existe algo que não pode ficar mais lento (uma conta pesada, uma busca, uma rota de API)?**
+   Padrão: deixar a comparação de desempenho desligada. Se existir, proponha de 1 a 5 benchmarks do que já
+   pesa e o limite de 20% no P99. Como ligar: `desempenho.md`.
+
 ## Quando o usuário não souber responder
 
-Use os valores padrão (80%, 60% e 2 repetições em 14 dias), deixe o e2e só avisando e registre no relatório final.
+Use os valores padrão (80%, 60% e 2 repetições em 14 dias), deixe o e2e só avisando e o desempenho desligado, e registre no relatório final.
