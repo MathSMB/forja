@@ -168,8 +168,49 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
-  publicar:
+  # Compara com a tela aprovada (design/referencia/ do PR) ou com a principal. Vermelho trava o merge
+  # automático. A imagem do PR é só dado: o script e o limite vêm da branch principal.
+  comparar-telas:
     needs: [roteiro, gravar]
+    if: ${{ always() && needs.roteiro.outputs.gravar == 'sim' && needs.gravar.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: demo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+          sparse-checkout: design/referencia
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: demo-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/demo
+      - name: Comparar pixel a pixel
+        run: |
+          mkdir -p "$RUNNER_TEMP/demo"
+          node demo/comparar.mjs --pasta "$RUNNER_TEMP/demo" --referencia pr/design/referencia
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: demo-comparacao-${{ github.event.pull_request.number }}
+          path: |
+            ${{ runner.temp }}/demo/comparacao.json
+            ${{ runner.temp }}/demo/referencia-*.png
+            ${{ runner.temp }}/demo/diferenca-*.png
+          retention-days: 30
+          if-no-files-found: ignore
+
+  publicar:
+    needs: [roteiro, gravar, comparar-telas]
     if: ${{ always() && needs.roteiro.outputs.gravar == 'sim' && needs.gravar.result != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -186,6 +227,11 @@ jobs:
         continue-on-error: true
         with:
           name: demo-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/demo
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: demo-comparacao-${{ github.event.pull_request.number }}
           path: ${{ runner.temp }}/demo
       - name: Guardar e comentar no PR
         env:

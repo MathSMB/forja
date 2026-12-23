@@ -146,8 +146,8 @@ test("mergeSempreHumano: o robô de merge só avisa", { skip: process.platform =
     const d = nova(), bin = nova(), log = join(bin, "log"); writeFileSync(log, "");
     cpSync(resolve("skills/setup-quality-gate/templates/quality"), join(d, "quality"), { recursive: true });
     writeFileSync(join(d, "quality/gate.config.json"), JSON.stringify(mergeSempreHumano === undefined ? {} : { mergeSempreHumano }));
-    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\necho "$*" >> ${log}\ncase "$1 $2" in "pr list") echo 9;; "pr view") case "$*" in *comments*) ;; *) echo '{"isDraft":false,"labels":[],"headRefOid":"abc","additions":1,"deletions":1}';; esac;; "api "*) printf 'modified\\t${arquivo}\\n';; esac\n`); chmodSync(join(bin, "gh"), 0o755);
-    const r = spawnSync("bash", ["-c", passo], { cwd: d, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", SHA: "abc" } });
+    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\necho "$*" >> ${log}\ncase "$1 $2" in "pr list") echo 9;; "pr view") case "$*" in *comments*) ;; *) echo '{"isDraft":false,"labels":[],"headRefOid":"abc","additions":1,"deletions":1}';; esac;; "api "*) case "$*" in *actions/runs*) echo '{"workflow_runs":[{"name":"quality-gate","status":"completed","conclusion":"success","run_number":1}]}'; exit;; *check-runs*) exit;; esac; printf 'modified\\t${arquivo}\\n';; esac\n`); chmodSync(join(bin, "gh"), 0o755);
+    const r = spawnSync("bash", ["-c", passo], { cwd: d, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", SHA: "abc", TOKEN_LEITURA: "t" } });
     assert.equal(r.status, 0, r.stderr); return readFileSync(log, "utf8");
   };
   assert.match(merge(false, "docs/a.md"), /pr merge 9/); assert.match(merge(undefined, "src/x.js"), /pr merge 9/);

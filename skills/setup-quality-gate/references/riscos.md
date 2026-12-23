@@ -35,6 +35,10 @@ decidir o risco: é a lista que decide, sempre do mesmo jeito.
    `arquivoNovo` são as pastas em que **criar** arquivo pede o seu olho (os componentes do design system);
    `qualquerMudanca`, as que pedem em qualquer mudança (`design/referencia/`, a imagem aprovada das telas).
 
+7. **Telas comparadas** (skill `gravar-demo`): tela diferente da referência acima do limite deixa o check
+   `comparar-telas` vermelho, e o robô não faz o merge. Trocar a referência em `design/referencia/` cai na
+   regra 6. O merge feito por você é a aprovação.
+
 ## Cuidados
 
 - **Código compartilhado fica no nível do mais sensível que o usa.** Se o financeiro importa

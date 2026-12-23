@@ -26,7 +26,7 @@ grava() {
 }
 
 grava .github/workflows/demo-pr.yml < "$ORIGEM/.github/workflows/demo-pr.yml"
-for f in roteiro.mjs gravar.mjs comentario.mjs subir.sh editar.sh publicar.sh; do
+for f in roteiro.mjs gravar.mjs comentario.mjs comparar.mjs aceitar-tela.sh subir.sh editar.sh publicar.sh; do
   grava "demo/$f" < "$ORIGEM/demo/$f"
 done
 

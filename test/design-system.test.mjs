@@ -38,8 +38,8 @@ test("design system: o robô não faz merge de componente novo", { skip: process
   const p = projeto(); p.roda();
   const merge = (status) => {
     const bin = nova(), log = join(bin, "log"); writeFileSync(log, "");
-    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\necho "$*" >> ${log}\ncase "$1 $2" in "pr list") echo 9;; "pr view") echo '{"isDraft":false,"labels":[],"headRefOid":"abc","additions":1,"deletions":1}';; "api "*) printf '${status}\\tsrc/components/ui/Novo.tsx\\n';; esac\n`); chmodSync(join(bin, "gh"), 0o755);
-    const r = spawnSync("bash", ["-c", passo], { cwd: p.d, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", SHA: "abc" } });
+    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\necho "$*" >> ${log}\ncase "$1 $2" in "pr list") echo 9;; "pr view") echo '{"isDraft":false,"labels":[],"headRefOid":"abc","additions":1,"deletions":1}';; "api "*) case "$*" in *actions/runs*) echo '{"workflow_runs":[{"name":"quality-gate","status":"completed","conclusion":"success","run_number":1}]}'; exit;; *check-runs*) exit;; esac; printf '${status}\\tsrc/components/ui/Novo.tsx\\n';; esac\n`); chmodSync(join(bin, "gh"), 0o755);
+    const r = spawnSync("bash", ["-c", passo], { cwd: p.d, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", SHA: "abc", TOKEN_LEITURA: "t" } });
     assert.equal(r.status, 0, r.stderr); return readFileSync(log, "utf8");
   };
   assert.match(merge("added"), /--add-label precisa-humano[\s\S]*- `src\/components\/ui\/Novo\.tsx`/); assert.doesNotMatch(merge("added"), /pr merge/);
