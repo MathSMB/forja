@@ -8,7 +8,7 @@ description: "Use só quando o usuário chamar /rfc: escreve e documenta RFCs no
 Responda e escreva em português. Documentação em nível de desenvolvedor, mas explicada para um júnior entender. Em dúvida, pergunte; não decida sozinho.
 
 ## Fluxo
-grill -> PRD -> RFC -> ADR -> issues -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
+grill -> PRD -> RFC -> ADR -> issues -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
 
 ## 0. Preparar
 - Confirme pasta e repo no GitHub (se faltar, sugira e crie só após confirmação).
@@ -48,6 +48,7 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 - Registre como ADR as decisões marcadas "Vira ADR" no grill (difícil de reverter, estranha sem contexto e com alternativa real); as demais ficam só no registro de decisões. ADR em `docs/adr/ADR-NNNN-titulo.md`: contexto, decisão, análise de impacto (mesma tabela 2x2), consequências esperadas, status, link para a RFC. Se substitui outra ADR, marque a antiga como Substituída e linke as duas.
 - **Registro de decisões**: adicione uma linha em `docs/decisoes.md` (tabela: Data | Decisão | Quem decidiu | Motivo | Link ADR/RFC | Status). É a linha do tempo única da evolução do produto.
 - Quebre o plano de entrega em issues no GitHub (título, contexto, critérios de aceite, links, labels), mantendo painel local e GitHub iguais se houver. Cada PR da entrega cita o número no corpo (`RFC-0003`, `ADR-0007`): é assim que o painel liga bugs, incidentes e prazo à decisão.
+- Cada issue que for funcionalidade nova ganha uma spec antes do código, com a skill `spec`: a RFC decide a estrutura, a spec diz como saber que aquela funcionalidade ficou pronta.
 - Ideias fora do escopo vão para "Para depois".
 - Atualize o índice de docs/README.
 

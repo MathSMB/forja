@@ -102,7 +102,7 @@ git push -q origin "HEAD:refs/heads/$RAMO"
   echo; echo "Rascunho: confira se é mesmo ele. Se for, marque como pronto e o quality gate julga como qualquer PR. Se preferir corrigir, feche este e abra um \`fix: ...\`."
   echo; echo "Atenção: o revert desfaz só o código. Se o PR tinha migração de banco, veja se ela precisa de outra."
   [ "${TOKEN_DISPARA_GATE:-true}" != false ] || { echo; echo "> Este PR saiu com o token padrão do GitHub, que não dispara o gate. Marcar como pronto (\"Ready for review\") já faz ele rodar."; }
-  echo; echo "Fixes #$ISSUE"; echo; echo "RFC/ADR: n/a"
+  echo; echo "Fixes #$ISSUE"; echo; echo "RFC/ADR: n/a"; echo "Spec: n/a"
 } > "$CORPO"
 if PR_URL="$(gh pr create --repo "$R" --draft --head "$RAMO" --title "revert: ${TITULO:-PR #$PROVAVEL}" --body-file "$CORPO")"; then
   nota "Revert preparado em rascunho: $PR_URL"

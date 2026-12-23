@@ -14,5 +14,9 @@
     "campo": "RFC/ADR:",
     "pastasDocs": ["__PASTA_ADR__", "__PASTA_RFC__"],
     "exigirCampo": false
+  },
+  "spec": {
+    "campo": "Spec:",
+    "exigirCampo": true
   }
 }

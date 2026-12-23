@@ -15,7 +15,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `registrar-aprendizado` | Verifica o PR, decide e faz o merge por risco |
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
-| 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `features` | Do mercado à decisão registrada |
+| 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `spec`, `features` | Do mercado à decisão registrada |
 | 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
@@ -42,6 +42,7 @@ O gate morava antes no repositório `quality-gate-skill`; agora tudo fica aqui.
 ```text
 brainstorm: grill curto (o que você quer) → pesquisa → relatório → grill curto (o que escolhe)
 rfc:        grill completo (todas as decisões) → PRD → RFC → ADR → issues
+spec:       uma funcionalidade → proposta + cenários (contrato) + tarefas → você aprova → código
 ```
 
 Pesquisa descobre fatos; o grill tira as decisões. Ele é uma skill só, usada pelas outras duas, e

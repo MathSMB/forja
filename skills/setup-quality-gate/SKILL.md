@@ -149,12 +149,13 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `.github/workflows/auto-merge.yml` | igual | Nada, além de conferir o nome do workflow do gate |
 | `.github/workflows/amostragem-semanal.yml` | igual | Nada |
 | `.github/workflows/resumo-rfc-adr.yml` | igual | `paths:` com as pastas de RFC/ADR |
-| `.github/pull_request_template.md` | igual | Se já existir, mescle: a primeira linha precisa ser `RFC/ADR:` |
+| `.github/pull_request_template.md` | igual | Se já existir, mescle: a primeira linha precisa ser `RFC/ADR:` e a segunda `Spec:` |
 | `.claude/skills/conferir-adr/SKILL.md` | igual | Nada |
 | `.claude/skills/resumo-adr/SKILL.md` | igual | Nada |
 | `quality/intencao.mjs` | igual | Nada |
+| `quality/spec.mjs` | igual | Nada: lê o campo `Spec:` e valida a spec citada |
 | `quality/nao-confiavel.mjs` | igual | Nada: cerca o texto do PR antes de a IA ler |
-| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo` |
+| `quality/gate.config.json` | igual | `skillRepo` (de onde a skill veio), branch, pastas de código, extensões, limite de linhas e caminhos dos relatórios (`reports`; em monorepo, um relatório por pacote); `intencao.pastasDocs` e `intencao.exigirCampo`; `spec.exigirCampo` |
 | `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
@@ -170,7 +171,7 @@ Depois, faça o passo 5 da skill `testes` e o da skill `seguranca`, nesta mesma 
 autorização, o README de regressão e os blocos do `CLAUDE.md` de cada um, já sem o bloco
 `pull_request`. O `quality-gate.yml` depende desses dois arquivos: sem eles, o gate não roda.
 
-Copie também as skills `babysit-pr` e `registrar-aprendizado` para `.claude/skills/` se ainda não
+Copie também as skills `spec` (bloco 4), `babysit-pr` e `registrar-aprendizado` para `.claude/skills/` se ainda não
 estiverem no projeto (vêm no mesmo bloco da Forja: `npx github:MathSMB/forja init --blocos qualidade`). Em
 `quality/gate.config.json`, preencha `skillRepo` com o repositório de onde a skill foi instalada.
 
@@ -227,7 +228,8 @@ Antes de abrir o PR, prove que funciona:
    e um `Write` de arquivo novo em `tests/regression/` (libera).
 7. Teste o leitor do campo RFC/ADR:
    `PR_BODY="RFC/ADR: docs/adr/0001-x.md" node quality/intencao.mjs` deve dar `status=link`;
-   com `RFC/ADR: n/a`, `status=na`.
+   com `RFC/ADR: n/a`, `status=na`. E o da spec:
+   `PR_BODY="Spec: n/a" node quality/spec.mjs campo` deve dar `status=na` e `falhar=false`.
 8. Confira que os três workflows são YAML válido e que o `quality-gate.yml` aponta para
    `./.github/workflows/testes.yml` e `./.github/workflows/seguranca.yml`, que existem e só têm
    `workflow_call` como gatilho.

@@ -24,7 +24,7 @@ test("instala só o bloco pedido, nas duas pastas, com a grill ao lado", () => {
   const r = roda(d, "init", "--blocos", "decisao");
   assert.equal(r.status, 0, r.stderr);
   for (const p of [".claude/skills", ".agents/skills"])
-    assert.deepEqual(readdirSync(join(d, p)).sort(), ["brainstorm", "features", "grill", "rfc"]);
+    assert.deepEqual(readdirSync(join(d, p)).sort(), ["brainstorm", "features", "grill", "rfc", "spec"]);
 });
 
 test("--ia limita o destino e _gitignore volta a ser .gitignore", () => {

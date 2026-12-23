@@ -41,6 +41,11 @@ para o caso. Nesse caso:
 - Se o gate disser que o PR fugiu do documento: corrija o código. Se a decisão do documento ficou velha, não mude o documento sozinho: explique no PR e aplique `precisa-humano`.
 - Ao escrever RFC/ADR: critério de aceite testável (número, não adjetivo), não objetivos e exemplos concretos.
 
+### Spec: o contrato vem antes do código
+- Funcionalidade nova começa pela skill `spec`: proposta, cenários (caminho feliz e bordas) e tarefas em `openspec/changes/<nome>/`, aprovados antes do código.
+- A segunda linha do PR é `Spec: openspec/changes/<nome>`, ou `Spec: n/a` para correção e mudança pequena.
+- Cada cenário vira pelo menos um teste. Nunca mude o contrato para o código passar: se um cenário estiver errado, pare e peça aprovação.
+
 ### Como trabalhar
 1. Crie uma branch por tarefa e faça PRs pequenos (até ~300 linhas).
 2. Rode os testes localmente antes de abrir o PR.

@@ -87,7 +87,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 | `.github/workflows/auto-merge.yml` | Robô de merge por risco |
 | `.github/workflows/amostragem-semanal.yml` | Toda segunda sorteia PRs de médio risco para você revisar |
 | `.github/workflows/resumo-rfc-adr.yml` | Resume em uma tela um RFC/ADR novo ou alterado |
-| `.github/pull_request_template.md` | Primeira linha `RFC/ADR:` |
+| `.github/pull_request_template.md` | Primeira linha `RFC/ADR:`, segunda `Spec:` |
 | `quality/` | Config, lista de risco, classificador, catraca, coletor de métricas, baseline |
 | `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge, não lê `.env`, não manda dado para domínio fora da lista |
 | `.claude/skills/conferir-adr/`, `resumo-adr/` | Skills que rodam no CI (veja o [índice](../README.md#skills-que-vão-para-o-projeto)) |
@@ -108,6 +108,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 - [`babysit-pr`](babysit-pr.md): corrige o PR até ficar verde.
 - [`registrar-aprendizado`](registrar-aprendizado.md): leva o que o gate errou para o projeto ou para a Forja.
 - [`rfc`](rfc.md): o PR que cita `RFC-NNNN` é conferido contra o documento.
+- [`spec`](spec.md): o PR cita a spec no campo `Spec:`; o gate confere se ela existe e está completa.
 - [`observabilidade`](observabilidade.md): só lê os rastros do gate (labels, execuções, merges) e mostra no painel.
 - [`release`](release.md): o PR de release passa pelo gate como qualquer PR.
 

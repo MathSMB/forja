@@ -1,4 +1,5 @@
 RFC/ADR: <!-- caminho do documento que este PR implementa (ex.: docs/adr/0007-filas.md). Use n/a para mudança pequena sem decisão nova. -->
+Spec: <!-- pasta da spec que este PR implementa (ex.: openspec/changes/adiciona-cupom). Use n/a para correção ou mudança pequena. -->
 
 ## O que muda
 <!-- 1 a 3 frases -->

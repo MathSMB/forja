@@ -72,6 +72,7 @@ Responder o grill, revisar o PR de docs e dizer quando a RFC está aprovada.
 
 ## Conversa com outras skills
 
+- [`spec`](spec.md): depois da RFC, cada funcionalidade ganha o seu contrato antes do código.
 - [`grill`](grill.md): fecha as decisões antes de escrever.
 - [`brainstorm`](brainstorm.md): pode entregar o resumo de partida.
 - [`setup-quality-gate`](setup-quality-gate.md): o campo `RFC/ADR:` do PR é conferido contra o documento.

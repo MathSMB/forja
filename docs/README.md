@@ -17,8 +17,8 @@ para pessoas e para IAs que precisam descobrir qual skill usar.
 A mesma coisa em texto, para quem lê sem imagem:
 
 ```text
- ideia ──► brainstorm ──► rfc ──────────► código ──► commit ──► PR ──► preview (deploy) ──► gravar-demo
-            (pesquisa)    (PRD, RFC, ADR)   │                    │     (prints de antes/depois e vídeo no PR)
+ ideia ──► brainstorm ──► rfc ──► spec ─► código ──► commit ──► PR ──► preview (deploy) ──► gravar-demo
+            (pesquisa)    (decisões) (contrato) │                    │     (prints de antes/depois e vídeo no PR)
               └── grill ──┘                 │ orquestrar-ias     ▼
                 (decisões)                  │ (divide entre IAs) quality gate: testes + seguranca + decisão
                                             │                    │  vermelho → babysit-pr
@@ -59,6 +59,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | [brainstorm](skills/brainstorm.md) | Estudo de produto com pesquisa real e stack por camada | `/brainstorm <ideia>` |
 | [grill](skills/grill.md) | Entrevista em rodadas, com recomendação, até fechar as decisões | `/grill` |
 | [rfc](skills/rfc.md) | PRD, RFC, ADR, registro de decisões, issues e revisão pós-implementação | (`/rfc`) |
+| [spec](skills/spec.md) | Proposta, contrato em cenários e tarefas de uma funcionalidade, aprovados antes do código | `/spec <funcionalidade>` |
 | [features](skills/features.md) | Quadro do que foi feito e do que falta, por fase | `/features` |
 
 ### 5 · Rotina de desenvolvimento
@@ -89,6 +90,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | "Quero fazer um app tipo X", "pesquisa essa ideia" | [brainstorm](skills/brainstorm.md) |
 | "Me questiona", "testa essa ideia", fechar decisões | [grill](skills/grill.md) |
 | Mudança grande, de arquitetura ou de stack | [rfc](skills/rfc.md) |
+| Uma funcionalidade: critérios de aceite, contrato, plano | [spec](skills/spec.md) |
 | "O que foi feito e o que falta?" | [features](skills/features.md) |
 | "Commita", "abre o PR" | [commit](skills/commit.md) |
 | "Cuida desse PR até ficar verde" | [babysit-pr](skills/babysit-pr.md) |

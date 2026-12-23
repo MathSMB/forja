@@ -80,6 +80,7 @@ Faça uma lista do que precisa mudar, separando por causa:
 | Semgrep | Corrija o padrão apontado (consulta parametrizada, escape de HTML etc.) |
 | Intenção: o PR fugiu do RFC/ADR | Leia o comentário da conferência. Corrija o código para seguir o documento. Se a decisão do documento ficou velha, não mude o documento: `precisa-humano` |
 | Intenção: campo `RFC/ADR:` obrigatório ausente | Preencha a primeira linha da descrição do PR (`gh pr edit <número> --body-file ...`) com o caminho do documento ou `n/a` |
+| Intenção: campo `Spec:` ausente ou spec com erro | Preencha a segunda linha com `openspec/changes/<nome>` ou `n/a`; erro na spec: `node quality/spec.mjs validar <pasta>` diz o que falta. Corrigir a forma pode; mudar um cenário, não |
 | Comentário de revisor | Faça a mudança pedida, ou responda explicando por que não |
 
 Antes de corrigir, separe: **o problema é do código ou do gate?** É do gate quando a falha não

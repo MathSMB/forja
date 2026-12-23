@@ -46,6 +46,10 @@ cobertura e mutação, e2e agora ou depois, rotas públicas, revisão de seguran
     Assinatura: `CLAUDE_CODE_OAUTH_TOKEN`, gerado com `claude setup-token`. Padrão: a assinatura,
     se o usuário tiver plano Pro, Max ou superior.
 
+12. **Toda funcionalidade nova vem com spec aprovada antes do código?**
+    Padrão: sim. O campo `Spec:` é obrigatório no PR (`spec.exigirCampo: true`), e `n/a` vale para correção
+    e mudança pequena. Quem escreve a spec é a skill `spec`.
+
 ## Quando o usuário não souber responder
 
 Escolha o lado mais seguro e registre no relatório final:

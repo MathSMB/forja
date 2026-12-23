@@ -14,6 +14,7 @@
     "REVIEW.md",
     "__PASTA_ADR__/",
     "__PASTA_RFC__/",
+    "openspec/",
     "__ALTO_RISCO_DO_PROJETO__"
   ],
   "medio": [
@@ -27,6 +28,9 @@
   ],
   "apenasAdicao": [
     "tests/regression/"
+  ],
+  "excecoes": [
+    "openspec/changes/*/tasks.md"
   ],
   "limiteLinhas": 300
 }
