@@ -75,10 +75,22 @@ jobs:
           fi
 
           LINHAS=$(jq '.additions + .deletions' <<< "$INFO")
-          NIVEL=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate \
-                    --jq '.[] | "\(.status)\t\(.filename)"' \
-                  | QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS")
+          ARQUIVOS=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')
+          NIVEL=$(QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS" <<< "$ARQUIVOS")
           echo "PR #$PR: risco $NIVEL ($LINHAS linhas)."
+
+          # "precisaHumano" no risk-paths.json: componente novo do design system, referência das telas.
+          # Vale mesmo em risco baixo ou médio. A label fica, e daqui em diante o merge é da pessoa.
+          PEDE=$(node quality/risk.mjs --humano <<< "$ARQUIVOS")
+          if [ -n "$PEDE" ]; then
+            # shellcheck disable=SC2016 # os acentos graves são de markdown, não de comando
+            LISTA=$(head -n 20 <<< "$PEDE" | sed 's/`//g; s/.*/- `&`/')
+            gh pr edit "$PR" --add-label precisa-humano
+            gh pr comment "$PR" --body "**Precisa do seu olho.** O gate passou, mas o PR cria componente no design system ou muda a referência das telas. Veja se faz sentido e faça o merge você mesmo.
+
+          $LISTA"
+            exit 0
+          fi
 
           # mergeSempreHumano (quality/gate.config.json da principal): o robô só avisa, e todo merge é seu.
           SEMPRE_HUMANO=$(jq -r '.mergeSempreHumano == true' quality/gate.config.json)

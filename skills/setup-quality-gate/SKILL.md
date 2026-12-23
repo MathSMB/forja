@@ -169,6 +169,16 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `CLAUDE.quality.md` | anexar ao fim do `CLAUDE.md` | Se não houver `CLAUDE.md`, crie com este conteúdo |
 | `REVIEW.md` | igual | Regras específicas que surgiram na entrevista |
 
+**Design system:** se a entrevista achou um, rode na raiz do projeto, com os modelos já copiados
+(`${CLAUDE_SKILL_DIR}` é a pasta deste arquivo):
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/design-system.mjs" --componentes <pasta> --tokens <arquivo>   # --duas-propostas se pediu
+```
+
+Ele escreve a regra no `REVIEW.md` e no `CLAUDE.md` e ajusta o `quality/risk-paths.json`. Sem argumento,
+procura sozinho (inclusive o `design/tokens.json` da skill `design`). Projeto sem design system fica como está.
+
 Depois, faça o passo 5 da skill `testes` e o da skill `seguranca`, nesta mesma branch, no modo
 "dentro do gate": eles instalam `testes.yml`, `seguranca.yml`, o `stryker.config.mjs`, o teste de
 autorização, o README de regressão e os blocos do `CLAUDE.md` de cada um, já sem o bloco

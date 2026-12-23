@@ -41,6 +41,7 @@ Job decisao: junta tudo e roda a catraca (nenhuma métrica pode piorar)
 Robô de merge (script, sem IA) consulta a lista de risco
       ├── baixo → merge
       ├── médio → merge + label risco-medio (entra no sorteio de segunda)
+      ├── componente novo no design system → label precisa-humano e espera você
       └── alto  → comenta "aguardando revisão humana" e espera você
       (com mergeSempreHumano: true, espera você em todos)
 ```
@@ -113,6 +114,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 - [`testes`](testes.md) e [`seguranca`](seguranca.md): as verificações que o gate chama.
 - [`babysit-pr`](babysit-pr.md): corrige o PR até ficar verde.
 - [`registrar-aprendizado`](registrar-aprendizado.md): leva o que o gate errou para o projeto ou para a Forja.
+- [`design`](design.md): cria os tokens. Com um design system no projeto, o gate cobra o uso dos componentes e tokens, e componente novo espera você.
 - [`issue-para-pr`](issue-para-pr.md): abre os PRs a partir de issues; quem julga e decide continua sendo o gate.
 - [`rfc`](rfc.md): o PR que cita `RFC-NNNN` é conferido contra o documento.
 - [`spec`](spec.md): o PR cita a spec no campo `Spec:`; o gate confere se ela existe e está completa.

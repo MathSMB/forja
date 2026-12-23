@@ -32,5 +32,11 @@
   "excecoes": [
     "openspec/changes/*/tasks.md"
   ],
+  "precisaHumano": {
+    "arquivoNovo": [],
+    "qualquerMudanca": [
+      "design/referencia/"
+    ]
+  },
   "limiteLinhas": 300
 }

@@ -31,6 +31,10 @@ decidir o risco: é a lista que decide, sempre do mesmo jeito.
    Já vem com `openspec/changes/*/tasks.md`: marcar uma tarefa pronta não muda o contrato. O resto de
    `openspec/` é alto, porque o contrato só muda com você aprovando.
 
+6. `precisaHumano`: tira o PR do merge automático, seja qual for o risco, com a label `precisa-humano`.
+   `arquivoNovo` são as pastas em que **criar** arquivo pede o seu olho (os componentes do design system);
+   `qualquerMudanca`, as que pedem em qualquer mudança (`design/referencia/`, a imagem aprovada das telas).
+
 ## Cuidados
 
 - **Código compartilhado fica no nível do mais sensível que o usa.** Se o financeiro importa
@@ -57,6 +61,8 @@ decidir o risco: é a lista que decide, sempre do mesmo jeito.
 | `src/api/` | Médio | Contrato com quem consome a API |
 | `src/regras/` | Médio | Regra de negócio |
 | `src/components/` | Baixo | Visual |
+| `src/components/ui/` (design system) | Baixo para mudar; componente novo espera você | Evita componente repetido |
+| `design/tokens.json` | Médio | Muda a cara de todas as telas |
 | `docs/` | Baixo | Documentação |
 
 ## Como a lista evolui

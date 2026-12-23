@@ -10,6 +10,10 @@
 //
 // Saída: baixo | medio | alto
 //
+// Com --humano no lugar do número, imprime os arquivos que pedem o olho de uma pessoa, seja qual for o
+// risco ("precisaHumano" no config): componente novo do design system, imagem de referência das telas.
+// O robô de merge põe a label precisa-humano quando a lista não é vazia.
+//
 // Regras:
 //   1. Pastas de "apenasAdicao" (ex.: tests/regression/): arquivo NOVO é baixo risco;
 //      alterar ou apagar um que já existe é alto risco.
@@ -30,7 +34,8 @@ const cfg = JSON.parse(readFileSync('quality/risk-paths.json', 'utf8'));
 const apenasAdicao = cfg.apenasAdicao ?? [];
 const excecoes = (cfg.excecoes ?? []).map((x) =>
   new RegExp(`^${x.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`));
-const linhas = Number(process.argv[2] ?? 0);
+const soHumano = process.argv[2] === '--humano';
+const linhas = soHumano ? 0 : Number(process.argv[2] ?? 0);
 
 const arquivos = readFileSync(0, 'utf8')
   .split('\n')
@@ -50,6 +55,16 @@ function nivelDoArquivo({ status, caminho }) {
   if (cfg.medio.some((item) => casa(caminho, item))) return 1;
   if (cfg.baixo.some((item) => casa(caminho, item))) return 0;
   return 1;
+}
+
+if (soHumano) {
+  const { arquivoNovo = [], qualquerMudanca = [] } = cfg.precisaHumano ?? {};
+  // renamed conta como novo: mover um componente para a pasta também é criar um componente lá
+  const pede = ({ status, caminho }) =>
+    qualquerMudanca.some((i) => casa(caminho, i)) || (['added', 'renamed', 'copied'].includes(status) && arquivoNovo.some((i) => casa(caminho, i)));
+  const lista = arquivos.filter(pede).map((a) => a.caminho);
+  if (lista.length) console.log(lista.join('\n'));
+  process.exit(0);
 }
 
 let nivel = Math.max(0, ...arquivos.map(nivelDoArquivo));
