@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { aprovou, barrar, montarPlano, pedeTurno } from "../skills/tempo/scripts/tempo.mjs";
+
+const item = (titulo, extra = {}) => ({ titulo, porque: "serve", tipo: "correcao", ...extra });
+const plano = (extra = {}) => ({ horas: 2, objetivo: "vender", testes: "node --test", naoQuebrar: [], foraDeEscopo: [], dependeDeVoce: [], blocos: [{ pronto: "ok", itens: [item("Soma errada")] }], ...extra });
+
+// Projeto com a skill instalada e os ganchos chamados à mão, como o Claude Code faz.
+function projeto() {
+  const d = mkdtempSync(join(tmpdir(), "forja-tempo-"));
+  const git = (...a) => { const r = spawnSync("git", ["-c", "commit.gpgsign=false", ...a], { cwd: d, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); };
+  const grava = (f, t) => { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); };
+  git("init", "-q", "-b", "main"); git("config", "user.name", "Ana"); git("config", "user.email", "ana@exemplo.test");
+  for (const s of ["tempo", "registrar-aprendizado", "spec"]) cpSync(`skills/${s}`, join(d, ".claude/skills", s), { recursive: true });
+  grava("soma.mjs", "export const soma = (a, b) => a - b;\n");
+  grava("base.test.mjs", "import { test } from 'node:test';\ntest('base', () => {});\n");
+  git("add", "-A"); git("commit", "-qm", "chore: base"); git("checkout", "-qb", "feat/turno");
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: d, HOME: d, USERPROFILE: d };
+  delete env.NODE_TEST_CONTEXT;
+  const S = join(d, ".claude/skills/tempo/scripts/tempo.mjs");
+  const t = (...a) => { const r = spawnSync(process.execPath, [S, ...a], { cwd: d, env, encoding: "utf8" }); return { ...r, tudo: r.stdout + r.stderr }; };
+  const gancho = (e) => spawnSync(process.execPath, [S, "gancho"], { cwd: d, env, encoding: "utf8", input: JSON.stringify({ cwd: d, ...e }) });
+  const fala = (prompt) => gancho({ hook_event_name: "UserPromptSubmit", prompt }).stdout;
+  const bash = (command) => gancho({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } });
+  const arq = () => join(d, "docs/forja/tempo", readdirSync(join(d, "docs/forja/tempo")).find((f) => f.endsWith(".json")));
+  const estado = () => JSON.parse(readFileSync(arq(), "utf8"));
+  const mexer = (f) => { const e = estado(); f(e); writeFileSync(arq(), JSON.stringify(e)); };
+  const planejar = (p = plano()) => { writeFileSync(join(d, ".git/plano.json"), JSON.stringify(p)); return t("planejar", ".git/plano.json"); };
+  const abrir = (p) => { assert.equal(planejar(p).status, 0); fala("aprovado"); bash("node .claude/skills/tempo/scripts/tempo.mjs comecar"); const r = t("comecar"); assert.equal(r.status, 0, r.tudo); return r; };
+  return { d, git, grava, t, gancho, fala, bash, estado, mexer, planejar, abrir };
+}
+const TESTE_SOMA = "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { soma } from './soma.mjs';\ntest('soma', () => assert.equal(soma(2, 2), 4));\n";
+const REVISAO = ["--seguranca", "não abre rota nem dado novo", "--volume", "função pura, sem consulta", "--simultaneo", "sem estado compartilhado", "--arquitetura", "uma função só, sem repetição"];
+
+test("plano: revisão a cada 3 itens e no fim do bloco; recusa o que não cabe ou não serve ao objetivo", () => {
+  const t = montarPlano(plano({ blocos: [{ pronto: "ok", itens: ["a", "b", "c", "d"].map((x) => item(x)) }] }));
+  assert.deepEqual(t.blocos[0].itens.map((i) => i.tipo), ["correcao", "correcao", "correcao", "revisao", "correcao", "revisao"]);
+  const ruim = (p, r) => assert.throws(() => montarPlano(p), r);
+  ruim(plano({ horas: 12 }), /máximo é 10/);
+  ruim(plano({ horas: 3, blocos: [1, 2, 3].map((n) => ({ pronto: "ok", itens: [item(`i${n}`)] })) }), /não cabem em 3h/);
+  ruim(plano({ blocos: [{ pronto: "ok", itens: [{ titulo: "Feriados" }] }] }), /falta "porque"/);
+  ruim(plano({ testes: "" }), /testes/);
+});
+
+test("lê a fala do usuário: aprovação limpa e pedido de trabalho longo", () => {
+  for (const s of ["aprovado", "Sim", "pode começar", "Aprovado, manda ver"]) assert.ok(aprovou(s), s);
+  for (const s of ["não", "sim, mas troca o bloco 2", "aprovado?", "pode ir, só que antes tira os feriados", "que horas são"]) assert.ok(!aprovou(s), s);
+  for (const s of ["desenvolve por 4 horas", "Você tem 2 horas, vai implementando", "fica 3h trabalhando sozinho"]) assert.ok(pedeTurno(s), s);
+  for (const s of ["a loja abre 8 horas por dia", "implementa o login"]) assert.ok(!pedeTurno(s), s);
+});
+
+test("travas: merge, push na principal, push forçado e arquivo do turno; o resto passa", () => {
+  const t = { estado: "aberto", blocos: [{ itens: [] }] };
+  const b = (command) => barrar(t, { tool_name: "Bash", tool_input: { command } });
+  for (const c of ["gh pr merge 5 --squash", "npm test | tail && gh api -X PUT repos/a/b/pulls/5/merge", "git push origin main", "git push origin HEAD:main", "git push -f origin feat/x", "git push --force-with-lease", "echo x > docs/forja/tempo/a.json", "sed -i s/a/b/ .claude/settings.json"]) assert.ok(b(c), c);
+  for (const c of ["git push -u origin feat/main-menu", "git merge --no-edit FETCH_HEAD", "gh pr create --base main", "git fetch origin main", "cat docs/forja/tempo/a.json", "npm test"]) assert.equal(b(c), null, c);
+  assert.ok(barrar(t, { tool_name: "mcp__github__merge_pull_request" }));
+});
+
+test("não começa sem aprovação do usuário, sem gancho vivo, na principal, nem com teste falhando", () => {
+  const p = projeto();
+  p.planejar();
+  assert.match(p.t("comecar").tudo, /travas não estão ativas/);
+  p.bash("node x/tempo.mjs comecar");
+  assert.match(p.t("comecar").tudo, /ainda não aprovou/);
+  p.fala("sim, mas muda o bloco 1");
+  assert.equal(p.estado().aprovado, null);
+  p.fala("aprovado");
+  assert.ok(p.estado().aprovado);
+  p.git("checkout", "-q", "main");
+  assert.match(p.t("comecar").tudo, /branch de trabalho/);
+  p.git("checkout", "-q", "feat/turno");
+  p.grava("base.test.mjs", "import { test } from 'node:test';\ntest('base', () => { throw new Error('x'); });\n"); p.git("commit", "-qam", "test: quebra");
+  assert.match(p.t("comecar").tudo, /já falham antes de começar/);
+});
+
+test("turno inteiro: teste antes do código, prova rodada pelo script, revisão, bloco e relatório", () => {
+  const p = projeto();
+  assert.match(p.abrir().stdout, /👉 teste[\s\S]*skill testes não está instalada/);
+  const edita = (f) => p.gancho({ hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: join(p.d, f) } });
+  assert.equal(edita("soma.mjs").status, 2);
+  assert.equal(edita("soma.test.mjs").status, 0);
+  assert.match(p.t("feito", "--comando", "node --test base.test.mjs").tudo, /Nenhum arquivo de teste mudou/);
+  p.grava("soma.test.mjs", TESTE_SOMA);
+  assert.match(p.t("feito", "--comando", "node --test base.test.mjs").tudo, /já passa sem o código/);
+  assert.equal(p.t("feito", "--comando", "node --test soma.test.mjs | tail -3").status, 0, "o pipe não pode esconder a falha");
+  assert.equal(edita("soma.mjs").status, 0);
+  assert.match(p.t("feito").tudo, /tentativa 1 de 3/);
+  p.grava("soma.mjs", "export const soma = (a, b) => a + b;\n");
+  assert.match(p.t("feito").stdout, /👉 commit/);
+  assert.match(p.t("feito").tudo, /mudança sem commit/);
+  p.git("add", "soma.mjs", "soma.test.mjs"); p.git("commit", "-qm", "fix(soma): soma de verdade");
+  assert.match(p.t("feito").stdout, /👉 revisao/);
+  assert.match(p.t("estacionar", "cansei").tudo, /não se pula/);
+  assert.match(p.t("feito", "--seguranca", "ok").tudo, /Falta --seguranca/);
+  assert.match(p.t("feito", ...REVISAO).stdout, /fechar-bloco/);
+  p.t("ideia", "modo escuro");
+  assert.match(p.t("fechar-bloco").stdout, /encerrar/);
+  assert.equal(p.t("encerrar").status, 1);
+  assert.match(p.t("encerrar").tudo, /por preencher/);
+  const md = join(p.d, "docs/forja/tempo", readdirSync(join(p.d, "docs/forja/tempo")).find((f) => f.endsWith(".md")));
+  const r = readFileSync(md, "utf8");
+  assert.match(r, /- Soma errada[\s\S]*modo escuro/);
+  writeFileSync(md, r.replaceAll("<!-- preencher -->", "Nada."));
+  assert.equal(p.t("encerrar").status, 0);
+  assert.equal(p.gancho({ hook_event_name: "Stop" }).stdout, "");
+});
+
+test("três tentativas estacionam o item, e o próximo só vem com a árvore limpa", () => {
+  const p = projeto();
+  p.abrir(plano({ blocos: [{ pronto: "ok", itens: [item("Soma errada"), item("Outro")] }] }));
+  p.grava("soma.test.mjs", TESTE_SOMA);
+  p.t("feito", "--comando", "node --test soma.test.mjs");
+  p.t("feito"); p.t("feito");
+  assert.match(p.t("feito").tudo, /Pare de insistir/);
+  assert.match(p.t("proximo").stdout, /git stash/);
+  p.git("stash", "push", "-q", "-u", "-m", "x", "--", ".", ":!docs/forja/tempo", ":!docs/forja/diario.md");
+  assert.match(p.t("proximo").stdout, /Item: Outro/);
+});
+
+test("teste apagado no meio do item não passa, nem bloco com menos testes", () => {
+  const p = projeto();
+  p.abrir();
+  p.grava("soma.test.mjs", TESTE_SOMA);
+  p.t("feito", "--comando", "node --test soma.test.mjs");
+  p.grava("base.test.mjs", ""); p.grava("soma.mjs", "export const soma = (a, b) => a + b;\n");
+  assert.match(p.t("feito").tudo, /1 teste\(s\) a menos/);
+});
+
+test("defeito grave passa na frente, e a revisão volta depois dele", () => {
+  const p = projeto();
+  p.abrir(plano({ blocos: [{ pronto: "ok", itens: [{ titulo: "x", tipo: "revisao" }, item("Depois")] }] }));
+  assert.match(p.t("proximo").stdout, /👉 revisao/);
+  assert.match(p.t("grave", "Vaza dado").stdout, /Item: Vaza dado/);
+  assert.deepEqual(p.estado().blocos[0].itens.map((i) => i.estado).slice(0, 3), ["andando", "fila", "fila"]);
+});
+
+test("nos últimos 20% do bloco nada novo entra, mas a revisão continua", () => {
+  const p = projeto();
+  p.abrir(plano({ blocos: [{ pronto: "ok", itens: [item("Um"), item("Dois")] }] }));
+  p.mexer((e) => { const b = e.blocos[0]; b.itens[0].estado = "feito"; b.inicio -= 100 * 60_000; b.fim -= 100 * 60_000; });
+  assert.match(p.t("proximo").stdout, /Item: Revisar/);
+  assert.equal(p.estado().blocos[0].itens[1].estado, "adiado");
+});
+
+test("ganchos: não deixa parar no meio, desiste depois de 3 sem avanço, pausa a pedido e lembra depois do resumo", () => {
+  const p = projeto();
+  assert.equal(p.gancho({ hook_event_name: "Stop" }).stdout, "");
+  assert.match(p.fala("desenvolve por 4 horas"), /skill tempo/);
+  assert.equal(p.fala("oi"), "");
+  p.abrir();
+  for (let n = 0; n < 3; n++) assert.equal(JSON.parse(p.gancho({ hook_event_name: "Stop" }).stdout).decision, "block");
+  assert.equal(p.gancho({ hook_event_name: "Stop" }).stdout, "");
+  assert.match(p.gancho({ hook_event_name: "SessionStart", source: "compact" }).stdout, /Objetivo: vender/);
+  assert.doesNotMatch(p.fala("para mim falta o botão azul"), /em pausa/);
+  assert.match(p.fala("pare agora"), /em pausa/);
+  assert.equal(p.gancho({ hook_event_name: "Stop" }).stdout, "");
+  p.mexer((e) => { e.pausadoEm -= 30 * 60_000; });
+  const antes = p.estado().fim;
+  p.t("retomar");
+  assert.ok(p.estado().fim - antes >= 30 * 60_000);
+});
+
+test("o que a trava barra vai para o diário, e entrada ruim não quebra a sessão", () => {
+  const p = projeto();
+  p.grava("docs/forja/diario.md", "# Diário\n"); p.git("add", "-A"); p.git("commit", "-qm", "docs: diário");
+  p.abrir();
+  const r = p.bash("gh pr merge 5");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /merge na principal é do usuário/);
+  assert.match(readFileSync(join(p.d, "docs/forja/diario.md"), "utf8"), /\| tempo \| travou \| o merge na principal/);
+  const ruim = spawnSync(process.execPath, [join(p.d, ".claude/skills/tempo/scripts/tempo.mjs"), "gancho"], { cwd: p.d, input: "{", encoding: "utf8" });
+  assert.equal(ruim.status + ruim.stdout + ruim.stderr, "0");
+});
+
+test("ligar põe os quatro ganchos uma vez e mantém os que já existem; o init liga sozinho", () => {
+  const d = mkdtempSync(join(tmpdir(), "forja-tempo-"));
+  spawnSync("git", ["init", "-q"], { cwd: d });
+  mkdirSync(join(d, ".claude")); writeFileSync(join(d, ".claude/settings.json"), JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "meu" }] }] } }));
+  const init = (...a) => spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", ...a], { cwd: d, encoding: "utf8" });
+  assert.equal(init().status, 0); init();
+  const h = JSON.parse(readFileSync(join(d, ".claude/settings.json"), "utf8")).hooks;
+  assert.deepEqual([h.Stop.length, h.PreToolUse.length, h.UserPromptSubmit.length, h.SessionStart.length, h.PostToolUse.length], [2, 1, 1, 1, 1]);
+  const sem = mkdtempSync(join(tmpdir(), "forja-tempo-"));
+  spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-tempo", "--sem-diario"], { cwd: sem });
+  assert.ok(!existsSync(join(sem, ".claude/settings.json")));
+});

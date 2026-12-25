@@ -7,6 +7,7 @@ Só entra aqui o que vale para outros projetos. O que é de um projeto só fica 
 
 | Data | Origem | O que aconteceu | O que mudou na skill |
 | --- | --- | --- | --- |
+| 2026-12-25 | ERP feito em 2 horas pela IA sozinha | Itens que o PRD pôs fora de escopo foram construídos, issues nasceram para preencher o tempo, e lentidão com muito dado só apareceu no fim | Skill `tempo`: plano em ordem de valor, revisão de segurança, volume e uso simultâneo a cada 3 itens, travas por gancho |
 | 2026-12-25 | Projetos em que a IA trabalhou sozinha por 1 a 2 horas | Skills puladas no meio do caminho, spec abandonada e commits com a IA como autora, sem nada que registrasse | Diário da Forja: `diario.mjs`, gancho ao abrir PR, conferência por fatos do git e anotação do que o guard barra |
 | 2026-12-17 | Relatório "gargalos em programação com IA" | O gargalo virou a revisão humana; o gate julgava o código, mas não se ele seguia a decisão do RFC/ADR | Camada de intenção: campo `RFC/ADR:` no PR, job `intencao` no `quality-gate`, resumo de uma tela de RFC/ADR, pastas de decisão em alto risco e audit da ONP quando houver `.spec/` |
 | 2026-12-13 | Monorepo pnpm, Next.js + Vitest (primeiro teste real) | O Stryker não achava o plugin do Vitest com pnpm | `stryker.config.mjs` aponta o caminho do plugin; seção de monorepo em `stacks.md` |

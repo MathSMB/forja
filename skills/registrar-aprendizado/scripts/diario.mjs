@@ -85,7 +85,7 @@ export const COMMIT = /^(feat|fix|docs|refactor|test|chore|ci|style|perf|build|r
 export const IA = /claude|anthropic|codex|openai|gemini|copilot/i;
 export const FORA = /(^|\/)(node_modules|dist|build|\.claude|\.agents)\//;
 
-const temSkill = (raiz, s) => [raiz, homedir()].some((b) => ['.claude', '.agents'].some((p) => existsSync(join(b, p, 'skills', s))));
+export const temSkill = (raiz, s) => [raiz, homedir()].some((b) => ['.claude', '.agents'].some((p) => existsSync(join(b, p, 'skills', s))));
 
 function acharBase(raiz, pedida) {
   const atual = tentar(() => git(raiz, 'branch', '--show-current'));

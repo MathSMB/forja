@@ -30,7 +30,7 @@ A mesma coisa em texto, para quem lê sem imagem:
            (as skills ficam melhores)                                          (painel e Grafana)
 
  Em qualquer momento: registrar-aprendizado (diário do que fugiu), features (onde estamos?), gravar-demo à mão (demo caprichado), alerta-de-uso (limite acabando),
- analise (o que deu errado num projeto e o que a Forja pegaria)
+ tempo (a IA sozinha por horas), analise (o que deu errado num projeto e o que a Forja pegaria)
 ```
 
 ## Todas as skills
@@ -73,6 +73,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | [gravar-demo](skills/gravar-demo.md) | Prints de antes/depois e vídeo em cada PR que mexe em tela; demo caprichado quando você pede | sozinha em cada PR; "grava um demo" |
 | [alerta-de-uso](skills/alerta-de-uso.md) | Salva a memória da tarefa antes do limite acabar | sozinha, no aviso de limite |
 | [analise](skills/analise.md) | Acha os problemas de um projeto e cruza cada um com o que a Forja barra, orienta ou deixa passar | `/analise` |
+| [tempo](skills/tempo.md) | A IA desenvolve sozinha por horas, em blocos de 2, com plano aprovado, trilho e travas | `/tempo 4h` |
 
 ### 6 · Orquestração entre IAs
 
@@ -104,6 +105,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | Só cobrar testes, ou só segurança, no CI | [testes](skills/testes.md) / [seguranca](skills/seguranca.md) |
 | "O gate errou", "a skill não cobriu isso", "relatório do diário", "leva isso para a skill" | [registrar-aprendizado](skills/registrar-aprendizado.md) |
 | "O que deu errado aqui?", "por que não usou a Forja?", "a Forja teria pego isso?" | [analise](skills/analise.md) |
+| "Desenvolve por 4 horas", "fica trabalhando sozinho" | [tempo](skills/tempo.md) |
 | Métricas, painel, Grafana, logs, incidente | [observabilidade](skills/observabilidade.md) |
 | Versão, CHANGELOG, tag | [release](skills/release.md) |
 | Colocar no ar, preview por PR, voltar versão em produção | [deploy](skills/deploy.md) |

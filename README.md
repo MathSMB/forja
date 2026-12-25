@@ -16,7 +16,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `design`, `spec`, `features` | Do mercado à decisão registrada |
-| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado`, `analise` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu, análise de projeto pronto ou em andamento |
+| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado`, `analise`, `tempo` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu, análise de projeto pronto ou em andamento, IA trabalhando sozinha por horas |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
 
@@ -86,7 +86,8 @@ npx github:MathSMB/forja listar
 
 Com o bloco 1 ou 5, o `init` também liga o **diário da Forja** no projeto: cria `docs/forja/diario.md`, põe uma
 regra no `CLAUDE.md` e no `AGENTS.md` e um gancho em `.claude/settings.json`, sem apagar o que já existe neles.
-`--sem-diario` deixa de fora; com `--global` ele não é ligado. Veja [registrar-aprendizado](docs/skills/registrar-aprendizado.md).
+`--sem-diario` deixa de fora; com `--global` ele não é ligado. O bloco 5 liga também as travas da [tempo](docs/skills/tempo.md),
+que ficam quietas até um turno começar (`--sem-tempo` deixa de fora). Veja [registrar-aprendizado](docs/skills/registrar-aprendizado.md).
 
 Skill que já existe com conteúdo diferente não é tocada; `--forcar` troca. No fim, o `init` mostra o
 que fica com você (secrets, Pages, Docker).

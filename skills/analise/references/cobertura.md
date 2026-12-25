@@ -19,11 +19,12 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |
 | Commit fora do padrão ou com atribuição de IA | Orienta | `commit`; o diário anota |
 | Skill usada no começo e largada depois | Orienta | `registrar-aprendizado`: a conferência por PR mostra |
-| Insistência no mesmo erro | Orienta | `babysit-pr`: 3 rodadas por PR. Fora de PR, passa |
-| Funcionalidade de pouco valor, criada para preencher tempo | Passa | |
-| Trabalho longo sozinho, sem plano por bloco nem hora de parar | Passa | |
-| O que mais importa ficou parado | Passa | `features` mostra o quadro, mas não cobra ordem |
-| Contexto perdido no meio | Orienta | `alerta-de-uso`, no limite de uso; resumo automático de contexto, passa |
+| Insistência no mesmo erro | Orienta | `babysit-pr`: 3 rodadas por PR. No turno, `tempo` estaciona sozinho |
+| Funcionalidade de pouco valor, criada para preencher tempo | Orienta | `tempo`: item precisa servir ao objetivo aprovado. Fora do turno, passa |
+| Trabalho longo sozinho, sem plano por bloco nem hora de parar | Barra | `tempo`, com os ganchos ligados no Claude Code |
+| Construiu o que o PRD pôs fora de escopo | Orienta | `tempo`, `rfc`. O gate só confere a RFC/ADR citada, não o PRD |
+| O que mais importa ficou parado | Orienta | `tempo` pede ordem de valor; `features` mostra o quadro |
+| Contexto perdido no meio | Orienta | `alerta-de-uso`, no limite de uso; `tempo` devolve o passo depois do resumo de contexto |
 
 ## Testes
 
@@ -43,7 +44,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Segredo no código, `.env` no git | Barra | `seguranca` |
 | Rota sem login | Barra | `seguranca`: teste de autorização, com a lista de rotas públicas protegida pelo gate |
 | Dependência vulnerável, maliciosa ou nova sem aprovação | Barra | `seguranca`, guard |
-| Dado de uma empresa ou perfil visível a outro | Passa | Só entra se o cenário estiver na spec |
+| Dado de uma empresa ou perfil visível a outro | Orienta | Revisão da `tempo`. Fora do turno, só se o cenário estiver na spec |
 | Migração de banco arriscada | Orienta | `setup-quality-gate`: risco alto |
 | Cópia de segurança e restauração | Passa | |
 
@@ -53,8 +54,8 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | --- | --- | --- |
 | Lint, tipos, duplicação e arquivo grande piorando | Barra | `setup-quality-gate`: catraca. Só não deixa piorar: o que já estava ruim fica |
 | Lento em relação à versão anterior | Barra em parte | `testes`: P99, desligado por padrão |
-| Lento com muito dado | Passa | |
-| Duas pessoas ao mesmo tempo no mesmo registro | Passa | |
+| Lento com muito dado | Orienta | Revisão da `tempo`. Fora do turno, passa |
+| Duas pessoas ao mesmo tempo no mesmo registro | Orienta | Revisão da `tempo`. Fora do turno, passa |
 | Tela quebrada ou diferente da aprovada | Barra em parte | `gravar-demo`: compara as telas listadas |
 | Tela fora do design system | Barra em parte | `design`, `setup-quality-gate` |
 | Acessibilidade da tela pronta | Passa | `design` confere só o contraste da direção visual |
