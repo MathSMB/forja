@@ -77,6 +77,7 @@ outras IAs, vale a regra escrita. Anotar uma opinião ainda depende de a IA perc
 ## Conversa com outras skills
 
 - Todas: o diário aceita anotação de qualquer skill.
+- [`analise`](analise.md): entra num projeto que rodou sem diário e anota nele o que achou sobre a Forja.
 - [`setup-quality-gate`](setup-quality-gate.md): o guard anota o que barrou, se o diário existir.
 - [`observabilidade`](observabilidade.md): o postmortem cria as issues `aprendizado-gate`.
 

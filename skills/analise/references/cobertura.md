@@ -1,0 +1,64 @@
+# O que a Forja barra, orienta ou deixa passar
+
+Mapa para cruzar cada problema achado com o que a Forja já resolve. Conferido em 25/12/2026. Ele pode ficar
+velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e confirme.
+
+- **Barra:** um script, o CI ou o guard impede, se a skill estiver instalada no projeto.
+- **Orienta:** está escrito, e a IA pode não seguir. O diário anota alguns casos, mas não impede.
+- **Passa:** nenhuma skill trata.
+
+## Processo
+
+| Problema | Forja | Onde |
+| --- | --- | --- |
+| Merge com teste falhando | Barra | `setup-quality-gate`: só o robô faz merge, com o gate verde |
+| Merge de área sensível sem revisão | Barra | `setup-quality-gate`: risco alto espera uma pessoa |
+| Push direto ou forçado na principal | Barra | `setup-quality-gate` (guard). A proteção no próprio GitHub depende do plano |
+| Mudança de arquitetura sem RFC | Orienta | `rfc`, `commit`. O gate confere o PR contra a RFC **citada**; `n/a` passa |
+| Funcionalidade sem spec | Orienta | `spec`; o diário anota. O gate exige o campo `Spec:`, mas aceita `n/a` |
+| Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |
+| Commit fora do padrão ou com atribuição de IA | Orienta | `commit`; o diário anota |
+| Skill usada no começo e largada depois | Orienta | `registrar-aprendizado`: a conferência por PR mostra |
+| Insistência no mesmo erro | Orienta | `babysit-pr`: 3 rodadas por PR. Fora de PR, passa |
+| Funcionalidade de pouco valor, criada para preencher tempo | Passa | |
+| Trabalho longo sozinho, sem plano por bloco nem hora de parar | Passa | |
+| O que mais importa ficou parado | Passa | `features` mostra o quadro, mas não cobra ordem |
+| Contexto perdido no meio | Orienta | `alerta-de-uso`, no limite de uso; resumo automático de contexto, passa |
+
+## Testes
+
+| Problema | Forja | Onde |
+| --- | --- | --- |
+| Código novo sem teste | Barra | `testes`: cobertura das linhas novas |
+| Bug corrigido sem teste de regressão | Barra | `testes`, em PR com a label `bug` |
+| Teste que não verifica nada | Barra | `testes`: mutação |
+| Teste protegido alterado ou apagado | Barra | `setup-quality-gate` (guard): `regression`, `contract`, `authz`, `e2e` |
+| Outro teste apagado ou pulado | Orienta | `testes`; a cobertura pega parte, o diário anota |
+| Teste que às vezes falha | Barra em parte | `testes`: acha e abre issue |
+
+## Segurança e dados
+
+| Problema | Forja | Onde |
+| --- | --- | --- |
+| Segredo no código, `.env` no git | Barra | `seguranca` |
+| Rota sem login | Barra | `seguranca`: teste de autorização, com a lista de rotas públicas protegida pelo gate |
+| Dependência vulnerável, maliciosa ou nova sem aprovação | Barra | `seguranca`, guard |
+| Dado de uma empresa ou perfil visível a outro | Passa | Só entra se o cenário estiver na spec |
+| Migração de banco arriscada | Orienta | `setup-quality-gate`: risco alto |
+| Cópia de segurança e restauração | Passa | |
+
+## Qualidade do que foi feito
+
+| Problema | Forja | Onde |
+| --- | --- | --- |
+| Lint, tipos, duplicação e arquivo grande piorando | Barra | `setup-quality-gate`: catraca. Só não deixa piorar: o que já estava ruim fica |
+| Lento em relação à versão anterior | Barra em parte | `testes`: P99, desligado por padrão |
+| Lento com muito dado | Passa | |
+| Duas pessoas ao mesmo tempo no mesmo registro | Passa | |
+| Tela quebrada ou diferente da aprovada | Barra em parte | `gravar-demo`: compara as telas listadas |
+| Tela fora do design system | Barra em parte | `design`, `setup-quality-gate` |
+| Acessibilidade da tela pronta | Passa | `design` confere só o contraste da direção visual |
+| Defeito em produção | Orienta | `observabilidade`: alerta, incidente e postmortem |
+
+Achou aqui uma linha errada, ou um problema que não está na lista? Isso também é achado: anote no diário e
+proponha a mudança neste arquivo.

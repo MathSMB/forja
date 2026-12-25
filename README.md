@@ -16,7 +16,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `design`, `spec`, `features` | Do mercado à decisão registrada |
-| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu |
+| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado`, `analise` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu, análise de projeto pronto ou em andamento |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
 

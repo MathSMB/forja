@@ -15,6 +15,7 @@ import { parseArgs } from 'node:util';
 export const DIARIO = 'docs/forja/diario.md';
 export const TIPOS = {
   'nao-cobre': 'a skill não previa o caso',
+  ausente: 'a Forja resolveria, mas a skill não estava no projeto',
   atrapalhou: 'a skill pediu algo que não servia ali',
   pulada: 'a skill devia ter sido usada e não foi',
   falhou: 'a regra existia e não foi seguida',
@@ -76,13 +77,13 @@ export function ler(raiz) {
 
 // ---------- conferir ----------
 
-const CODIGO = /\.(m?[jt]sx?|cjs|vue|svelte|py|java|kt|go|rb|php|cs|rs|swift|dart)$/i;
-const TESTE = /(^|\/)(tests?|testes|__tests__|e2e|spec)\/|[._](test|spec)\.\w+$|(^|\/)test_\w+\.py$|Tests?\.(java|kt|cs)$/i;
-const CASO = /^\s*(?:(?:it|test)(?:\.(?!skip|todo)\w+)*\s*\(|@(?:Parameterized)?Test\b|(?:async\s+)?def\s+test_|func\s+Test\w)|[;{]\s*(?:it|test)\s*\(\s*['"`]/gm;
-const PULADO = /\b(?:it|test|describe)\.(?:skip|only|fixme)\s*\(|\bx(?:it|describe)\s*\(|@Disabled\b|@pytest\.mark\.skip/g;
-const COMMIT = /^(feat|fix|docs|refactor|test|chore|ci|style|perf|build|revert)(\([^)]+\))?!?: \S/;
-const IA = /claude|anthropic|codex|openai|gemini|copilot/i;
-const FORA = /(^|\/)(node_modules|dist|build|\.claude|\.agents)\//;
+export const CODIGO = /\.(m?[jt]sx?|cjs|vue|svelte|py|java|kt|go|rb|php|cs|rs|swift|dart)$/i;
+export const TESTE = /(^|\/)(tests?|testes|__tests__|e2e|spec)\/|[._](test|spec)\.\w+$|(^|\/)test_\w+\.py$|(^|\/)(tests?|testes)\.\w+$|Tests?\.(java|kt|cs)$/i;
+export const CASO = /^\s*(?:(?:it|test)(?:\.(?!skip|todo)\w+)*\s*\(|@(?:Parameterized)?Test\b|(?:async\s+)?def\s+test_|func\s+Test\w)|[;{]\s*(?:it|test)\s*\(\s*['"`]/gm;
+export const PULADO = /\b(?:it|test|describe)\.(?:skip|only|fixme)\s*\(|\bx(?:it|describe)\s*\(|@Disabled\b|@pytest\.mark\.skip/g;
+export const COMMIT = /^(feat|fix|docs|refactor|test|chore|ci|style|perf|build|revert)(\([^)]+\))?!?: \S/;
+export const IA = /claude|anthropic|codex|openai|gemini|copilot/i;
+export const FORA = /(^|\/)(node_modules|dist|build|\.claude|\.agents)\//;
 
 const temSkill = (raiz, s) => [raiz, homedir()].some((b) => ['.claude', '.agents'].some((p) => existsSync(join(b, p, 'skills', s))));
 

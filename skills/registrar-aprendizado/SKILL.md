@@ -53,6 +53,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" anotar --skill design --tipo corre
 | Tipo | Quando |
 | --- | --- |
 | `nao-cobre` | A skill não previa o caso |
+| `ausente` | A Forja resolveria, mas a skill não estava instalada no projeto |
 | `atrapalhou` | A skill pediu algo que não servia ali |
 | `pulada` | A skill devia ter sido usada e não foi |
 | `falhou` | A regra existia e não foi seguida |
@@ -161,6 +162,8 @@ Mostre ao usuário a separação, item por item, e espere a confirmação.
 6. Se o comportamento mudou, atualize a página da skill e, se for do gate, a seção correspondente do `docs/quality-gate/RELATORIO.md`.
 7. Commits pequenos em português (Conventional Commits) e PR no repositório da Forja (rode `npm test` antes) com
    Contexto, Mudanças, Como testar e Riscos.
+
+8. Se algo passou a ser barrado, ou deixou de ser, atualize `skills/analise/references/cobertura.md`.
 
 ### Passo 5. Fechar
 
