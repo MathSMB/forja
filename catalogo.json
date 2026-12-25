@@ -47,8 +47,8 @@
       "id": 5,
       "slug": "rotina",
       "nome": "Rotina de desenvolvimento",
-      "resumo": "commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar",
-      "skills": ["commit", "gravar-demo", "alerta-de-uso"],
+      "resumo": "commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu",
+      "skills": ["commit", "gravar-demo", "alerta-de-uso", "registrar-aprendizado"],
       "comece": "/commit",
       "com_voce": [
         "Para gravar demos na sua máquina: ter o FFmpeg instalado.",

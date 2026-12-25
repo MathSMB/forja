@@ -1,33 +1,112 @@
 ---
 name: registrar-aprendizado
-description: Registra o que o quality gate ensinou num projeto. Separa o que é só do projeto do que vale para todos, aplica a parte do projeto nele e abre um PR no repositório da Forja (rode `npm test` antes) com a parte geral. Use quando o gate errar, incomodar, deixar passar algo, barrar algo certo, ou quando pedirem para "registrar aprendizado", "subir para a skill" ou "levar isso para o gate".
+description: Mantém o diário da Forja no projeto (docs/forja/diario.md), que anota quando uma skill não cobriu, atrapalhou, foi pulada ou o usuário precisou corrigir, confere cada PR contra o combinado e transforma as anotações em relatório, issues e PRs na Forja. Use quando algo fugir do que a skill manda, quando o gate errar, ou quando pedirem "diário da forja", "relatório do diário", "registrar aprendizado", "subir para a skill" ou "levar isso para o gate".
+argument-hint: "[relatorio | conferir | ligar | <o que aconteceu>]"
 ---
 
-# Registrar um aprendizado do quality gate
+# Diário e aprendizado da Forja
 
-O gate melhora de dois jeitos: no projeto (lista de risco, regras, baseline) e na skill que
-instala o gate em todos os projetos. Esta skill pega um acontecido num projeto e leva cada parte
-para o lugar certo.
+As skills melhoram de dois jeitos: no projeto (regras, lista de risco) e no kit que vai para todos os
+projetos. Esta skill anota o que acontece durante o trabalho e, quando o usuário pede, leva cada parte
+para o lugar certo. Vale para **qualquer** skill da Forja, com o usuário junto ou com a IA sozinha.
 
 A pergunta que guia tudo: **"isso aconteceria em outro projeto?"**
 
-Fale com o usuário em português, de forma simples.
+Fale com o usuário em português, de forma simples. `${CLAUDE_SKILL_DIR}` é a pasta deste arquivo; em
+outra IA, troque pelo caminho real, por exemplo `.agents/skills/registrar-aprendizado`.
+
+Argumento: `$ARGUMENTS`. `ligar` = seção 1. `conferir` = seção 3. `relatorio`, ou nada = seção 4.
+Um acontecido descrito pelo usuário = passo 1 da seção 5.
 
 ## Regras
 
-- Nada específico de um projeto vai para a skill: nomes de cliente, caminhos do projeto, regras de
-  negócio, dados. Na skill, o aprendizado vira regra geral, e o caso real entra no máximo como
-  exemplo anônimo ou já genérico.
-- Nunca faça merge: nem no projeto, nem no repositório da skill. Tudo vira PR para revisão humana.
+- **Anotar não é autorização.** Durante o trabalho você só anota; não muda a skill nem pula a regra que
+  atrapalhou. Quem decide a mudança é o usuário, depois.
+- Nada específico de um projeto vai para a Forja, que é pública: nomes de cliente, caminhos do projeto,
+  regras de negócio, dados. O caso real entra no máximo como exemplo genérico.
+- Nunca faça merge: nem no projeto, nem no repositório da Forja. Tudo vira PR para revisão humana.
 - Mudança que mexe no próprio gate do projeto (`.github/`, `quality/`, `.claude/`, `CLAUDE.md`,
   `REVIEW.md`) é bloqueada pelo guard. Nesse caso, prepare o texto da mudança e peça para o usuário
   aplicar, ou para ele rodar esta skill com o Claude Code iniciado sem os hooks.
 
-## Passo 1. Entender o que aconteceu
+## 1. Ligar no projeto
+
+O `forja init` já liga. Para ligar à mão, num projeto com a skill instalada:
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" instalar
+```
+
+Ele cria `docs/forja/diario.md`, põe a regra no `CLAUDE.md` (e no `AGENTS.md`, se a skill estiver em
+`.agents`) e liga um gancho em `.claude/settings.json`. Se o projeto tem o quality gate, esses arquivos são
+protegidos: peça para o usuário rodar o comando. O gancho vale a partir da próxima sessão.
+
+## 2. Anotar durante o trabalho
+
+Na hora em que acontecer, uma linha:
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" anotar --skill design --tipo correcao \
+  --o-que "Usuário pediu para refazer a tela três vezes" --feito "Faltou perguntar o estilo antes"
+```
+
+| Tipo | Quando |
+| --- | --- |
+| `nao-cobre` | A skill não previa o caso |
+| `atrapalhou` | A skill pediu algo que não servia ali |
+| `pulada` | A skill devia ter sido usada e não foi |
+| `falhou` | A regra existia e não foi seguida |
+| `correcao` | O usuário precisou corrigir ou pedir de novo |
+| `travou` | Uma trava barrou a ação |
+| `funcionou` | Deu certo de um jeito que vale repetir |
+
+- Escreva o mesmo problema com as mesmas palavras: é assim que o relatório junta os repetidos.
+- Não copie conversa, código, caminho, nome de pessoa ou de cliente. O script recusa e-mail, CPF, CNPJ,
+  telefone e chave, mas **não reconhece nomes**: isso é com você.
+- Erro comum de código não entra. Só entra o que diz algo sobre as skills.
+- Vale anotar contra você: skill que você pulou, regra que esqueceu.
+
+## 3. Conferir
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" conferir            # ou --base <branch>
+```
+
+O script compara a branch com a principal, só com fatos do git: código sem teste, teste que sumiu ou foi
+pulado, funcionalidade sem spec, segurança fora do CI, título fora do padrão, atribuição de IA. O que fugiu
+vai para o diário, uma vez por branch. No Claude Code isso roda sozinho quando um PR é aberto.
+
+Conserte o que der na própria branch. Com o usuário junto, conte em **uma linha** e só se algo fugiu.
+Conferência verde diz que os passos aconteceram, não que foram bem feitos.
+
+## 4. Relatório
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" relatorio [pasta-de-outro-projeto ...]
+```
+
+Ele junta os repetidos e põe em cima o que aparece em mais projetos. Para cada linha de "Para melhorar",
+acrescente a sua leitura: é do projeto ou da Forja, e qual mudança você sugere. Mostre a tabela e pergunte
+quais valem. Desconfie de caso único: pode ser só daquele dia.
+
+**Issues na Forja**, só das linhas que o usuário escolher:
+
+1. Procure uma issue igual: `gh api "repos/MathSMB/forja/issues?state=all&per_page=100" --jq '.[]|[.number,.state,.title]|@tsv'`.
+2. Escreva título (`<skill>: <o que muda>`) e corpo com **O que aconteceu**, **Quantas vezes**, **Sugestão**
+   e **Pronto quando**. Releia procurando nome, caminho ou regra do projeto.
+3. **Mostre o texto exato e espere o sim.** A Forja é pública, e apagar depois não desfaz.
+4. Crie com `gh api repos/MathSMB/forja/issues -f title=... -F body=@arquivo`. Sem acesso ao
+   repositório, entregue o texto pronto para o usuário abrir.
+
+Se o usuário já quiser a mudança, siga para a seção 5.
+
+## 5. Levar para o lugar certo
+
+### Passo 1. Entender o que aconteceu
 
 Junte, com o usuário e com o que estiver à mão:
 
-- **O que aconteceu:** o gate barrou algo que estava certo, deixou passar algo errado, uma
+- **O que aconteceu:** uma skill não cobriu o caso ou atrapalhou, o gate barrou algo que estava certo, deixou passar algo errado, uma
   ferramenta quebrou, uma pergunta da instalação faltou, o agente achou um jeito de contornar uma
   regra, ou surgiu uma regra nova que valeria ter.
 - **Onde:** número do PR, passo do workflow, trecho do log (`gh run view <id> --log-failed`),
@@ -36,7 +115,7 @@ Junte, com o usuário e com o que estiver à mão:
 
 Resuma em 3 a 5 linhas e confirme com o usuário antes de seguir.
 
-## Passo 2. Separar o que é do projeto e o que é geral
+### Passo 2. Separar o que é do projeto e o que é geral
 
 Para cada parte do aprendizado, responda "isso aconteceria em outro projeto?":
 
@@ -49,19 +128,20 @@ Para cada parte do aprendizado, responda "isso aconteceria em outro projeto?":
 | Uma ferramenta que quebra numa stack (pnpm, Gradle, Python) | Geral | `references/stacks.md` e os modelos da peça certa: `testes` (testes, cobertura, mutação, e2e), `seguranca` (Gitleaks, audit, Semgrep, autorização) ou `setup-quality-gate` (estática, catraca, decisão) |
 | Um defeito num script ou workflow | Geral | `templates/` da skill dona do arquivo (`testes.yml` é da `testes`, `seguranca.yml` da `seguranca`, o resto da `setup-quality-gate`) |
 | Uma pergunta que faltou na entrevista | Geral | `references/perguntas.md` da peça do assunto |
+| Uma skill que não previa um caso, ou pedia algo que não servia | Geral | O `SKILL.md` dela, na etapa em que falhou |
 | Um jeito novo de o agente contornar o gate | Geral | `guard.mjs`, `testes-do-gate.md` |
 | Um critério de risco que vale para qualquer sistema | Geral | `references/riscos.md` |
 
 Mostre ao usuário a separação, item por item, e espere a confirmação.
 
-## Passo 3. Aplicar a parte do projeto
+### Passo 3. Aplicar a parte do projeto
 
 1. Crie uma branch no projeto: `chore/gate-aprendizado-<assunto>`.
 2. Faça as mudanças (lista de risco, `REVIEW.md`, `guard.config.json`, checagem própria).
 3. Se o guard bloquear, prepare o conteúdo e peça para o usuário aplicar (veja as Regras).
 4. Abra o PR no projeto. Ele mexe em `quality/` ou nas regras, então é alto risco: o usuário revisa.
 
-## Passo 4. Levar a parte geral para a skill
+### Passo 4. Levar a parte geral para a Forja
 
 1. Descubra o repositório da skill: o campo `skillRepo` de `quality/gate.config.json`. Se não
    existir, pergunte ao usuário (o padrão é `MathSMB/forja`, o kit onde as skills do gate moram).
@@ -71,25 +151,24 @@ Mostre ao usuário a separação, item por item, e espere a confirmação.
    cd "$TMP/forja"
    git checkout -b fix/aprendizado-<assunto>
    ```
-   As skills do gate ficam em `skills/setup-quality-gate/`, `skills/testes/`, `skills/seguranca/`,
-   `skills/babysit-pr/` e `skills/registrar-aprendizado/`.
+   Cada skill fica em `skills/<nome>/`, e a página dela em `docs/skills/<nome>.md`.
 3. Faça a mudança de forma **geral**: sem nomes, caminhos ou regras do projeto de origem.
    Prefira acrescentar um item a uma referência existente a criar arquivo novo.
 4. Se mudou script ou workflow, teste: `node --check` nos `.mjs`, YAML válido nos workflows, e
    rode o script com um exemplo pequeno, como a seção 18 do `docs/quality-gate/RELATORIO.md` descreve.
 5. Registre em `docs/quality-gate/APRENDIZADOS.md` uma entrada nova no topo da tabela: data, origem (tipo de
    projeto, sem nome de cliente), o que aconteceu e o que mudou na skill.
-6. Se o comportamento mudou, atualize a seção correspondente do `docs/quality-gate/RELATORIO.md`.
+6. Se o comportamento mudou, atualize a página da skill e, se for do gate, a seção correspondente do `docs/quality-gate/RELATORIO.md`.
 7. Commits pequenos em português (Conventional Commits) e PR no repositório da Forja (rode `npm test` antes) com
    Contexto, Mudanças, Como testar e Riscos.
 
-## Passo 5. Fechar
+### Passo 5. Fechar
 
 Diga ao usuário, em poucas linhas:
 
 - o que foi aplicado no projeto (link do PR);
 - o que foi para a skill (link do PR);
-- que, depois do merge na skill, os outros projetos recebem a melhoria com `npx github:MathSMB/forja init --blocos qualidade --forcar`
-  e `/setup-quality-gate` (modo atualização).
+- que, depois do merge na skill, os outros projetos recebem a melhoria com `npx github:MathSMB/forja init --blocos <bloco> --forcar`
+  e, se for do gate, `/setup-quality-gate` (modo atualização).
 
 Se nada for geral, diga isso e pare no passo 3. Nem todo aprendizado precisa subir.
