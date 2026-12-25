@@ -1,7 +1,7 @@
 ---
 name: registrar-aprendizado
-description: Mantém o diário da Forja no projeto (docs/forja/diario.md), que anota quando uma skill não cobriu, atrapalhou, foi pulada ou o usuário precisou corrigir, confere cada PR contra o combinado e transforma as anotações em relatório, issues e PRs na Forja. Use quando algo fugir do que a skill manda, quando o gate errar, ou quando pedirem "diário da forja", "relatório do diário", "registrar aprendizado", "subir para a skill" ou "levar isso para o gate".
-argument-hint: "[relatorio | conferir | ligar | <o que aconteceu>]"
+description: Mantém o diário da Forja no projeto (docs/forja/diario.md), que anota quando uma skill não cobriu, atrapalhou, foi pulada ou o usuário precisou corrigir, confere cada PR contra o combinado e transforma as anotações em relatório, issues e PRs na Forja. Use quando algo fugir do que a skill manda, quando o gate errar, ou quando pedirem "diário da forja", "relatório do diário", "atualiza a Forja", "registrar aprendizado", "subir para a skill" ou "levar isso para o gate".
+argument-hint: "[relatorio | conferir | ligar | atualizar | <o que aconteceu>]"
 ---
 
 # Diário e aprendizado da Forja
@@ -15,7 +15,7 @@ A pergunta que guia tudo: **"isso aconteceria em outro projeto?"**
 Fale com o usuário em português, de forma simples. `${CLAUDE_SKILL_DIR}` é a pasta deste arquivo; em
 outra IA, troque pelo caminho real, por exemplo `.agents/skills/registrar-aprendizado`.
 
-Argumento: `$ARGUMENTS`. `ligar` = seção 1. `conferir` = seção 3. `relatorio`, ou nada = seção 4.
+Argumento: `$ARGUMENTS`. `ligar` = seção 1. `conferir` = seção 3. `atualizar` = "Atualizar a Forja", no fim. `relatorio`, ou nada = seção 4.
 Um acontecido descrito pelo usuário = passo 1 da seção 5.
 
 ## Regras
@@ -175,3 +175,16 @@ Diga ao usuário, em poucas linhas:
   e, se for do gate, `/setup-quality-gate` (modo atualização).
 
 Se nada for geral, diga isso e pare no passo 3. Nem todo aprendizado precisa subir.
+
+## Atualizar a Forja
+
+Cada projeto tem uma **cópia** das skills. Um mês depois de instalada, ao abrir uma sessão, um gancho consulta a Forja e
+manda você perguntar se o usuário quer a versão nova. Ele também pode pedir a qualquer hora.
+
+- **Não quer agora:** `node "${CLAUDE_SKILL_DIR}/scripts/atualizar.mjs" adiar`, e a pergunta volta em 30 dias.
+- **Quer:** saia da principal (branch `chore/forja-atualiza`) e rode
+  `node "${CLAUDE_SKILL_DIR}/scripts/atualizar.mjs" aplicar`. Ele troca **tudo**, inclusive skill da Forja que tenha sido
+  mudada neste projeto. Veja o `git diff`: se alguma mudança era do projeto, mostre ao usuário antes do commit.
+- Diga em poucas linhas o que mudou, faça commit (`chore: atualiza a Forja`) e abra o PR. Vale na sessão seguinte.
+- O que as skills já montaram no projeto (quality gate, CI, deploy) **não** muda junto: sugira o modo atualização da skill
+  dona. Com o quality gate, quem roda o comando é o usuário.

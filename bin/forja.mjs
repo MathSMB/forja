@@ -7,6 +7,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { registrarVersao, VERSAO } from "../skills/registrar-aprendizado/scripts/atualizar.mjs";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { blocos: BLOCOS } = JSON.parse(readFileSync(join(RAIZ, "catalogo.json"), "utf8"));
@@ -24,6 +25,7 @@ Opções do init:
   --ia <qual>     claude, agents (Codex, Gemini, Copilot) ou as duas (padrão)
   --sem-diario    não liga o diário da Forja (docs/forja/diario.md, gancho e regra no CLAUDE.md)
   --sem-tempo     não liga as travas do /tempo
+  --sem-aviso     não avisa, ao abrir a sessão, que saiu versão nova da Forja
   --forcar        troca skills que já existem e estão diferentes
   --simular       mostra o que faria, sem gravar nada`;
 
@@ -36,7 +38,7 @@ function lerArgs() {
       options: {
         tudo: { type: "boolean" }, blocos: { type: "string" }, global: { type: "boolean" },
         ia: { type: "string", default: "claude,agents" }, forcar: { type: "boolean" },
-        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
+        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, "sem-aviso": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
       },
     });
   } catch (e) { throw new ErroDeUso(e.message); }
@@ -142,6 +144,12 @@ async function init(op) {
   }
 
   if (!op.simular && !op.global) {
+    // Só faz sentido guardar a versão onde há quem a leia.
+    if (vistas.has("registrar-aprendizado") || existsSync(join(base, VERSAO))) {
+      const git = existsSync(join(RAIZ, ".git")) ? spawnSync("git", ["rev-parse", "HEAD"], { cwd: RAIZ, encoding: "utf8" }).stdout?.trim() : "";
+      registrarVersao(base, { commit: git || undefined, blocos: escolha.map((b) => b.id), ias });
+    }
+    if (!op["sem-aviso"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "atualizar.mjs", "ligar");
     if (!op["sem-diario"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "diario.mjs", "instalar");
     // As travas são ganchos do Claude Code: nas outras IAs não há o que ligar.
     if (!op["sem-tempo"] && vistas.has("tempo") && ias.includes("claude")) ligar(base, ["claude"], "tempo", "tempo.mjs", "ligar");
