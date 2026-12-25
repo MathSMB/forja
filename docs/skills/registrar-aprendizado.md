@@ -45,6 +45,16 @@ O que o script confere, só com fatos do git:
 
 Ele diz que os passos aconteceram, não que foram bem feitos. Também não bloqueia nada: só anota e avisa.
 
+### Versão nova da Forja
+
+```text
+abre a sessão → a cópia tem mais de 30 dias? → consulta a Forja → mudou? → "Quer atualizar este projeto?"
+   sim → troca todas as skills, numa branch, com PR      não → pergunta de novo em 30 dias
+```
+
+Skill da Forja que você tenha mudado neste projeto é trocada também; a versão antiga fica no git. Para atualizar antes,
+peça "atualiza a Forja". Sem rede, ou no meio de um turno da `tempo`, ele não pergunta.
+
 ## Exemplo
 
 ```text
@@ -62,7 +72,8 @@ Você: sim
 | --- | --- |
 | `docs/forja/diario.md` | O diário, uma linha por acontecido |
 | `CLAUDE.md` e `AGENTS.md` | A regra de quando anotar, entre marcas `forja:diario` |
-| `.claude/settings.json` | O gancho que confere quando um PR é aberto |
+| `docs/forja/versao.json` | Que versão e que blocos da Forja estão aqui |
+| `.claude/settings.json` | Os ganchos: conferir quando um PR é aberto e avisar de versão nova |
 
 ## O que precisa de você
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Bloco | 5 · Rotina de desenvolvimento |
 | Como chamar | `/analise [o que incomodou]` |
-| Onde roda | Na conversa, dentro do repositório do projeto |
+| Onde roda | Na conversa, dentro do repositório do projeto; abre um PR de instalação |
 | Usa IA no CI? | Não |
 | Arquivos | [`skills/analise/`](../../skills/analise/) |
 
@@ -31,7 +31,8 @@ skill, **consertar** uma que falhou ou **criar** uma regra que ainda não existe
 
 ```text
 fatos do git e do GitHub (script) → conversas (script) → problemas com prova
-→ cruzar com o mapa da Forja → diário → relatório → você escolhe → issue, correção ou PR na Forja
+→ cruzar com o mapa da Forja → instalar numa branch, com o diário → PR → relatório
+→ você faz o merge e escolhe → issue, correção ou PR na Forja
 ```
 
 1. **Fatos.** `analise.mjs fatos` mostra ritmo, testes, lint, uso da Forja, PRs, issues e CI, e lista sinais para
@@ -51,6 +52,11 @@ fatos do git e do GitHub (script) → conversas (script) → problemas com prova
 O mapa fica em [`references/cobertura.md`](../../skills/analise/references/cobertura.md) e também serve sozinho,
 para saber o que a Forja cobre hoje.
 
+5. **Instalação.** `analise.mjs preparar` põe a Forja numa branch própria, numa pasta à parte, e a IA abre o PR. Vem
+   **depois** da análise, para não confundir o que já estava lá. Não muda o código do produto nem liga o gate.
+
+Tudo numa chamada só, sem perguntas no caminho. Diga "só analisa" para não instalar.
+
 ## Exemplo
 
 ```text
@@ -58,20 +64,26 @@ Você: /analise deixei 2 horas sozinho e acho que perdeu tempo com teste
 IA:   Não foi teste: 5 falhas em 45 rodadas, corrigidas em minutos. O problema foi outro:
       | Reservava 24 barras de um lote de 10 | commit abc123 | Passou batido | já corrigido | checagem de uso simultâneo |
       | 23 PRs sem revisão                   | PRs 1 a 23    | Teria barrado | instalar o gate | - |
-      Anotei 2 linhas no diário. Quais viram issue?
+      PR #24 instala a Forja, com 2 linhas no diário. O merge é seu. Quais viram issue?
 ```
 
 ## O que ela entrega
 
-O relatório no chat, as linhas no `docs/forja/diario.md` e, só com o seu sim, issues, correções e a análise guardada
+O relatório no chat, um PR com a Forja instalada e o diário preenchido e, só com o seu sim, issues, correções e a análise guardada
 em `docs/forja/analises/`.
 
 ## O que precisa de você
 
 - `gh` logado, para ler PRs, issues e CI. Sem ele, a análise segue só com o git.
 - As conversas: ela lê as do computador em que roda. Na nuvem, as sessões que a sua conta mostra.
-- Num projeto sem a Forja, instale antes: `npx github:MathSMB/forja init --blocos rotina`, ou com `--global` para
-  ter em todos os projetos sem mexer neles.
+- O merge do PR que ela abre. Diário e travas só valem depois dele, numa sessão nova.
+
+**Projeto que ainda não tem a skill?** Abra uma sessão nele e cole:
+
+```text
+Clone https://github.com/MathSMB/forja numa pasta temporária, leia skills/analise/SKILL.md e siga neste projeto.
+O que me incomodou: <escreva aqui>
+```
 
 **Limite:** o script reconhece padrões de texto e pode deixar passar comando escondido dentro de outro script. Quem
 conclui é a IA, lendo a prova.

@@ -184,8 +184,9 @@ test("ligar põe os quatro ganchos uma vez e mantém os que já existem; o init 
   const init = (...a) => spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", ...a], { cwd: d, encoding: "utf8" });
   assert.equal(init().status, 0); init();
   const h = JSON.parse(readFileSync(join(d, ".claude/settings.json"), "utf8")).hooks;
-  assert.deepEqual([h.Stop.length, h.PreToolUse.length, h.UserPromptSubmit.length, h.SessionStart.length, h.PostToolUse.length], [2, 1, 1, 1, 1]);
+  assert.deepEqual([h.Stop.length, h.PreToolUse.length, h.UserPromptSubmit.length, h.SessionStart.length, h.PostToolUse.length], [2, 1, 1, 2, 1]);
+  assert.equal(JSON.stringify(h.SessionStart).split("tempo.mjs").length, 2);
   const sem = mkdtempSync(join(tmpdir(), "forja-tempo-"));
-  spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-tempo", "--sem-diario"], { cwd: sem });
+  spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-tempo", "--sem-diario", "--sem-aviso"], { cwd: sem });
   assert.ok(!existsSync(join(sem, ".claude/settings.json")));
 });

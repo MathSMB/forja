@@ -68,6 +68,39 @@ test("sessões: só acusa merge arriscado quando o pipe esconde a falha", () => 
   for (const c of ["npm test && gh pr merge 5", "set -o pipefail; npm test | tail && gh pr merge 5", "gh pr merge 5", "gh pr view 5 | head && gh pr checks 5"]) assert.equal(n(c), 0, c);
 });
 
+const preparar = (d, ...a) => spawnSync(process.execPath, [SCRIPT, "preparar", ...a], { cwd: d, encoding: "utf8" });
+const noGit = (d, ...a) => spawnSync("git", a, { cwd: d, encoding: "utf8" }).stdout.trim();
+
+test("preparar instala numa cópia à parte e não encosta no trabalho aberto", () => {
+  const d = repo([["chore: a", { "a.ts": "1", "CLAUDE.md": "minhas regras\n" }]]);
+  writeFileSync(join(d, "a.ts"), "trabalho pela metade");
+  const r = preparar(d);
+  assert.equal(r.status, 0, r.stderr);
+  const pasta = r.stdout.match(/^Pasta: (.+)$/m)[1];
+  assert.equal(noGit(pasta, "branch", "--show-current"), "chore/forja");
+  for (const f of ["docs/forja/diario.md", ".claude/skills/analise/SKILL.md", ".claude/settings.json"]) assert.ok(existsSync(join(pasta, f)), f);
+  assert.match(readFileSync(join(pasta, "CLAUDE.md"), "utf8"), /^minhas regras/);
+  assert.equal(readFileSync(join(pasta, "a.ts"), "utf8"), "1");
+  assert.equal(noGit(d, "status", "--porcelain"), "M a.ts");
+  assert.equal(noGit(d, "branch", "--show-current"), "main");
+  assert.match(preparar(d).stderr, /já existe/);
+});
+
+test("preparar respeita o gate, a principal e a árvore suja, e não deixa sobra se a instalação falhar", () => {
+  const gate = repo([["chore: a", { "quality/gate.config.json": "{}" }]]);
+  assert.match(preparar(gate).stderr, /Quem roda é o usuário/);
+  const d = repo([["chore: a", { "a.ts": "1" }]]);
+  assert.match(preparar(d, "--aqui").stderr, /não vale na principal/);
+  assert.match(preparar(d, "--blocos", "99").stderr, /não deixei nada para trás/);
+  assert.equal(noGit(d, "branch", "--list", "chore/forja") + noGit(d, "worktree", "list").split("\n").length, "1");
+  noGit(d, "checkout", "-qb", "feat/x");
+  writeFileSync(join(d, "a.ts"), "2");
+  assert.match(preparar(d, "--aqui").stderr, /sem commit/);
+  noGit(d, "checkout", "-q", "a.ts");
+  assert.equal(preparar(d, "--aqui").status, 0);
+  assert.ok(existsSync(join(d, "docs/forja/diario.md")));
+});
+
 test("o mapa de cobertura só cita skill que existe, e todo veredito é conhecido", () => {
   const linhas = readFileSync("skills/analise/references/cobertura.md", "utf8").split("\n").filter((l) => /^\| (?!Problema|---)/.test(l));
   assert.ok(linhas.length > 25);

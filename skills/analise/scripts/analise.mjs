@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Junta os fatos de um projeto já desenvolvido, para a skill analise. Só lê: não muda nada no projeto.
+// Junta os fatos de um projeto já desenvolvido, para a skill analise. Só o preparar grava alguma coisa.
 //   fatos                    histórico do git, testes, uso da Forja e, com gh, PRs, issues e CI
+//   preparar [--blocos 5]    instala a Forja numa cópia à parte, em branch própria, para virar PR (--aqui: nesta branch)
 //   sessoes [arquivo...]     conversas do Claude Code: as deste computador, ou arquivos .jsonl / list_events
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASO, CODIGO, FORA, IA, PULADO, TESTE } from '../../registrar-aprendizado/scripts/diario.mjs';
 
@@ -210,11 +211,50 @@ function mostrarSessoes(raiz, arquivos) {
   return locais.map((f) => [f, lerEventos(readFileSync(f, 'utf8'))]).filter(([, e]) => e.length).map(([f, e]) => mostrarSessao(f.split(/[\\/]/).at(-1), resumirSessao(e))).join('\n\n');
 }
 
+// ---------- preparar ----------
+
+// Numa cópia à parte (git worktree), saindo da principal: não encosta no que está aberto no projeto.
+export function preparar(raiz, args) {
+  const git = (...a) => rodar('git', a, raiz);
+  const blocos = args.includes('--blocos') ? args[args.indexOf('--blocos') + 1] : '5';
+  if (!/^[\w,]+$/.test(blocos ?? '')) throw new Error('--blocos aceita números ou nomes, separados por vírgula.');
+  if (existsSync(join(raiz, 'quality/gate.config.json')))
+    throw new Error(`Este projeto tem o quality gate, que protege .claude/ e CLAUDE.md. Quem roda é o usuário: npx github:MathSMB/forja init --blocos ${blocos}`);
+  let pasta = raiz, branch = tentar(() => git('branch', '--show-current'));
+  const base = ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master', 'HEAD'].find((b) => tentar(() => git('rev-parse', '--verify', '-q', `${b}^{commit}`)));
+  if (!base) throw new Error('O repositório ainda não tem commit.');
+  if (args.includes('--aqui')) {
+    if (!branch || ['main', 'master'].includes(branch)) throw new Error('--aqui não vale na principal. Vá para uma branch de trabalho.');
+    if (git('status', '--porcelain')) throw new Error('Há mudança sem commit nesta branch. Rode sem --aqui, para usar uma cópia à parte.');
+  } else {
+    tentar(() => git('fetch', '-q', 'origin'));
+    branch = 'chore/forja';
+    if (tentar(() => git('ls-remote', '--heads', 'origin', branch)) || tentar(() => git('rev-parse', '--verify', '-q', branch))) throw new Error(`A branch ${branch} já existe: há uma instalação começada. Continue nela ou combine com o usuário.`);
+    pasta = join(mkdtempSync(join(tmpdir(), 'forja-')), 'projeto');
+    git('worktree', 'add', '-q', '--no-track', '-b', branch, pasta, base);
+  }
+  // A skill pode estar rodando de um clone da Forja; senão, baixa a versão mais nova.
+  const local = join(dirname(fileURLToPath(import.meta.url)), '../../../bin/forja.mjs');
+  const init = ['init', '--blocos', blocos];
+  const r = existsSync(local) ? spawnSync(process.execPath, [local, ...init], { cwd: pasta, encoding: 'utf8' })
+    : spawnSync('npx', ['-y', 'github:MathSMB/forja', ...init], { cwd: pasta, encoding: 'utf8', shell: process.platform === 'win32', timeout: 5 * 60_000 });
+  if (r.status !== 0) {
+    if (pasta !== raiz) { tentar(() => git('worktree', 'remove', '--force', pasta)); tentar(() => git('branch', '-D', branch)); }
+    throw new Error(`A instalação falhou e não deixei nada para trás:\n${`${r.stdout ?? ''}${r.stderr ?? ''}${r.error?.message ?? ''}`.trim().split('\n').slice(-8).join('\n')}`);
+  }
+  const mudou = rodar('git', ['status', '--porcelain'], pasta);
+  return { pasta, branch, base, mudou: Boolean(mudou), mantidas: (r.stdout.match(/: mantida /g) ?? []).length };
+}
+
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [cmd, ...resto] = process.argv.slice(2);
   const raiz = tentar(() => rodar('git', ['rev-parse', '--show-toplevel'], process.cwd()));
   if (!raiz) { console.error('Rode dentro de um repositório git.'); process.exitCode = 2; }
   else if (cmd === 'fatos') console.log(mostrarFatos(raiz));
   else if (cmd === 'sessoes') console.log(mostrarSessoes(raiz, resto));
-  else { console.error('Use: analise.mjs fatos | sessoes [arquivo...]'); process.exitCode = 2; }
+  else if (cmd === 'preparar') try {
+    const p = preparar(raiz, resto);
+    console.log(`Pasta: ${p.pasta}\nBranch: ${p.branch}, saindo de ${p.base}\n${p.mudou ? 'A Forja foi instalada. Falta commit, push e PR, a partir dessa pasta.' : 'Este projeto já tinha a mesma versão da Forja: nada mudou.'}${p.mantidas ? `\n${p.mantidas} skill(s) já existiam com conteúdo diferente e ficaram como estavam: diga ao usuário.` : ''}`);
+  } catch (e) { console.error(e.message); process.exitCode = 2; }
+  else { console.error('Use: analise.mjs fatos | sessoes [arquivo...] | preparar [--blocos 5] [--aqui]'); process.exitCode = 2; }
 }

@@ -89,6 +89,10 @@ regra no `CLAUDE.md` e no `AGENTS.md` e um gancho em `.claude/settings.json`, se
 `--sem-diario` deixa de fora; com `--global` ele não é ligado. O bloco 5 liga também as travas da [tempo](docs/skills/tempo.md),
 que ficam quietas até um turno começar (`--sem-tempo` deixa de fora). Veja [registrar-aprendizado](docs/skills/registrar-aprendizado.md).
 
+Cada projeto fica com uma **cópia** das skills. Depois de 30 dias, ao abrir uma sessão do Claude Code, a Forja consulta
+se saiu versão nova e pergunta se você quer atualizar; aceitou, troca tudo (`--sem-aviso` desliga). Projeto instalado
+antes de existir esse aviso precisa rodar o `init --forcar` mais uma vez.
+
 Skill que já existe com conteúdo diferente não é tocada; `--forcar` troca. No fim, o `init` mostra o
 que fica com você (secrets, Pages, Docker).
 
