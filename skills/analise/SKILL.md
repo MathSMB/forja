@@ -28,9 +28,19 @@ Descubra pelos fatos do passo 1. Muda o foco, não os passos:
 | **Usou e não deu certo** | Onde ela foi largada, contornada ou não bastou (passo 4) |
 | **Em andamento** | Só o que já foi commitado. Trabalho pela metade não é defeito. Não troque de branch nem mexa em arquivo aberto; proponha o que dá para ligar agora sem parar o time |
 
+## Uma chamada só
+
+Chamou, você faz tudo **sem perguntar no caminho**: analisa, instala a Forja numa branch, anota no diário, abre o PR e
+entrega o relatório. A ordem importa: **analise antes de instalar**, senão você encontra a Forja que acabou de pôr e
+conclui que ela já estava lá.
+
+O que continua sendo do usuário: o merge, corrigir o código do projeto e publicar issue na Forja. Se ele pedir "só
+analisa", não instale nem abra PR.
+
 ## Regras
 
-- **Só leitura até o passo 7**, menos o diário (passo 5). Não corrija nada no caminho, nem o que parece óbvio.
+- **Só leitura na pasta do projeto.** Instalação e diário vão para uma cópia à parte (passo 6). Não corrija nada no
+  caminho, nem o que parece óbvio.
 - **Toda conclusão tem prova:** commit, PR, arquivo e linha, ou horário da sessão. Sem prova, é hipótese, e
   você diz isso.
 - **A suspeita do usuário também é hipótese.** Diga com clareza quando os fatos não a confirmam, e conte o que
@@ -112,16 +122,34 @@ dê um veredito:
 - Problema que é só deste produto (uma conta errada, uma tela feia) não vira regra da Forja. Pergunte: isso
   aconteceria em outro projeto?
 
-Anote no diário o que for sobre a Forja, uma linha por assunto, com texto genérico:
+Guarde a lista do que é sobre a Forja, uma linha por assunto. Ela vai para o diário no passo seguinte.
+
+## 6. Instalar a Forja e anotar
 
 ```bash
-node "${CLAUDE_SKILL_DIR}/../registrar-aprendizado/scripts/diario.mjs" anotar --skill testes --tipo nao-cobre \
+node "${CLAUDE_SKILL_DIR}/scripts/analise.mjs" preparar --blocos 5
+```
+
+- **Blocos:** o 5 sempre (diário, `analise`, `tempo`). Some o 1 se o veredito "teria barrado" citou testes, segurança ou
+  gate, e o 4 se citou `spec`, `rfc` ou `design`: `--blocos 1,4,5`. Isso copia as skills; **não** liga o quality gate nem
+  muda o CI, que têm entrevista própria.
+- Ele cria a branch `chore/forja` numa pasta temporária, sem encostar no que está aberto no projeto. Se a sua sessão só
+  pode usar uma branch, rode nela com `--aqui`.
+- Recusou por causa do gate, ou a branch já existe? Não contorne: ponha no relatório o que o usuário precisa fazer.
+
+**Dentro da pasta que ele mostrar**, anote cada linha, com texto genérico:
+
+```bash
+node .claude/skills/registrar-aprendizado/scripts/diario.mjs anotar --skill testes --tipo nao-cobre \
   --o-que "Dois usuários ao mesmo tempo gravaram dado errado" --feito "Análise sugeriu checagem nova"
 ```
 
-Isso cria `docs/forja/diario.md` se não existir. Não faça commit: diga ao usuário que o arquivo está lá.
+Confira o `git status`: só skills, `docs/forja/`, `CLAUDE.md`, `AGENTS.md` e `.claude/settings.json`. Depois, seguindo a
+`commit`, faça commit (`chore: instala a Forja`), push e **abra o PR**, dizendo que ele não muda o código do produto. Sem
+remoto ou sem acesso, deixe a branch pronta e diga. Nada mudou na instalação? O PR leva só o diário. Com o PR aberto, tire
+a pasta com `git worktree remove <pasta>`.
 
-## 6. Relatório
+## 7. Relatório
 
 No chat, em até uma tela:
 
@@ -130,12 +158,13 @@ No chat, em até uma tela:
 3. **O que deu errado:** tabela `Problema | Prova | A Forja barra? | Conserto no projeto | Mudança na Forja`, do mais
    grave ao menos grave. No máximo 7 linhas.
 4. **Limites da análise:** o que você não leu ou não rodou.
-5. **O que proponho**, em ordem, e a pergunta do que ele aprova.
+5. **O PR da instalação**, e o aviso de que diário e travas só valem depois do merge, numa sessão nova.
+6. **O que proponho**, em ordem, e a pergunta do que ele aprova.
 
 Se o usuário quiser guardar, grave em `docs/forja/analises/AAAA-MM-DD.md`, sem trecho de conversa nem dado
 pessoal. Se o repositório for público, avise antes.
 
-## 7. Virar conserto
+## 8. Virar conserto
 
 Só o que o usuário aprovar:
 
@@ -143,10 +172,9 @@ Só o que o usuário aprovar:
   `seguranca`, `commit`). Bug corrigido ganha teste de regressão.
 - **Na Forja:** siga a `../registrar-aprendizado/SKILL.md`, seção 4: ela junta com o que outros projetos anotaram,
   mostra o texto e só então abre a issue. Se o mapa estava errado, corrija-o no mesmo PR.
-- **Para não repetir:** ofereça instalar só os blocos que teriam barrado o que apareceu, com
-  `npx github:MathSMB/forja init --blocos <blocos>`. Em projeto em andamento, comece pelo que não bloqueia o
-  time: diário e CI de testes e segurança; o gate completo, num PR próprio.
+- **Para não repetir:** se o gate teria barrado o que apareceu, sugira `/setup-quality-gate` depois do merge. Em projeto em
+  andamento, comece por `testes` e `seguranca` no CI, que não travam o time.
 
 ## Ao terminar
 
-Diga em poucas linhas: o que foi aprovado, onde ficou (issues, branch, diário) e o que espera do usuário.
+Diga em poucas linhas: o que foi aprovado, onde ficou (PR, issues, diário) e o que espera do usuário.

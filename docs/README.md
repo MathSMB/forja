@@ -72,7 +72,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | [commit](skills/commit.md) | Commits atômicos e um PR por feature, sem atribuição de IA | `/commit` |
 | [gravar-demo](skills/gravar-demo.md) | Prints de antes/depois e vídeo em cada PR que mexe em tela; demo caprichado quando você pede | sozinha em cada PR; "grava um demo" |
 | [alerta-de-uso](skills/alerta-de-uso.md) | Salva a memória da tarefa antes do limite acabar | sozinha, no aviso de limite |
-| [analise](skills/analise.md) | Acha os problemas de um projeto e cruza cada um com o que a Forja barra, orienta ou deixa passar | `/analise` |
+| [analise](skills/analise.md) | Acha os problemas de um projeto e cruza cada um com o que a Forja barra, orienta ou deixa passar e abre o PR que instala a Forja | `/analise` |
 | [tempo](skills/tempo.md) | A IA desenvolve sozinha por horas, em blocos de 2, com plano aprovado, trilho e travas | `/tempo 4h` |
 
 ### 6 · Orquestração entre IAs
