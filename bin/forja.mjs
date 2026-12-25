@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Forja: instala as skills do kit no projeto atual ou no computador inteiro. Sem dependências.
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -21,6 +22,8 @@ Opções do init:
   --blocos 1,4    instala só esses (número ou nome: decisao, rotina...)
   --global        instala no computador inteiro, e não só neste projeto
   --ia <qual>     claude, agents (Codex, Gemini, Copilot) ou as duas (padrão)
+  --sem-diario    não liga o diário da Forja (docs/forja/diario.md, gancho e regra no CLAUDE.md)
+  --sem-tempo     não liga as travas do /tempo
   --forcar        troca skills que já existem e estão diferentes
   --simular       mostra o que faria, sem gravar nada`;
 
@@ -33,7 +36,7 @@ function lerArgs() {
       options: {
         tudo: { type: "boolean" }, blocos: { type: "string" }, global: { type: "boolean" },
         ia: { type: "string", default: "claude,agents" }, forcar: { type: "boolean" },
-        simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
+        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
       },
     });
   } catch (e) { throw new ErroDeUso(e.message); }
@@ -93,6 +96,14 @@ function instalar(origem, destino, { forcar, simular }) {
   return existe ? "trocada" : "instalada";
 }
 
+// Diário e travas só valem ligados no projeto: o script da própria skill faz isso.
+function ligar(base, ias, skill, script, acao) {
+  const arq = ias.map((ia) => join(base, PASTAS[ia], skill, "scripts", script)).find(existsSync);
+  if (!arq) return;
+  const r = spawnSync(process.execPath, [arq, acao], { cwd: base, encoding: "utf8" });
+  console.log(`\n${(r.status === 0 ? r.stdout : `Não liguei (${skill}): ${r.stderr}`).trim()}`);
+}
+
 async function perguntar(op) {
   if (!process.stdin.isTTY) throw new ErroDeUso("Sem terminal para perguntar. Use --tudo ou --blocos 1,4.");
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -130,6 +141,11 @@ async function init(op) {
     }
   }
 
+  if (!op.simular && !op.global) {
+    if (!op["sem-diario"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "diario.mjs", "instalar");
+    // As travas são ganchos do Claude Code: nas outras IAs não há o que ligar.
+    if (!op["sem-tempo"] && vistas.has("tempo") && ias.includes("claude")) ligar(base, ["claude"], "tempo", "tempo.mjs", "ligar");
+  }
   if (op.simular) console.log("\nSimulação: nada foi gravado.");
   if (mantidas) console.log(`\n${mantidas} já existiam com conteúdo diferente e não mexi. Para trocar, use --forcar.`);
   console.log("\nPara começar:");

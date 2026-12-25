@@ -13,7 +13,7 @@
 //
 // Ele vale só para o agente. Para mudar um arquivo protegido, edite você mesmo.
 // Arquivo protegido: mudanças passam por revisão humana.
-import { readFileSync, existsSync } from 'node:fs';
+import { appendFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PADRAO_PROTEGIDOS = [
@@ -132,7 +132,18 @@ function leSegredo(comando) {
   });
 }
 
+// Se o projeto tem o diário da Forja, a trava anota o que barrou. Só o motivo: comando pode ter dado sensível.
+function anotarNoDiario(motivo) {
+  try {
+    const diario = join(raizProjeto, 'docs/forja/diario.md');
+    if (!existsSync(diario)) return;
+    const texto = motivo.replace(/ \(comando:[\s\S]*$/, '').replace(/\s+/g, ' ').replaceAll('|', '/');
+    appendFileSync(diario, `| ${new Date().toISOString().slice(0, 10)} | - | setup-quality-gate | travou | ${texto} | Barrado | guard |\n`);
+  } catch { /* anotar nunca pode impedir o bloqueio */ }
+}
+
 function bloquear(motivo) {
+  anotarNoDiario(motivo);
   console.error(
     `Bloqueado pelo quality gate: ${motivo}. ` +
       'Não tente contornar. Explique no PR o que precisa mudar e aplique a label precisa-humano.',

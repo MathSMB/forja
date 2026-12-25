@@ -16,7 +16,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
 | 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `design`, `spec`, `features` | Do mercado à decisão registrada |
-| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar |
+| 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado`, `analise`, `tempo` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu, análise de projeto pronto ou em andamento, IA trabalhando sozinha por horas |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
 
@@ -32,7 +32,7 @@ skill `observabilidade`, por isso os blocos 2 e 3 instalam a mesma pasta.
 | `setup-quality-gate` | Junta as verificações com a estática, a catraca e a conferência do RFC/ADR, e decide | Não: usa as outras duas |
 | `babysit-pr` | Cuida de um PR até o gate ficar verde, sem fazer merge | Precisa do gate |
 | `issue-para-pr` | Uma label na issue dispara triagem, documento, código, PR e correções | Precisa do gate |
-| `registrar-aprendizado` | Leva o que um projeto ensinou ao gate para o projeto ou para a Forja | Precisa do gate |
+| `registrar-aprendizado` | Diário do que as skills não cobriram; leva o que vale para o projeto ou para a Forja | Sim, e também vem no bloco 5 |
 
 O relatório de cada funcionalidade está em [docs/quality-gate/RELATORIO.md](docs/quality-gate/RELATORIO.md)
 e o histórico do que os projetos ensinaram em [docs/quality-gate/APRENDIZADOS.md](docs/quality-gate/APRENDIZADOS.md).
@@ -83,6 +83,11 @@ npx github:MathSMB/forja init --blocos 4,5 --global    # só esses, no computado
 npx github:MathSMB/forja init --tudo --simular         # mostra o que faria
 npx github:MathSMB/forja listar
 ```
+
+Com o bloco 1 ou 5, o `init` também liga o **diário da Forja** no projeto: cria `docs/forja/diario.md`, põe uma
+regra no `CLAUDE.md` e no `AGENTS.md` e um gancho em `.claude/settings.json`, sem apagar o que já existe neles.
+`--sem-diario` deixa de fora; com `--global` ele não é ligado. O bloco 5 liga também as travas da [tempo](docs/skills/tempo.md),
+que ficam quietas até um turno começar (`--sem-tempo` deixa de fora). Veja [registrar-aprendizado](docs/skills/registrar-aprendizado.md).
 
 Skill que já existe com conteúdo diferente não é tocada; `--forcar` troca. No fim, o `init` mostra o
 que fica com você (secrets, Pages, Docker).

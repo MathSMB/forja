@@ -53,7 +53,8 @@ cenários e ainda entregar a coisa errada? Se dá, falta cenário.
 ## 5. Pedir aprovação
 
 Mostre no chat: o problema em uma frase, a lista de cenários, o que fica fora e as tarefas. Pergunte
-"é isso?" e **não escreva código antes do sim**. Depois, na branch:
+"é isso?" e **não escreva código antes do sim**. (Num turno da `tempo`, o sim já foi dado no plano: siga, com o que
+decidiu sozinho em "Decidido sem perguntar".) Depois, na branch:
 
 - **PR só da spec** (recomendado com o quality gate): título `docs(spec): <funcionalidade>`,
   `Spec: n/a`. O contrato é alto risco, então quem faz o merge é o usuário: **o merge é a aprovação**. O

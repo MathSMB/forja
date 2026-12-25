@@ -486,6 +486,9 @@ Também bloqueia ler `.env` e as variáveis de ambiente, e usar `curl`, `wget` e
 da lista `dominiosPermitidos` (localhost já pode). Ele lê o comando como texto, então barra o caso
 comum, não um script escrito para fugir.
 
+Se o projeto tem o diário da Forja (`docs/forja/diario.md`), o guard anota ali o motivo de cada bloqueio, sem o
+comando.
+
 **Ajustes por projeto:** ficam em `quality/guard.config.json`, com `dominiosPermitidos` e mais duas listas: `protegidosExtras`
 (caminhos a mais que o agente não pode editar, como configs do projeto e a pasta de e2e) e
 `apenasAdicao` (pastas onde o agente só pode criar arquivo novo, como as de regressão de cada

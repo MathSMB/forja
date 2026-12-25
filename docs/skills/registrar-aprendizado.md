@@ -1,70 +1,84 @@
 # registrar-aprendizado
 
-> Quando o gate erra, incomoda ou deixa passar algo, separa o que é só do projeto do que vale para todos e leva cada parte para o lugar certo, por PR.
+> Um diário do que as skills da Forja não cobriram neste projeto, que confere cada PR e vira relatório, issue ou PR de melhoria.
 
 | | |
 | --- | --- |
-| Bloco | 1 · Quality gate |
-| Como chamar | `/registrar-aprendizado`, "leva isso para o gate", "sobe para a skill" |
-| Onde roda | Na conversa; abre PR no projeto e, se for geral, no repositório da Forja |
+| Bloco | 1 · Quality gate e 5 · Rotina de desenvolvimento |
+| Como chamar | Anota sozinha durante o trabalho; `/registrar-aprendizado` para o relatório |
+| Onde roda | Na conversa, com um gancho do Claude Code ao abrir PR; abre PR e issue só com o seu sim |
 | Usa IA no CI? | Não |
 | Arquivos | [`skills/registrar-aprendizado/`](../../skills/registrar-aprendizado/) |
 
 ## Para que serve
 
-O gate melhora de dois jeitos: no projeto (lista de risco, regras, baseline) e na skill que o
-instala em todos os projetos. Sem um caminho claro, o que um projeto ensinou se perde. A pergunta
-que guia tudo: **"isso aconteceria em outro projeto?"**
+A IA pode começar seguindo a Forja e largar no meio. Sem registro, você só descobre lendo o código, e a skill
+repete o erro no projeto seguinte. O diário guarda onde a skill falhou, com você junto ou com a IA sozinha. A
+pergunta que guia o resto: **"isso aconteceria em outro projeto?"**
 
 ## Quando usar
 
-- O gate barrou algo certo ou deixou passar algo errado.
-- Uma ferramenta quebrou numa stack, faltou uma pergunta na instalação, o agente achou um jeito de
-  contornar uma regra.
-- Um postmortem gerou uma issue `aprendizado-gate`.
+- Sempre ligada: a IA anota quando uma skill não cobre, atrapalha ou é pulada, e quando você a corrige.
+- "Relatório do diário", "o que a Forja errou aqui?".
+- O gate barrou algo certo, deixou passar algo errado, ou um postmortem gerou uma issue `aprendizado-gate`.
+
+**Quando não usar:** bug do seu produto. Isso é issue do projeto, não do diário.
 
 ## Como funciona
 
 ```text
-entender o caso (3 a 5 linhas, você confirma) → separar projeto x geral (você confirma)
-→ PR no projeto com a parte dele → PR na Forja com a parte geral (sem nada do projeto) → resumo
+trabalho ─► a IA anota o que fugiu ───────────┐
+PR aberto ─► o script confere a branch ───────┼─► docs/forja/diario.md
+guard barra uma ação ─► anota o motivo ───────┘          │
+                                                         ▼ /registrar-aprendizado
+                 relatório (repetidos em cima) ─► você escolhe ─► issue ou PR na Forja / PR no projeto
 ```
 
-| Se o aprendizado é sobre... | Vai para |
-| --- | --- |
-| Qual pasta é sensível neste sistema | `quality/risk-paths.json` do projeto |
-| Regra de negócio ou de estilo do time | `REVIEW.md` do projeto |
-| Ferramenta que quebra numa stack | `references/stacks.md` da peça certa, na Forja |
-| Defeito num script ou workflow | `templates/` da skill dona do arquivo, na Forja |
-| Pergunta que faltou na entrevista | `references/perguntas.md`, na Forja |
-| Jeito novo de o agente contornar o gate | `guard.mjs` e `testes-do-gate.md`, na Forja |
+O que o script confere, só com fatos do git:
 
-Na Forja, ela também registra a entrada em `docs/quality-gate/APRENDIZADOS.md` e roda `npm test`
-antes do PR. Nunca faz merge, nem no projeto nem na Forja.
+| Combinado | Skill |
+| --- | --- |
+| Mudança de código vem com teste; nenhum teste some; nenhum novo é pulado | `testes` |
+| Funcionalidade nova tem spec (se a skill `spec` está instalada) | `spec` |
+| Segurança está no CI (se a skill `seguranca` está instalada) | `seguranca` |
+| Título em Conventional Commits, sem atribuição de IA | `commit` |
+
+Ele diz que os passos aconteceram, não que foram bem feitos. Também não bloqueia nada: só anota e avisa.
 
 ## Exemplo
 
 ```text
-Você: o gate barrou o PR 40 porque o pnpm não gera o relatório de cobertura onde o coletor espera
-IA:   Do projeto: nada. Geral: o coletor precisa aceitar o caminho do pnpm workspace.
-      Confirma?
+IA:   PR #12 aberto. Diário: a funcionalidade foi sem spec; anotei.
+...
+Você: /registrar-aprendizado
+IA:   4 vezes, em 2 projetos: "Funcionalidade nova sem spec". É da Forja. Sugiro a spec curta para
+      funcionalidade pequena. Texto da issue: ... Posso abrir na Forja?
 Você: sim
-IA:   PR na Forja: fix(setup-quality-gate): coletor lê cobertura de cada pacote do pnpm.
-      Depois do merge, os projetos recebem com "npx github:MathSMB/forja init --blocos qualidade --forcar".
 ```
 
-## O que ela entrega
+## O que fica no projeto
 
-Um PR no projeto e/ou um PR na Forja, e a linha nova em `APRENDIZADOS.md`. Se nada for geral, diz
-isso e para.
+| Caminho | O que é |
+| --- | --- |
+| `docs/forja/diario.md` | O diário, uma linha por acontecido |
+| `CLAUDE.md` e `AGENTS.md` | A regra de quando anotar, entre marcas `forja:diario` |
+| `.claude/settings.json` | O gancho que confere quando um PR é aberto |
 
 ## O que precisa de você
 
-Confirmar o resumo e a separação, e revisar os PRs.
+- Rodar `npx github:MathSMB/forja init` no projeto. Com `--global`, só a skill é instalada, sem o diário.
+- Escolher o que vira issue e ler o texto antes: a Forja é pública.
+- O script recusa e-mail, CPF, CNPJ, telefone e chave, mas não reconhece nome de pessoa ou cliente. Se o seu
+  projeto é público, o diário também é.
+
+**Limites:** o gancho só existe no Claude Code e só percebe PR aberto com `gh` ou pela ferramenta do GitHub; nas
+outras IAs, vale a regra escrita. Anotar uma opinião ainda depende de a IA perceber.
 
 ## Conversa com outras skills
 
-- [`setup-quality-gate`](setup-quality-gate.md): no fim da instalação, faz a pergunta do hábito.
+- Todas: o diário aceita anotação de qualquer skill.
+- [`analise`](analise.md): entra num projeto que rodou sem diário e anota nele o que achou sobre a Forja.
+- [`setup-quality-gate`](setup-quality-gate.md): o guard anota o que barrou, se o diário existir.
 - [`observabilidade`](observabilidade.md): o postmortem cria as issues `aprendizado-gate`.
 
 ## Para saber mais

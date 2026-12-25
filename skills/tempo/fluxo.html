@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill tempo. Edite aqui e rode `node docs/fluxo/gerar.mjs tempo`. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>tempo</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css"></head><body>
+<h1><code style="font-size:34px">tempo</code><br>a IA sozinha, <em>no trilho</em></h1>
+<p class="sub">Até 10 horas, em blocos de 2. Você aprova o plano uma vez; o script segura o resto.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa de você</span></div>
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>Combinar</div>
+  <div class="linha">
+    <div class="cx"><h3>grill</h3>Uma rodada: objetivo, o que não quebra, o que fica fora</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Plano em blocos</h3>Em ordem de valor. Não serve ao objetivo? Não entra</div>
+    <div class="seta">→</div>
+    <div class="cx branca"><h3 class="n">“Aprovado” <span class="voce">VOCÊ</span></h3>Sem isso, não começa</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>Trilho de cada item</div>
+  <div class="linha">
+    <div class="cx"><h3>spec</h3>O que é “pronto”</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3>testes</h3>Falha primeiro</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Código</h3>Até passar</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3>commit</h3>Depois da segurança</div>
+  </div>
+  <div class="nota">Mesmo erro 3 vezes ou 15 minutos? Estaciona e segue. Ideia nova? Anota, não faz.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>3</b>Revisar a cada 3 itens</div>
+  <div class="cx"><h3 class="n">Segurança, volume, uso simultâneo e arquitetura</h3>Defeito grave passa na frente do plano.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Fechar o bloco</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Todos os testes</h3>Rodados pelo script; nenhum pode sumir</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">PR <span class="voce">VOCÊ</span></h3>O merge é seu</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Próximo bloco</h3>Ou relatório: feito, não provado, o que precisa de você</div>
+  </div>
+</section>
+<div class="fundo"><b>As travas</b> são ganchos do Claude Code: barram esquecimento e descuido. Se a lista é boa, quem decide é você.</div>
+<div class="rodape">Forja · tempo · dezembro de 2026</div>
+</body></html>
