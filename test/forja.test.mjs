@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -176,4 +176,30 @@ test("robô de merge usa o App da release quando existe, e o GITHUB_TOKEN quando
   assert.match(wf, /if: \$\{\{ vars\.RELEASE_APP_ID != '' \}\}/);
   assert.match(wf, /GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| secrets\.RELEASE_TOKEN \|\| github\.token \}\}/);
   assert.doesNotMatch(wf, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+});
+
+test("o init separa o que já funciona do que ainda está desligado, olhando o projeto", () => {
+  const d = nova();
+  const s = () => roda(d, "init", "--blocos", "1,5", "--ia", "claude").stdout;
+  const um = s();
+  assert.match(um, /Já funciona sozinho: Diário da Forja, Aviso de versão nova, Travas do \/tempo\./);
+  assert.match(um, /AINDA DESLIGADO[\s\S]*Segurança conferida em cada PR: peça/);
+  assert.doesNotMatch(um, /\/deploy/, "bloco que não foi instalado não aparece");
+  mkdirSync(join(d, ".github/workflows"), { recursive: true });
+  writeFileSync(join(d, ".github/workflows/seguranca.yml"), "");
+  const dois = s();
+  assert.match(dois, /Já funciona sozinho:.*Segurança conferida/);
+  assert.match(dois, /AINDA DESLIGADO[\s\S]*Testes conferidos/);
+  writeFileSync(join(d, ".github/workflows/quality-gate.yml"), "");
+  assert.doesNotMatch(s().split("AINDA DESLIGADO")[1], /Testes conferidos|\/setup-quality-gate/);
+});
+
+test("PR em cima de outro PR é conferido, e o robô só faz merge do que aponta para a principal", () => {
+  for (const f of ["testes/templates/.github/workflows/testes.yml", "seguranca/templates/.github/workflows/seguranca.yml", "setup-quality-gate/templates/.github/workflows/quality-gate.yml"]) {
+    const y = readFileSync(join("skills", f), "utf8"), gatilho = y.slice(y.indexOf("\n  pull_request:"), y.indexOf("\npermissions:"));
+    assert.ok(gatilho.length > 20 && !/^\s*branches/m.test(gatilho), f);
+  }
+  const robo = readFileSync("skills/setup-quality-gate/templates/.github/workflows/auto-merge.yml", "utf8");
+  assert.match(robo, /PRINCIPAL: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+  assert.match(robo, /gh pr list --head "\$BRANCH" --base "\$PRINCIPAL"/);
 });

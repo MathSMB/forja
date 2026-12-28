@@ -8,7 +8,7 @@ description: "Use só quando o usuário chamar /rfc: escreve e documenta RFCs no
 Responda e escreva em português. Documentação em nível de desenvolvedor, mas explicada para um júnior entender. Em dúvida, pergunte; não decida sozinho.
 
 ## Fluxo
-grill -> PRD -> RFC -> ADR -> issues -> direção visual, se houver tela (skill `design`) -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
+grill (produto) -> PRD -> escolhas técnicas -> RFC -> ADR -> issues -> direção visual, se houver tela (skill `design`) -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
 
 ## 0. Preparar
 - Confirme pasta e repo no GitHub (se faltar, sugira e crie só após confirmação).
@@ -19,9 +19,24 @@ grill -> PRD -> RFC -> ADR -> issues -> direção visual, se houver tela (skill 
 ## 0.5. Grill (fechar as decisões antes de escrever)
 - Use a `grill` no modo `completo`. Para usar a `grill`, abra e siga `../grill/SKILL.md`, na pasta ao lado desta (não basta citar o nome: leia o arquivo).
 - Se houver um relatório ou resumo do `brainstorm`, parta dele: não repita pergunta já respondida.
-- Primeiro as decisões de produto (viram o PRD), depois as técnicas (viram a RFC).
-- Não escreva PRD nem RFC antes de o usuário confirmar o resumo do acordo.
+- Aqui ficam as decisões de produto (viram o PRD). As técnicas têm rodada própria, no passo 0.6.
+- Não escreva o PRD antes de o usuário confirmar o resumo do acordo, nem a RFC antes do passo 0.6.
 - Destino de cada coisa do resumo: decisões vão para a Proposta, alternativas descartadas para **Alternativas consideradas**, fora de escopo para **não objetivos**, pendentes para **Perguntas em aberto**.
+
+## 0.6. Escolhas técnicas (com o usuário, antes de escrever)
+Vale para o que é **difícil ou caro de trocar depois**: banco, organização do sistema, login, hospedagem, biblioteca central (geração de PDF, por exemplo), serviço pago. Linguagem e framework que o usuário já escolheu não fecham o resto.
+
+1. Liste **todas** essas escolhas no chat, mesmo as que parecem óbvias. Escolha que só aparece no arquivo é escolha escondida.
+2. Faça uma rodada no formato da `grill`, com uma pergunta por escolha:
+
+   > ❓ **T1 · Banco de dados**: onde o sistema guarda tudo. PostgreSQL, MySQL ou SQLite?
+   > PostgreSQL: gratuito, aguenta crescer; precisa de servidor. SQLite: um arquivo só, zero configuração; ruim com muita gente ao mesmo tempo. **Trocar depois:** caro, mexe em todo o sistema.
+   > ➡️ PostgreSQL, porque várias pessoas vão usar juntas.
+
+   Em linguagem simples: para que serve, opções, prós, contras, custo e o que acontece se trocar depois.
+3. **Espere a resposta** e guarde as palavras dele. "Sim para todas" responde as que você listou, não as que ficaram de fora.
+4. Ele delegou ("você decide", "siga o recomendado")? Mostre a lista com a sua escolha em cada uma e registre como delegada. Pedido de autonomia ou de trabalhar sozinho **não** dispensa este passo.
+5. Escolha nova que aparecer durante a escrita ou o código volta para cá antes de ser usada.
 
 ## 1. Escrever a RFC
 Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
@@ -30,7 +45,19 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 - **Objetivos e não objetivos**.
 - **Proposta**: arquitetura (módulos), fluxos, modelo de dados, rotas/API, portas, configs e variáveis de ambiente, requisitos.
 - **Design/UX** quando houver tela: o que a pessoa faz em cada uma. A direção visual é escolhida depois, na skill `design`.
-- **Alternativas consideradas** com prós e contras e a recomendação.
+- **Escolhas técnicas**, sempre com este título e estas colunas (a skill `tempo` vai ler a tabela):
+
+  ```markdown
+  ## Escolhas técnicas
+  | Escolha | Recomendada | Alternativas | Prós | Contras | Custo | Trocar depois | Resposta do usuário |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Banco | PostgreSQL | MySQL, SQLite | Aguenta crescer | Precisa de servidor | Gratuito | Caro | "sim, pode ser o recomendado" |
+  | Login | Biblioteca pronta | Serviço pago | Sem mensalidade | Manter atualizada | Gratuito | Caro | "você decide" (delegada) |
+  | Hospedagem | Servidor próprio | Nuvem gerenciada | Barato | Você cuida dele | Mensal | Médio | |
+  ```
+
+  A última coluna leva as **palavras do usuário**, entre aspas; vazia é pendente, e pendente não se preenche por ele. O que ele já disse no pedido inicial entra com a frase dele. Se não há nenhuma: `Nenhuma escolha difícil de trocar.`
+- **Alternativas consideradas** (o que não coube na tabela acima) com prós e contras e a recomendação.
 - **Análise de impacto**: tabela 2x2 com linhas Técnico / Não técnico e colunas Direto / Indireto.
   - Técnico: código, dados, infra, CI/CD, outros módulos, integrações.
   - Não técnico: usuário, negócio, custo, prazo, marca, regulatório/LGPD.
@@ -42,11 +69,19 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 ## 2. Revisão
 - Abra um PR só de docs (padrão da skill `commit`, sem atribuição do Claude) e peça revisão ao usuário.
 - Liste as perguntas em aberto e espere as respostas. Aplique as revisões e registre no histórico da RFC.
-- Só mude o status para Aprovada quando ele liberar.
+- Só mude o status para Aprovada quando ele liberar **esta RFC**. Responder às perguntas do produto, ou só a parte das escolhas, não aprova o documento.
+- Antes de pedir a aprovação, repita no chat a tabela de escolhas técnicas com as respostas. Com linha vazia, não peça: pergunte o que falta.
 
 ## 3. Depois de aprovada
 - Registre como ADR as decisões marcadas "Vira ADR" no grill (difícil de reverter, estranha sem contexto e com alternativa real); as demais ficam só no registro de decisões. ADR em `docs/adr/ADR-NNNN-titulo.md`: contexto, decisão, análise de impacto (mesma tabela 2x2), consequências esperadas, status, link para a RFC. Se substitui outra ADR, marque a antiga como Substituída e linke as duas.
-- **Registro de decisões**: adicione uma linha em `docs/decisoes.md` (tabela: Data | Decisão | Quem decidiu | Motivo | Link ADR/RFC | Status). É a linha do tempo única da evolução do produto.
+- **Registro de decisões**: adicione uma linha em `docs/decisoes.md` (tabela: Data | Decisão | Quem decidiu | Motivo | Link ADR/RFC | Status). É a linha do tempo única da evolução do produto. **"Quem decidiu" diz a verdade:**
+
+  | Valor | Quando |
+  | --- | --- |
+  | Usuário | Há resposta dele para esta decisão |
+  | Delegada à IA pelo usuário | Ele viu a escolha e disse para a IA decidir |
+  | IA, aguarda confirmação | Todo o resto. Mostre a ele na próxima conversa |
+
 - Quebre o plano de entrega em issues no GitHub (título, contexto, critérios de aceite, links, labels), mantendo painel local e GitHub iguais se houver. Cada PR da entrega cita o número no corpo (`RFC-0003`, `ADR-0007`): é assim que o painel liga bugs, incidentes e prazo à decisão.
 - Cada issue que for funcionalidade nova ganha uma spec antes do código, com a skill `spec`: a RFC decide a estrutura, a spec diz como saber que aquela funcionalidade ficou pronta.
 - Ideias fora do escopo vão para "Para depois".
@@ -57,4 +92,4 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 - Se o resultado pedir mudança, proponha nova RFC/ADR e atualize `docs/decisoes.md`.
 
 ## 5. Ao terminar
-Informe: arquivo da RFC, link do PR, perguntas em aberto, ADRs, linhas novas no registro de decisões e issues criadas.
+Informe: arquivo da RFC, link do PR, escolhas técnicas com a resposta de cada uma, perguntas em aberto, ADRs, linhas novas no registro de decisões e issues criadas.

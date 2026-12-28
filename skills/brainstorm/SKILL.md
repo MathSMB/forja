@@ -93,7 +93,8 @@ Faça esta etapa quando o usuário perguntar "quais seriam as techs?", decidir o
 2. `## Primeiro: <decisão>` — tabela **Opção | <impacto principal, ex.: "Pode usar X?"> | Efeito**, com a recomendação marcada "(recomendo)". Fechar com uma frase sobre o que a escolha destrava.
 3. `## As techs, por camada` — tabela **Camada | Tecnologia | Para quê**. Negrito nas camadas e techs centrais. Na coluna Tecnologia, inclua licença quando for relevante e marque "(agora liberado)" quando aplicável. "Para quê" em linguagem simples, ligando à feature do roadmap.
 4. `## Três observações` — lista numerada com: (a) **concorrente direto** no mesmo modelo (ex.: projeto open source equivalente) e como se diferenciar; (b) **o ponto que continua difícil** mesmo com essa stack, e o que mudou nele; (c) **o que fica fora do núcleo** (ex.: pagamento só na versão hospedada).
-5. Fechar com **uma** pergunta de decisão (ex.: "Fechamos AGPL-3.0 como licença do projeto?").
+5. Uma linha avisando que a stack é **sugestão**: banco, login, hospedagem e o que mais for caro de trocar se decidem um a um na `rfc`, com prós, contras e custo. Nada aqui conta como escolhido.
+6. Fechar com **uma** pergunta de decisão (ex.: "Fechamos AGPL-3.0 como licença do projeto?").
 
 ## Checklist antes de enviar
 

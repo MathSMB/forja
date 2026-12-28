@@ -27,29 +27,35 @@ deixa uma linha do tempo única de por que o produto é do jeito que é.
 ## Como funciona
 
 ```text
-grill completo → PRD → RFC → PR de docs (você revisa) → ADR + docs/decisoes.md → issues → código → revisão pós-implementação
+grill (produto) → PRD → escolhas técnicas, uma a uma → RFC → PR de docs (você revisa) → ADR + docs/decisoes.md → issues → código → revisão pós-implementação
 ```
 
 1. **Preparar.** Cria `docs/prd/`, `docs/rfc/`, `docs/adr/`, `docs/decisoes.md` e
    `docs/prompts/` se faltarem, e guarda o seu pedido com data.
-2. **Grill completo.** Fecha todas as decisões com a [`grill`](grill.md) (primeiro produto, depois
-   técnica). Se veio de uma `brainstorm`, não repete pergunta.
-3. **RFC** em `docs/rfc/RFC-NNNN-titulo.md`: contexto, objetivos e não objetivos, proposta
-   (módulos, fluxos, dados, rotas, configs), alternativas, análise de impacto 2x2 (técnico e não
+2. **Grill de produto.** Fecha as decisões de produto com a [`grill`](grill.md). Se veio de uma `brainstorm`, não
+   repete pergunta.
+3. **Escolhas técnicas.** Banco, login, hospedagem e tudo o que é caro de trocar: uma pergunta para cada, em
+   linguagem simples, com opções, prós, contras e custo. A sua resposta fica na RFC, com as suas palavras. Pode
+   delegar, mas vê a lista antes.
+4. **RFC** em `docs/rfc/RFC-NNNN-titulo.md`: contexto, objetivos e não objetivos, proposta
+   (módulos, fluxos, dados, rotas, configs), escolhas técnicas, alternativas, análise de impacto 2x2 (técnico e não
    técnico, direto e indireto), segurança, desempenho, testes, deploy, plano de entrega,
    perguntas em aberto e **prazo previsto**.
-4. **Revisão.** PR só de docs; o status vira Aprovada quando você liberar.
-5. **Depois de aprovada.** ADRs das decisões que merecem, uma linha em `docs/decisoes.md`
-   (Data | Decisão | Quem decidiu | Motivo | Link | Status), e o plano quebrado em issues.
+5. **Revisão.** PR só de docs; o status vira Aprovada quando você liberar a RFC. Responder só uma parte não aprova.
+6. **Depois de aprovada.** ADRs das decisões que merecem, uma linha em `docs/decisoes.md`
+   (Data | Decisão | Quem decidiu | Motivo | Link | Status), dizendo a verdade sobre quem decidiu, e o plano quebrado em issues.
    Cada PR da entrega cita `RFC-NNNN` ou `ADR-NNNN` no corpo.
-6. **Revisão pós-implementação.** No fim da ADR: o que foi feito, efeitos não previstos e se a
+7. **Revisão pós-implementação.** No fim da ADR: o que foi feito, efeitos não previstos e se a
    decisão fica, muda ou é substituída.
 
 ## Exemplo
 
 ```text
 Você: /rfc trocar a fila de e-mails por SQS
-IA:   (grill completo, resumo do acordo, você confirma)
+IA:   (grill de produto, resumo do acordo, você confirma)
+      T1 · Fila: SQS, RabbitMQ ou a tabela que já existe? Recomendo SQS, porque... Trocar depois: médio.
+Você: pode ser SQS
+IA:   T1 registrada com a sua resposta.
       Criei docs/rfc/RFC-0004-fila-sqs.md e abri o PR #31 só de docs.
       Perguntas em aberto: 1) quem paga a conta AWS? ...
 Você: aprovada
@@ -68,7 +74,7 @@ IA:   ADR-0007 registrada, linha nova em docs/decisoes.md, issues #32 a #35 cria
 
 ## O que precisa de você
 
-Responder o grill, revisar o PR de docs e dizer quando a RFC está aprovada.
+Responder o grill e as escolhas técnicas, revisar o PR de docs e dizer quando a RFC está aprovada.
 
 ## Conversa com outras skills
 

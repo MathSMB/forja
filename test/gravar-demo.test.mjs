@@ -135,7 +135,7 @@ test("comparar-telas: o robô de merge espera a gravação e para no vermelho", 
     const bin = nova(), log = join(bin, "log"); writeFileSync(log, "");
     writeFileSync(join(bin, "runs"), JSON.stringify({ workflow_runs: runs })); writeFileSync(join(bin, "telas"), telas);
     writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash\necho "$*" >> ${log}\ncase "$*" in "pr list"*) echo 9;; "pr view"*) echo '{"isDraft":false,"labels":[],"headRefOid":"abc","additions":1,"deletions":1}';; *actions/runs*) cat ${bin}/runs;; *check-runs*) cat ${bin}/telas;; "api "*) printf 'modified\\tdocs/a.md\\n';; esac\n`); chmodSync(join(bin, "gh"), 0o755);
-    const r = spawnSync("bash", ["-c", passo], { cwd: resolve("skills/setup-quality-gate/templates"), encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", SHA: "abc", TOKEN_LEITURA: "t" } });
+    const r = spawnSync("bash", ["-c", passo], { cwd: resolve("skills/setup-quality-gate/templates"), encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", BRANCH: "b", PRINCIPAL: "main", SHA: "abc", TOKEN_LEITURA: "t" } });
     assert.equal(r.status, 0, r.stderr); return /pr merge 9/.test(readFileSync(log, "utf8"));
   };
   const run = (name, status, conclusion, run_number = 1) => ({ name, status, conclusion, run_number }), gate = run("quality-gate", "completed", "success");

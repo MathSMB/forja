@@ -4,10 +4,10 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { aprovou, barrar, montarPlano, pedeTurno } from "../skills/tempo/scripts/tempo.mjs";
+import { aprovou, barrar, lerRfc, montarPlano, mostrarPlano, pedeTurno, problemasDasRfcs } from "../skills/tempo/scripts/tempo.mjs";
 
 const item = (titulo, extra = {}) => ({ titulo, porque: "serve", tipo: "correcao", ...extra });
-const plano = (extra = {}) => ({ horas: 2, objetivo: "vender", testes: "node --test", naoQuebrar: [], foraDeEscopo: [], dependeDeVoce: [], blocos: [{ pronto: "ok", itens: [item("Soma errada")] }], ...extra });
+const plano = (extra = {}) => ({ horas: 2, objetivo: "vender", testes: "node --test", naoQuebrar: [], foraDeEscopo: [], dependeDeVoce: [], escolhasTecnicas: [], blocos: [{ pronto: "ok", itens: [item("Soma errada")] }], ...extra });
 
 // Projeto com a skill instalada e os ganchos chamados à mão, como o Claude Code faz.
 function projeto() {
@@ -189,4 +189,50 @@ test("ligar põe os quatro ganchos uma vez e mantém os que já existem; o init 
   const sem = mkdtempSync(join(tmpdir(), "forja-tempo-"));
   spawnSync(process.execPath, [resolve("bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-tempo", "--sem-diario", "--sem-aviso"], { cwd: sem });
   assert.ok(!existsSync(join(sem, ".claude/settings.json")));
+});
+
+const TAB = "| Escolha | Recomendada | Prós | Resposta do usuário |\n| --- | :---: | --- | --- |\n";
+const rfc = (status, corpo = "") => `# RFC-0001: x\n${status}\n\n## Contexto\nx\n${corpo}\n## Riscos\n| a | b |\n| - | - |\n| x | |\n`;
+const SECAO = `## Escolhas técnicas\n${TAB}`;
+
+test("RFC: lê status e respostas escritos de vários jeitos", () => {
+  const sit = (s) => lerRfc("a", rfc(s)).situacao;
+  for (const s of ["**Status:** Aprovada · **Data:** hoje", "- **Status:** Aprovada (o usuário delegou)", "| Status | Aprovada |", "", "**Status:** Aprovada, substitui a RFC-0000"]) assert.equal(sit(s), "vigor", s);
+  for (const s of ["**Status:** Substituída pela RFC-2", "Status: Rejeitada"]) assert.equal(sit(s), "fora", s);
+  for (const s of ["**Status**: Rascunho", "- Status: *Em revisão*"]) assert.equal(sit(s), "rascunho", s);
+  const e = lerRfc("a", rfc("Status: Aprovada", `${SECAO}| **Banco** | A \\| B | bom | "sim" |\n|  Login | X | y |  |\n| PDF | X | y | - |\n| Fila | X | y | pendente |\n| Nuvem | X | y | "você decide" (delegada) |\n`)).escolhas;
+  assert.deepEqual(e.map((x) => [x.escolha, Boolean(x.resposta)]), [["Banco", true], ["Login", false], ["PDF", false], ["Fila", false], ["Nuvem", true]]);
+  assert.equal(e[0].opcao, "A | B");
+});
+
+test("RFC em vigor sem resposta ou sem a seção recusa; nenhuma escolha, rascunho e substituída seguem", () => {
+  const p = (status, corpo) => problemasDasRfcs([lerRfc("RFC-0001-x", rfc(`Status: ${status}`, corpo))]).join();
+  assert.match(p("Aprovada", `${SECAO}| Banco | X | y | |\n`), /RFC-0001-x\.md: "Banco" está sem resposta/);
+  assert.match(p("Aprovada"), /não tem a seção/);
+  assert.match(p("Aprovada", SECAO), /não tem a seção/, "tabela vazia não vale");
+  assert.match(p("Aprovada", "```markdown\n## Escolhas técnicas\nNenhuma escolha difícil de trocar.\n```\n"), /não tem a seção/, "exemplo em bloco de código não vale");
+  assert.equal(p("Aprovada", "## Escolhas técnicas\nNenhuma escolha difícil de trocar.\n"), "");
+  for (const s of ["Rascunho", "Substituída"]) assert.equal(p(s, `${SECAO}| Banco | X | y | |\n`), "", s);
+});
+
+test("sem RFC o plano declara as escolhas, e o usuário vê todas antes de aprovar", () => {
+  assert.throws(() => montarPlano(plano({ escolhasTecnicas: undefined })), /não tem RFC em vigor/);
+  assert.throws(() => montarPlano(plano({ escolhasTecnicas: [{ escolha: "Banco", opcao: "X", resposta: "" }] })), /"Banco" precisa/);
+  assert.match(mostrarPlano(montarPlano(plano())), /nenhuma difícil de trocar/);
+  const boa = lerRfc("RFC-0001-x", rfc("Status: Aprovada", `${SECAO}| Banco | PostgreSQL | y | "pode ser" |\n`)), rasc = lerRfc("RFC-0002-y", rfc("Status: Rascunho"));
+  const v = mostrarPlano(montarPlano(plano({ escolhasTecnicas: undefined }), [boa, rasc]));
+  assert.match(v, /Banco: PostgreSQL · sua resposta: "pode ser" \(RFC-0001-x\)/);
+  assert.match(v, /ainda não aprovada:\*\* RFC-0002-y/);
+});
+
+test("a trava vale ao planejar e de novo ao começar", () => {
+  const p = projeto();
+  const grava = (r) => { p.grava("docs/rfc/RFC-0001-x.md", rfc("Status: Aprovada", `${SECAO}| Banco | X | y | ${r} |\n`)); p.git("add", "-A"); p.git("commit", "-qm", "docs: rfc"); };
+  grava("");
+  assert.match(p.planejar().stderr, /"Banco" está sem resposta/);
+  grava('"sim"');
+  assert.equal(p.planejar().status, 0);
+  p.fala("aprovado"); p.bash("node x/tempo.mjs comecar");
+  grava("");
+  assert.match(p.t("comecar").tudo, /"Banco" está sem resposta/);
 });

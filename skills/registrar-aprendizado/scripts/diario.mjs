@@ -22,6 +22,7 @@ export const TIPOS = {
   correcao: 'o usuário precisou corrigir ou pedir de novo',
   travou: 'uma trava barrou a ação',
   funcionou: 'deu certo e vale repetir',
+  aceito: 'o usuário viu a fuga e escolheu seguir assim',
 };
 const CABECALHO = `# Diário da Forja neste projeto
 
@@ -59,20 +60,18 @@ export function anotar(raiz, { skill, tipo, oQue, feito, quem = 'IA' }) {
   if (!existsSync(arquivo)) { mkdirSync(dirname(arquivo), { recursive: true }); writeFileSync(arquivo, CABECALHO); }
   const branch = tentar(() => git(raiz, 'branch', '--show-current'));
   const linha = [branch, skill, tipo, oQue, feito, quem].map(celula);
-  // O script confere o mesmo PR mais de uma vez: a mesma fuga, na mesma branch, conta uma só.
-  if (quem === 'script' && ler(raiz).some((l) => l.quem === 'script' && l.branch === linha[0] && l.skill === linha[1] && l.oQue === linha[3])) return false;
   const atual = readFileSync(arquivo, 'utf8');
   appendFileSync(arquivo, `${atual.endsWith('\n') ? '' : '\n'}| ${new Date().toISOString().slice(0, 10)} | ${linha.join(' | ')} |\n`);
   return true;
 }
 
+const lerTexto = (texto) => texto.split(/\r?\n/).filter((l) => /^\| \d{4}-/.test(l)).map((l) => {
+  const [data, branch, skill, tipo, oQue, feito, quem] = l.split('|').slice(1, -1).map((c) => c.trim());
+  return { data, branch, skill, tipo, oQue, feito, quem };
+});
 export function ler(raiz) {
   const arquivo = join(raiz, DIARIO);
-  if (!existsSync(arquivo)) return [];
-  return readFileSync(arquivo, 'utf8').split(/\r?\n/).filter((l) => /^\| \d{4}-/.test(l)).map((l) => {
-    const [data, branch, skill, tipo, oQue, feito, quem] = l.split('|').slice(1, -1).map((c) => c.trim());
-    return { data, branch, skill, tipo, oQue, feito, quem };
-  });
+  return existsSync(arquivo) ? lerTexto(readFileSync(arquivo, 'utf8')) : [];
 }
 
 // ---------- conferir ----------
@@ -132,7 +131,7 @@ export function conferir(raiz, { base: pedida } = {}) {
     item('commit', 'Títulos em Conventional Commits', !semPadrao.length, 'Commit fora do padrão de título', semPadrao.map((c) => c.hash).slice(0, 5).join(', '));
     item('commit', 'Sem atribuição de IA', !comIa.length, 'Commit com IA como autora ou coautora', `${comIa.length} de ${commits.length}`);
   }
-  return { base, commits: commits.length, itens };
+  return { base, inicio, commits: commits.length, itens };
 }
 
 function tabela({ base, commits, itens }) {
@@ -143,10 +142,21 @@ function tabela({ base, commits, itens }) {
 
 function conferirEAnotar(raiz, op) {
   const r = conferir(raiz, op);
-  if (r.erro) return { texto: r.erro, fugas: 0, erro: true };
-  const fugas = r.itens.filter((i) => !i.ok);
-  for (const i of fugas) anotar(raiz, { skill: i.skill, tipo: 'falhou', oQue: i.fuga, quem: 'script' });
-  return { texto: tabela(r), fugas: fugas.length };
+  if (r.erro) return { texto: r.erro, fugas: 0, repetidas: [], erro: true };
+  const branch = celula(tentar(() => git(raiz, 'branch', '--show-current')));
+  // O que o diário já dizia antes desta branch. Na nuvem o nome da branch se repete, então só o nome não basta.
+  const antes = lerTexto(tentar(() => git(raiz, 'show', `${r.inicio}:${DIARIO}`))), agora = ler(raiz);
+  const fugas = r.itens.filter((i) => !i.ok), repetidas = [];
+  for (const i of fugas) {
+    const igual = (l) => l.skill === i.skill && l.oQue === i.fuga;
+    const daqui = agora.filter((l) => igual(l) && l.tipo === 'falhou' && l.branch === branch).length - antes.filter((l) => igual(l) && l.tipo === 'falhou' && l.branch === branch).length;
+    const jaHavia = antes.some((l) => igual(l) && l.tipo === 'falhou') || agora.some((l) => igual(l) && l.tipo === 'falhou' && l.branch !== branch);
+    if (jaHavia && !agora.some((l) => igual(l) && l.tipo === 'aceito')) repetidas.push(i);
+    // O script confere o mesmo PR mais de uma vez: a mesma fuga conta uma só por branch.
+    if (daqui <= 0) anotar(raiz, { skill: i.skill, tipo: 'falhou', oQue: i.fuga, quem: 'script' });
+  }
+  const aviso = repetidas.length ? `\n\nRepetida, já tinha acontecido antes: ${repetidas.map((i) => `${i.fuga} (${i.skill})`).join('; ')}.` : '';
+  return { texto: tabela(r) + aviso, fugas: fugas.length, repetidas };
 }
 
 // ---------- relatorio ----------
@@ -169,9 +179,9 @@ export function relatorio(pastas) {
   const ordem = [...grupos.values()].sort((a, b) => b.projetos.size - a.projetos.size || b.vezes - a.vezes || b.ultima.localeCompare(a.ultima));
   const linhas = (lista) => lista.map((g) => `| ${g.vezes} | \`${g.skill}\` | ${g.tipo} | ${g.oQue} | ${g.feito} | ${[...g.projetos].join(', ')} | ${g.ultima} |`);
   const parte = (titulo, lista) => (lista.length ? ['', `## ${titulo}`, '', '| Vezes | Skill | Tipo | O que aconteceu | O que foi feito | Projetos | Última |', '| --- | --- | --- | --- | --- | --- | --- |', ...linhas(lista)] : []);
-  const bom = (g) => ['funcionou', 'travou'].includes(g.tipo);
+  const bom = (g) => ['funcionou', 'travou'].includes(g.tipo), aceito = (g) => g.tipo === 'aceito';
   return [`# Relatório do diário da Forja`, '', `${total} anotação(ões), ${grupos.size} assunto(s) diferente(s).`,
-    ...parte('Para melhorar', ordem.filter((g) => !bom(g))), ...parte('O que funcionou', ordem.filter(bom))].join('\n');
+    ...parte('Para melhorar', ordem.filter((g) => !bom(g) && !aceito(g))), ...parte('O usuário escolheu seguir assim', ordem.filter(aceito)), ...parte('O que funcionou', ordem.filter(bom))].join('\n');
 }
 
 // ---------- gancho ----------
@@ -188,9 +198,11 @@ function gancho() {
   if (!abriuPr(entrada)) return;
   const raiz = [entrada.cwd, process.env.CLAUDE_PROJECT_DIR].filter(Boolean).map(raizDe).find((r) => existsSync(join(r, DIARIO)));
   if (!raiz) return;
-  const { texto, fugas } = conferirEAnotar(raiz, {});
+  const { texto, fugas, repetidas } = conferirEAnotar(raiz, {});
   const additionalContext = `Diário da Forja: um PR foi aberto e a branch foi conferida.\n\n${texto}\n\n` +
     (fugas ? 'Conserte o que der nesta branch e diga ao usuário, em uma linha, o que fugiu. O script já anotou essas fugas. ' : '') +
+    (repetidas.length ? `\n\nPARE ANTES DO PRÓXIMO PR. O que está como "repetida" já foi avisado e continua acontecendo. Pergunte ao usuário agora, em linguagem simples: o que é, o risco e se ele quer que você resolva já. ` +
+      `Se ele escolher seguir assim, registre com as palavras dele, e a pergunta não volta:\n${repetidas.map((i) => `${comando(raiz)} anotar --skill ${i.skill} --tipo aceito --o-que "${i.fuga}" --feito "<motivo dele>"`).join('\n')}\n\n` : '') +
     'Se nesta tarefa alguma skill não cobriu o caso, atrapalhou ou foi pulada, ou se o usuário precisou te corrigir, anote agora ' +
     `(${comando(raiz)} anotar --skill <nome> --tipo <tipo> --o-que "..." --feito "..."). Se nada fugiu, não anote. ` +
     `Se ${DIARIO} mudou, faça commit dele nesta branch.`;
