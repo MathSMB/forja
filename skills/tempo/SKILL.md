@@ -90,7 +90,8 @@ Aprovado: crie a branch de trabalho e rode `T comecar`.
 
 1. Faça commit de `docs/forja/`, suba a branch e abra um PR do bloco. Se só pode usar uma branch, atualize o mesmo
    PR com uma seção por bloco. **O merge é do usuário** ou do robô do quality gate.
-2. Mande um resumo de até 5 linhas.
+2. Mande um resumo de até 5 linhas. O script listou regras de negócio que você criou? Ponha a lista e peça a confirmação,
+   **sem parar o turno**. O usuário respondeu: atualize a origem pela skill `regras-de-negocio`.
 3. `T proximo` relê o objetivo e abre o próximo bloco.
 
 Testes falhando 3 vezes no fechamento encerram o turno: trabalho novo em cima de base quebrada só piora.

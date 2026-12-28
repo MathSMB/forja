@@ -30,7 +30,7 @@ o defeito grave no fim. A `tempo` combina com você o que vale a pena, em ordem,
 ```text
 perguntas (1 rodada) → plano em blocos → você responde "aprovado"
 → cada item: spec → teste falhando → código passando → segurança → tela → commit
-→ revisão a cada 3 itens → fecha o bloco com todos os testes → PR → próximo bloco → relatório
+→ revisão a cada 3 itens → fecha o bloco com todos os testes → PR + regras da IA para você confirmar → próximo bloco → relatório
 ```
 
 **O que o script trava, com os ganchos ligados:**
