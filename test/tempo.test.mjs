@@ -20,7 +20,9 @@ function projeto() {
   grava("soma.mjs", "export const soma = (a, b) => a - b;\n");
   grava("base.test.mjs", "import { test } from 'node:test';\ntest('base', () => {});\n");
   git("add", "-A"); git("commit", "-qm", "chore: base"); git("checkout", "-qb", "feat/turno");
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: d, HOME: d, USERPROFILE: d };
+  // Pasta do usuário à parte: o gh de verdade grava nela, e no projeto isso viraria mudança solta.
+  const casa = mkdtempSync(join(tmpdir(), "forja-casa-"));
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: d, HOME: casa, USERPROFILE: casa };
   delete env.NODE_TEST_CONTEXT;
   const S = join(d, ".claude/skills/tempo/scripts/tempo.mjs");
   const t = (...a) => { const r = spawnSync(process.execPath, [S, ...a], { cwd: d, env, encoding: "utf8" }); return { ...r, tudo: r.stdout + r.stderr }; };
