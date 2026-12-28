@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill regras-de-negocio. Edite aqui e rode `node docs/fluxo/gerar.mjs regras-de-negocio`. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>regras-de-negocio</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css"></head><body>
+<h1><code style="font-size:34px">regras-de-negocio</code><br>um lugar só, <em>com a origem</em></h1>
+<p class="sub">O que vale no negócio, de onde veio e se o sistema já faz. O conteúdo fica no projeto.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa de você</span></div>
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>De onde vem</div>
+  <div class="linha" style="gap:10px">
+    <div class="cx branca"><h3 class="n">Você disse</h3>Até em conversa solta</div>
+    <div class="cx branca"><h3 class="n">Norma</h3>Lei, agência, contrato, com fonte</div>
+    <div class="cx branca"><h3 class="n">A IA decidiu</h3>Entra como “a confirmar”</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>Registrar</div>
+  <div class="cx"><h3 class="n">Valeria com papel e caneta?</h3>Sim: <code>docs/regras-de-negocio.md</code>. Não: RFC ou spec.</div>
+  <div style="height:10px"></div>
+  <div class="cx"><h3 class="n">PED-01 · Desconto acima de 10% precisa do gerente</h3>Origem: usuário (26/12/2026) · Situação: o sistema faz</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>3</b>Usar e conferir</div>
+  <div class="linha">
+    <div class="cx"><h3>spec</h3>Cita o código: <code>Regras: PED-01</code></div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Código</h3>Mudou a regra, muda o documento no mesmo commit</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">PR</h3>O script avisa o que não bate</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>4</b>Confirmar <span class="voce">VOCÊ</span></div>
+  <div class="cx"><h3 class="n">Só as regras novas que a IA criou</h3>No fim de cada bloco da <code>tempo</code>, ou ao abrir o PR.</div>
+</section>
+<div class="rodape">Forja · regras-de-negocio · dezembro de 2026</div>
+</body></html>

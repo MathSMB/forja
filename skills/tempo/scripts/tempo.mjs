@@ -15,6 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CASO, CODIGO, COMMIT, DIARIO, FORA, PULADO, TESTE, anotar, temSkill } from '../../registrar-aprendizado/scripts/diario.mjs';
+import { lerRfcs, problemasDasRfcs, semResposta } from '../../registrar-aprendizado/scripts/rfc.mjs';
 
 export const PASTA = 'docs/forja/tempo';
 const BLOCO = 120, MAXIMO = 10, FECHAMENTO = 0.2, TENTATIVAS = 3, INSISTENCIA = 15;
@@ -50,40 +51,6 @@ const resta = (t) => min(t.fim - agora());
 
 // ---------- escolhas técnicas ----------
 
-const semMarca = (x) => x.replace(/[*_`]/g, '').trim();
-const colunas = (l) => l.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => semMarca(c.replaceAll('\\|', '|')));
-const semResposta = (r) => !r || /^["“”'\s?.…—–-]*$/.test(r) || /^["“']?\(?(pendente|a definir|aguardando|em aberto)\b/i.test(r);
-
-/** O que cada RFC diz sobre as escolhas difíceis de trocar. Confere que há resposta, não que ela é verdadeira. */
-export function lerRfc(nome, texto) {
-  const linhas = texto.replace(/\r\n/g, '\n').split('\n');
-  const status = linhas.slice(0, 40).map((l) => semMarca(l).match(/\bstatus\b[\s:|]*(.*)/i)?.[1]).find((x) => x !== undefined) ?? '';
-  const situacao = /^\W*(rejeitad|substitu[ií]d|cancelad)/i.test(status) ? 'fora' : /^\W*(rascunho|em revis|proposta|draft)/i.test(status) ? 'rascunho' : 'vigor';
-  let nivel = 0, codigo = false;
-  const secao = [];
-  for (const l of linhas) {
-    if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
-    const h = !codigo && l.match(/^(#{1,6})\s+(.*)/);
-    if (h) { if (nivel && h[1].length <= nivel) break; if (!nivel && /^[\d.)\s]*escolhas t[eé]cnicas/i.test(semMarca(h[2]))) { nivel = h[1].length; continue; } }
-    if (nivel && !codigo) secao.push(l);
-  }
-  const tabela = secao.filter((l) => /^\s*\|/.test(l)).map(colunas), cabeca = tabela[0] ?? [];
-  const r = cabeca.findIndex((c) => /^resposta/i.test(c)), o = cabeca.findIndex((c) => /^(recomendada|escolhida|op[cç][aã]o)/i.test(c));
-  const escolhas = r < 0 ? [] : tabela.slice(1).filter((c) => !c.every((x) => /^:?-*:?$/.test(x)) || c.some((x) => x && !/^:?-+:?$/.test(x)))
-    .map((c) => ({ escolha: c[0], opcao: c[o] ?? '', resposta: semResposta(c[r]) ? '' : c[r], de: nome }));
-  return { nome, situacao, escolhas, temSecao: escolhas.length > 0 || /nenhuma escolha dif[ií]cil de trocar/i.test(secao.join(' ')) };
-}
-
-function lerRfcs(raiz) {
-  const pasta = join(raiz, 'docs/rfc');
-  return existsSync(pasta) ? readdirSync(pasta).filter((f) => /\.md$/i.test(f) && !/^(readme|_|modelo|template)/i.test(f)).sort().map((f) => lerRfc(f.replace(/\.md$/i, ''), readFileSync(join(pasta, f), 'utf8'))) : [];
-}
-
-export function problemasDasRfcs(rfcs) {
-  return rfcs.filter((r) => r.situacao === 'vigor').flatMap((r) => (!r.temSecao
-    ? [`docs/rfc/${r.nome}.md não tem a seção "## Escolhas técnicas" preenchida. Liste nela o que é difícil de trocar (banco, login, hospedagem...), com a resposta do usuário, ou escreva "Nenhuma escolha difícil de trocar."`]
-    : r.escolhas.filter((e) => !e.resposta).map((e) => `docs/rfc/${r.nome}.md: "${e.escolha}" está sem resposta do usuário`)));
-}
 function exigirEscolhas(raiz) {
   const rfcs = lerRfcs(raiz), p = problemasDasRfcs(rfcs);
   if (p.length) falhar(`Falta decisão do usuário sobre tecnologia:\n${p.map((x) => `- ${x}`).join('\n')}\nPergunte no chat, com prós, contras e custo (skill rfc, passo 0.6), e escreva a resposta com as palavras dele. O que o projeto já usa pode ser confirmado tudo de uma vez. Nunca preencha por ele.`);
@@ -295,6 +262,13 @@ function comecar(raiz) {
 const padrao = (raiz) => tentar(() => git(raiz, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')).replace(/^origin\//, '');
 const abrirBloco = (t) => { const b = blocoAtual(t); if (b) { b.inicio = agora(); b.fim = Math.min(t.fim, b.inicio + BLOCO * 60_000); } };
 
+// A skill é de outro bloco da Forja: sem ela, ou sem o documento, a lista é vazia.
+function regrasDaIa(raiz, t) {
+  const script = join(dirname(EU), '../../regras-de-negocio/scripts/regras.mjs');
+  if (!existsSync(script)) return [];
+  return tentar(() => JSON.parse(execFileSync(process.execPath, [script, 'pendentes', '--desde', t.commitInicial, '--json'], { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })), []);
+}
+
 function fecharBloco(raiz) {
   const t = aberto(raiz), b = blocoAtual(t) ?? falhar(`Todos os blocos estão fechados. Rode: ${comando(raiz)} encerrar`);
   const i = itemAtual(t);
@@ -318,12 +292,16 @@ function fecharBloco(raiz) {
   t.base = c; b.fechadoEm = agora(); b.commit = git(raiz, 'rev-parse', 'HEAD'); t.empurroes = 0;
   registrar(t, 'bloco fechado', `${c.casos} casos de teste`);
   if (resta(t) < 10) for (const x of t.blocos) if (!x.fechadoEm) { x.fechadoEm = agora(); for (const y of x.itens) if (y.estado === 'fila') { y.estado = 'adiado'; y.motivo = 'o tempo acabou'; } }
+  // Só as que ainda não foram mostradas neste turno. Não para o trabalho: o usuário responde quando puder.
+  const regras = regrasDaIa(raiz, t).filter((r) => !(t.regrasMostradas ??= []).includes(r.codigo));
+  t.regrasMostradas = [...(t.regrasMostradas ?? []), ...regras.map((r) => r.codigo)];
   abrirBloco(t); salvar(raiz, t);
+  if (regras.length) console.log(`Regras de negócio que a IA criou neste bloco. Ponha no resumo e peça para o usuário confirmar quando puder, sem parar o turno:\n${regras.map((r) => `- ${r.codigo}: ${r.regra}`).join('\n')}\n`);
   console.log(`Bloco fechado: testes passando, ${c.casos} casos.\nFaça commit de docs/forja/, suba a branch e abra (ou atualize) o PR deste bloco, com um resumo curto. O merge é do usuário.\n\n${proximo(raiz, t)}`);
 }
 
 const FALTA = '<!-- preencher -->';
-export function relatorio(t) {
+export function relatorio(t, regras = []) {
   const lista = (e) => itensDe(t).filter((i) => i.estado === e && i.tipo !== 'revisao');
   const l = (x, f) => (x.length ? x.map(f) : ['- Nada.']);
   return [`# Turno de ${dura(t.horas * 60)} · ${t.id.slice(0, 10)}`, '', `**Objetivo:** ${t.objetivo}`, `**Tempo usado:** ${dura(min((t.encerradoEm ?? agora()) - t.inicio))} · **Branch:** \`${t.branch}\`${t.interrompido ? ` · **Interrompido:** ${t.interrompido}` : ''}`, '',
@@ -331,6 +309,7 @@ export function relatorio(t) {
     '## Não feito', '', ...l([...lista('estacionado'), ...lista('adiado')], (i) => `- ${i.titulo}: ${i.motivo}`), '',
     '## O que a revisão achou', '', ...l(itensDe(t).filter((i) => i.revisao), (i) => `- ${Object.entries(i.revisao).map(([k, v]) => `**${k}:** ${v}`).join(' ')}`), '',
     '## Ideias para você decidir', '', ...l(t.ideias, (i) => `- ${i}`), '',
+    ...(regras.length ? ['## Regras de negócio que a IA criou', '', 'Valem no sistema, mas você ainda não confirmou:', '', ...regras.map((r) => `- ${r.codigo}: ${r.regra}`), ''] : []),
     '## Não foi provado', '', FALTA, '', '## Preciso de você', '', FALTA, ...t.dependeDeVoce.map((d) => `- ${d}`), '',
     '## Decidido sem perguntar', '', FALTA, ''].join('\n');
 }
@@ -338,7 +317,7 @@ export function relatorio(t) {
 function encerrar(raiz) {
   const t = aberto(raiz), arq = join(raiz, PASTA, `${t.id}.md`);
   if (blocoAtual(t)) falhar(`Ainda há bloco aberto. Rode: ${comando(raiz)} proximo. Se o usuário pediu para parar: pausar.`);
-  if (!existsSync(arq)) { writeFileSync(arq, relatorio(t)); console.log(`Criei ${PASTA}/${t.id}.md. Troque cada "${FALTA}" pelo que é verdade (ou "Nada."), e rode encerrar de novo.`); process.exitCode = 1; return; }
+  if (!existsSync(arq)) { writeFileSync(arq, relatorio(t, regrasDaIa(raiz, t))); console.log(`Criei ${PASTA}/${t.id}.md. Troque cada "${FALTA}" pelo que é verdade (ou "Nada."), e rode encerrar de novo.`); process.exitCode = 1; return; }
   if (readFileSync(arq, 'utf8').includes(FALTA)) falhar(`O relatório ainda tem parte por preencher: ${PASTA}/${t.id}.md.`);
   t.estado = 'encerrado'; t.encerradoEm = agora(); registrar(t, 'encerrado', ''); salvar(raiz, t);
   console.log(`Turno encerrado. Faça commit de ${PASTA}/ e ${DIARIO}, suba, e mostre o relatório ao usuário no chat.`);

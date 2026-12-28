@@ -15,6 +15,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Merge de área sensível sem revisão | Barra | `setup-quality-gate`: risco alto espera uma pessoa |
 | Push direto ou forçado na principal | Barra | `setup-quality-gate` (guard). A proteção no próprio GitHub depende do plano |
 | Tecnologia escolhida sem perguntar ao usuário | Barra em parte | `tempo` recusa o turno sem resposta registrada; fora dele, a `rfc` orienta |
+| Regra de negócio espalhada ou inventada pela IA | Orienta | `regras-de-negocio`: registro com origem, aviso no PR e confirmação do usuário |
 | Mudança de arquitetura sem RFC | Orienta | `rfc`, `commit`. O gate confere o PR contra a RFC **citada**; `n/a` passa |
 | Funcionalidade sem spec | Orienta | `spec`; o diário anota. O gate exige o campo `Spec:`, mas aceita `n/a` |
 | Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |

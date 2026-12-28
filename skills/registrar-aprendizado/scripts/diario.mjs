@@ -11,6 +11,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { lerRfcs, problemasDasRfcs } from './rfc.mjs';
 
 export const DIARIO = 'docs/forja/diario.md';
 export const TIPOS = {
@@ -124,6 +125,12 @@ export function conferir(raiz, { base: pedida } = {}) {
     const specs = new Set(git(raiz, '-c', 'core.quotepath=off', 'log', '--no-merges', '--no-renames', '--diff-filter=AM', '--name-only', '--format=', `${inicio}..HEAD`, '--', 'openspec/changes')
       .split('\n').map((n) => n.split('/')[2]).filter((n) => n && n !== 'archive'));
     item('spec', 'Funcionalidade nova tem spec', specs.size > 0, 'Funcionalidade nova sem spec', `${specs.size} spec(s) para ${funcionalidades.length} commit(s) feat`);
+  }
+  // Só as RFCs desta branch: as antigas são cobradas quando um turno da tempo começa.
+  const rfcs = lerRfcs(raiz).filter((r) => r.situacao === 'vigor' && mudancas.some((m) => m.s !== 'D' && m.nome === `docs/rfc/${r.nome}.md`));
+  if (rfcs.length) {
+    const p = problemasDasRfcs(rfcs);
+    item('rfc', 'Tecnologia da RFC tem resposta do usuário', !p.length, 'RFC aprovada com tecnologia sem resposta do usuário', p.join('; '));
   }
   if (codigo.length && temSkill(raiz, 'seguranca'))
     item('seguranca', 'Segurança conferida no CI', ['seguranca', 'quality-gate'].some((w) => existsSync(join(raiz, `.github/workflows/${w}.yml`))), 'Skill de segurança presente, mas sem o workflow no CI', 'rode a skill seguranca');

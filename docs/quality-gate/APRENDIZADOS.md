@@ -7,6 +7,7 @@ Só entra aqui o que vale para outros projetos. O que é de um projeto só fica 
 
 | Data | Origem | O que aconteceu | O que mudou na skill |
 | --- | --- | --- | --- |
+| 2026-12-28 | Sistema de gestão feito em um turno longo | Regras de negócio espalhadas por RFC, spec e código; ao reunir, apareceram diferenças com a norma do setor | Skill `regras-de-negocio`: registro único por projeto, instrução permanente, aviso no PR e confirmação das regras criadas pela IA |
 | 2026-12-28 | Sistema de gestão feito em turnos longos | A Forja foi instalada, mas testes e segurança no CI ficaram desligados sem aviso; a conferência avisou e a IA seguiu; PR em cima de outro PR não era conferido | `init` lista o que está desligado; fuga repetida vira pergunta; os três workflows rodam em qualquer PR, e o robô só faz merge do que aponta para a principal; `tempo` recusa tecnologia sem resposta do usuário |
 | 2026-12-26 | Sistema de gestão feito em um turno longo | A IA escolheu banco, login e hospedagem sem perguntar, tratou a resposta sobre o produto como aprovação da RFC e registrou "Usuário" em decisão dela | `rfc`: rodada própria de escolhas técnicas, tabela com as palavras do usuário, aprovação separada e "Quem decidiu" com três valores |
 | 2026-12-25 | ERP feito em 2 horas pela IA sozinha | Itens que o PRD pôs fora de escopo foram construídos, issues nasceram para preencher o tempo, e lentidão com muito dado só apareceu no fim | Skill `tempo`: plano em ordem de valor, revisão de segurança, volume e uso simultâneo a cada 3 itens, travas por gancho |

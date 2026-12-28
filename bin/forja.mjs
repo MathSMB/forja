@@ -36,6 +36,7 @@ Opções do init:
   --global        instala no computador inteiro, e não só neste projeto
   --ia <qual>     claude, agents (Codex, Gemini, Copilot) ou as duas (padrão)
   --sem-diario    não liga o diário da Forja (docs/forja/diario.md, gancho e regra no CLAUDE.md)
+  --sem-regras    não liga o registro de regras de negócio (instrução no CLAUDE.md e gancho)
   --sem-tempo     não liga as travas do /tempo
   --sem-aviso     não avisa, ao abrir a sessão, que saiu versão nova da Forja
   --forcar        troca skills que já existem e estão diferentes
@@ -50,7 +51,7 @@ function lerArgs() {
       options: {
         tudo: { type: "boolean" }, blocos: { type: "string" }, global: { type: "boolean" },
         ia: { type: "string", default: "claude,agents" }, forcar: { type: "boolean" },
-        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, "sem-aviso": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
+        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, "sem-aviso": { type: "boolean" }, "sem-regras": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
       },
     });
   } catch (e) { throw new ErroDeUso(e.message); }
@@ -140,6 +141,7 @@ function mostrarLigados(base, vistas) {
     ({ nome, como, ligado: wf.some((w) => existsSync(join(base, `.github/workflows/${w}.yml`))) }));
   const ligados = [...(existsSync(join(base, "docs/forja/diario.md")) ? ["Diário da Forja"] : []),
     ...(settings.includes("atualizar.mjs") ? ["Aviso de versão nova"] : []), ...(settings.includes("tempo.mjs") ? ["Travas do /tempo"] : []),
+    ...(["CLAUDE.md", "AGENTS.md"].some((f) => existsSync(join(base, f)) && readFileSync(join(base, f), "utf8").includes("forja:regras:inicio")) ? ["Registro de regras de negócio"] : []),
     ...partes.filter((p) => p.ligado).map((p) => p.nome)];
   const falta = partes.filter((p) => !p.ligado);
   if (ligados.length) console.log(`\nJá funciona sozinho: ${ligados.join(", ")}.`);
@@ -176,6 +178,7 @@ async function init(op) {
     }
     if (!op["sem-aviso"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "atualizar.mjs", "ligar");
     if (!op["sem-diario"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "diario.mjs", "instalar");
+    if (!op["sem-regras"] && vistas.has("regras-de-negocio")) ligar(base, ias, "regras-de-negocio", "regras.mjs", "ligar");
     // As travas são ganchos do Claude Code: nas outras IAs não há o que ligar.
     if (!op["sem-tempo"] && vistas.has("tempo") && ias.includes("claude")) ligar(base, ["claude"], "tempo", "tempo.mjs", "ligar");
   }

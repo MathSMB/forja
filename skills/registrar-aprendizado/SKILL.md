@@ -65,6 +65,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" anotar --skill design --tipo corre
 - Escreva o mesmo problema com as mesmas palavras: é assim que o relatório junta os repetidos.
 - Não copie conversa, código, caminho, nome de pessoa ou de cliente. O script recusa e-mail, CPF, CNPJ,
   telefone e chave, mas **não reconhece nomes**: isso é com você.
+- **Regra de negócio não entra aqui**, em nenhum caso: é da skill `regras-de-negocio`.
 - Erro comum de código não entra. Só entra o que diz algo sobre as skills.
 - Vale anotar contra você: skill que você pulou, regra que esqueceu.
 
@@ -128,7 +129,7 @@ Para cada parte do aprendizado, responda "isso aconteceria em outro projeto?":
 | Se o aprendizado é sobre... | Normalmente é | Vai para |
 | --- | --- | --- |
 | Qual pasta é sensível neste sistema | Do projeto | `quality/risk-paths.json` |
-| Uma regra de negócio ou de estilo do time | Do projeto | `REVIEW.md` |
+| Uma regra de estilo do time | Do projeto | `REVIEW.md` |
 | Um caminho a mais para proteger do agente | Do projeto | `quality/guard.config.json` |
 | Uma promessa deste produto ("nada sai do navegador") | Do projeto, com ideia geral | Checagem no projeto; na skill, um exemplo em `references/checagens-do-produto.md` |
 | Uma ferramenta que quebra numa stack (pnpm, Gradle, Python) | Geral | `references/stacks.md` e os modelos da peça certa: `testes` (testes, cobertura, mutação, e2e), `seguranca` (Gitleaks, audit, Semgrep, autorização) ou `setup-quality-gate` (estática, catraca, decisão) |

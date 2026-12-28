@@ -52,6 +52,8 @@ Buscas sobre:
 - Modelo de monetização dos líderes (freemium, créditos, vitalício, API, educação, enterprise).
 - **Ângulo Brasil**: regulação local (ex.: ICP-Brasil, LGPD, NF-e, Pix, normas setoriais), preços em BRL dos concorrentes, nichos brasileiros mal atendidos.
 
+**Regra ou norma do setor que o produto terá de seguir** (lei, agência, prazo, alíquota) vai para o registro, com link e data: siga `../regras-de-negocio/SKILL.md`, se a skill existir. Só leu o resumo da busca? É `não confirmada`. Sem projeto criado ainda, liste no relatório, em "Armadilhas", para registrar depois.
+
 Se um resultado vier raso ou desatualizado, repita aquela busca em mode `extended`.
 
 ## Passo 4 — Relatório (formato obrigatório)

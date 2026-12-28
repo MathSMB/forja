@@ -37,6 +37,8 @@ O time comercial dá desconto por fora do sistema, e o financeiro ajusta à mão
 
 ## Impact
 `src/carrinho/`, tabela nova `cupons`. RFC/ADR: ADR-0004.
+
+Regras: CUP-01, CUP-02
 ```
 
 ## specs/cupom/spec.md (o contrato)

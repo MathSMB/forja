@@ -19,6 +19,7 @@ grill (produto) -> PRD -> escolhas técnicas -> RFC -> ADR -> issues -> direçã
 ## 0.5. Grill (fechar as decisões antes de escrever)
 - Use a `grill` no modo `completo`. Para usar a `grill`, abra e siga `../grill/SKILL.md`, na pasta ao lado desta (não basta citar o nome: leia o arquivo).
 - Se houver um relatório ou resumo do `brainstorm`, parta dele: não repita pergunta já respondida.
+- Resposta que é regra do negócio (limite, prazo, quem pode, valor) vai para `docs/regras-de-negocio.md`, pela skill `regras-de-negocio`. O PRD e a RFC citam o código, sem copiar a regra.
 - Aqui ficam as decisões de produto (viram o PRD). As técnicas têm rodada própria, no passo 0.6.
 - Não escreva o PRD antes de o usuário confirmar o resumo do acordo, nem a RFC antes do passo 0.6.
 - Destino de cada coisa do resumo: decisões vão para a Proposta, alternativas descartadas para **Alternativas consideradas**, fora de escopo para **não objetivos**, pendentes para **Perguntas em aberto**.
