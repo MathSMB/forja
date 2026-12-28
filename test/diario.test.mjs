@@ -185,3 +185,15 @@ test("fuga que já tinha acontecido vira pergunta, mesmo com a branch de mesmo n
   assert.match(depois, /❌ Código mudou/);
   assert.match(r.roda("relatorio").stdout, /## O usuário escolheu seguir assim/);
 });
+
+test("RFC aprovada na branch com tecnologia sem resposta é fuga; antiga ou em rascunho, não", () => {
+  const r = repo(), rfc = (st, resp) => `# x\n**Status:** ${st}\n\n## Escolhas técnicas\n| Escolha | Resposta do usuário |\n| - | - |\n| Banco | ${resp} |\n`;
+  r.commit("docs: rfc", { "docs/rfc/RFC-0001-a.md": rfc("Aprovada", "") });
+  r.git("checkout", "-qb", "docs/x");
+  r.commit("docs: outra", { "docs/rfc/RFC-0002-b.md": rfc("Rascunho", "") });
+  assert.doesNotMatch(r.roda("conferir").stdout, /Tecnologia da RFC/);
+  r.commit("docs: aprova", { "docs/rfc/RFC-0002-b.md": rfc("Aprovada", "") });
+  assert.match(r.roda("conferir").stdout, /❌ RFC aprovada com tecnologia sem resposta do usuário \(docs\/rfc\/RFC-0002-b\.md: "Banco"/);
+  r.commit("docs: resposta", { "docs/rfc/RFC-0002-b.md": rfc("Aprovada", '"sim"') });
+  assert.match(r.roda("conferir").stdout, /Tecnologia da RFC tem resposta do usuário \| `rfc` \| ✅/);
+});

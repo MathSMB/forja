@@ -4,7 +4,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { aprovou, barrar, lerRfc, montarPlano, mostrarPlano, pedeTurno, problemasDasRfcs } from "../skills/tempo/scripts/tempo.mjs";
+import { lerRfc, problemasDasRfcs } from "../skills/registrar-aprendizado/scripts/rfc.mjs";
+import { aprovou, barrar, montarPlano, mostrarPlano, pedeTurno } from "../skills/tempo/scripts/tempo.mjs";
 
 const item = (titulo, extra = {}) => ({ titulo, porque: "serve", tipo: "correcao", ...extra });
 const plano = (extra = {}) => ({ horas: 2, objetivo: "vender", testes: "node --test", naoQuebrar: [], foraDeEscopo: [], dependeDeVoce: [], escolhasTecnicas: [], blocos: [{ pronto: "ok", itens: [item("Soma errada")] }], ...extra });
@@ -235,4 +236,24 @@ test("a trava vale ao planejar e de novo ao começar", () => {
   p.fala("aprovado"); p.bash("node x/tempo.mjs comecar");
   grava("");
   assert.match(p.t("comecar").tudo, /"Banco" está sem resposta/);
+});
+
+test("o bloco fecha mostrando só as regras novas da IA, sem parar, e o relatório leva as não confirmadas", () => {
+  const p = projeto(), TABR = "| Código | Regra | Origem | Situação |\n| - | - | - | - |\n| PED-01 | antiga | IA, a confirmar | faz |\n";
+  cpSync("skills/regras-de-negocio", join(p.d, ".claude/skills/regras-de-negocio"), { recursive: true });
+  p.grava("docs/regras-de-negocio.md", TABR); p.git("add", "-A"); p.git("commit", "-qm", "docs: regras");
+  const bloco = () => ({ pronto: "ok", itens: [{ titulo: "x", tipo: "revisao" }] });
+  p.abrir(plano({ horas: 4, blocos: [bloco(), bloco()] }));
+  p.grava("docs/regras-de-negocio.md", `${TABR}| PED-02 | nova | IA, a confirmar | faz |\n| PED-03 | dita | usuário | faz |\n`); p.git("commit", "-qam", "docs: regra nova");
+  p.t("feito", ...REVISAO);
+  const um = p.t("fechar-bloco");
+  assert.equal(um.status, 0, um.tudo);
+  assert.match(um.stdout, /- PED-02: nova/);
+  assert.doesNotMatch(um.stdout, /PED-01|PED-03/);
+  assert.match(um.stdout, /👉 revisao/, "o turno segue");
+  p.t("feito", ...REVISAO);
+  assert.doesNotMatch(p.t("fechar-bloco").stdout, /PED-02/, "não repete no bloco seguinte");
+  p.t("encerrar");
+  const md = readdirSync(join(p.d, "docs/forja/tempo")).find((f) => f.endsWith(".md"));
+  assert.match(readFileSync(join(p.d, "docs/forja/tempo", md), "utf8"), /## Regras de negócio que a IA criou[\s\S]*- PED-02: nova/);
 });

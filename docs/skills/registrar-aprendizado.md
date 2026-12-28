@@ -40,6 +40,7 @@ O que o script confere, só com fatos do git:
 | --- | --- |
 | Mudança de código vem com teste; nenhum teste some; nenhum novo é pulado | `testes` |
 | Funcionalidade nova tem spec (se a skill `spec` está instalada) | `spec` |
+| RFC aprovada nesta branch tem a resposta do usuário em cada tecnologia | `rfc` |
 | Segurança está no CI (se a skill `seguranca` está instalada) | `seguranca` |
 | Título em Conventional Commits, sem atribuição de IA | `commit` |
 
