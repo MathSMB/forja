@@ -44,6 +44,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       SHA: ${{ github.event.workflow_run.head_sha }}
+      PRINCIPAL: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ; branch principal: lista de risco e script vêm daqui
         with:
@@ -67,8 +68,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -z "$PR" ]; then echo "Nenhum PR aberto para $BRANCH."; exit 0; fi
+          # Só PR que aponta para a principal. O gate roda também em PR em cima de outro PR, mas esse não é do robô.
+          PR=$(gh pr list --head "$BRANCH" --base "$PRINCIPAL" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then echo "Nenhum PR aberto de $BRANCH para $PRINCIPAL."; exit 0; fi
 
           INFO=$(gh pr view "$PR" --json isDraft,labels,headRefOid,additions,deletions)
 

@@ -17,7 +17,7 @@ name: quality-gate
 
 on:
   pull_request:
-    branches: [__DEFAULT_BRANCH__]
+    # Sem filtro de branch: PR aberto em cima de outro PR também precisa passar aqui.
     types: [opened, synchronize, reopened, labeled, ready_for_review]
 
 # Nenhuma permissão por padrão: cada job pede só o que usa.

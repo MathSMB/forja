@@ -15,7 +15,7 @@ name: seguranca
 on:
   # QG_SOZINHA_INICIO: a skill setup-quality-gate apaga daqui até QG_SOZINHA_FIM
   pull_request:
-    branches: [__DEFAULT_BRANCH__]
+    # Sem filtro de branch: PR aberto em cima de outro PR também precisa passar aqui.
     types: [opened, synchronize, reopened, ready_for_review]
   # QG_SOZINHA_FIM
   workflow_call:
