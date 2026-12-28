@@ -13,6 +13,18 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { blocos: BLOCOS } = JSON.parse(readFileSync(join(RAIZ, "catalogo.json"), "utf8"));
 const PASTAS = { claude: ".claude/skills", agents: ".agents/skills" };
 
+// O que só começa a funcionar depois de um passo a mais, e o arquivo que prova que já foi dado.
+const LIGAR = [
+  ["testes", "Testes conferidos em cada PR", ["testes", "quality-gate"], 'peça "configura os testes no CI"'],
+  ["seguranca", "Segurança conferida em cada PR", ["seguranca", "quality-gate"], 'peça "configura a segurança no CI"'],
+  ["setup-quality-gate", "Quality gate, com merge por risco", ["quality-gate"], "/setup-quality-gate"],
+  ["issue-para-pr", "Issue que vira PR sozinha", ["issue-para-pr"], "/issue-para-pr"],
+  ["observabilidade", "Métricas, alertas e painel", ["observabilidade-metricas"], "/observabilidade"],
+  ["gravar-demo", "Prints e vídeo em cada PR", ["demo-pr"], 'peça "instala a gravação automática nos PRs"'],
+  ["release", "Versão e CHANGELOG a cada merge", ["release"], "/release"],
+  ["deploy", "Publicação e volta de versão", ["deploy"], "/deploy"],
+];
+
 const AJUDA = `Forja: kit de skills para qualquer IA que leia SKILL.md
 
   forja init      escolhe os blocos e instala
@@ -122,6 +134,19 @@ async function perguntar(op) {
   } finally { rl.close(); }
 }
 
+function mostrarLigados(base, vistas) {
+  const settings = existsSync(join(base, ".claude/settings.json")) ? readFileSync(join(base, ".claude/settings.json"), "utf8") : "";
+  const partes = LIGAR.filter(([skill]) => vistas.has(skill)).map(([, nome, wf, como]) =>
+    ({ nome, como, ligado: wf.some((w) => existsSync(join(base, `.github/workflows/${w}.yml`))) }));
+  const ligados = [...(existsSync(join(base, "docs/forja/diario.md")) ? ["Diário da Forja"] : []),
+    ...(settings.includes("atualizar.mjs") ? ["Aviso de versão nova"] : []), ...(settings.includes("tempo.mjs") ? ["Travas do /tempo"] : []),
+    ...partes.filter((p) => p.ligado).map((p) => p.nome)];
+  const falta = partes.filter((p) => !p.ligado);
+  if (ligados.length) console.log(`\nJá funciona sozinho: ${ligados.join(", ")}.`);
+  if (falta.length) console.log(`\nAINDA DESLIGADO (instalar a skill não liga):\n${falta.map((p) => `   ${p.nome}: ${p.como}`).join("\n")}`);
+  if (falta.length) console.log("\nSe foi uma IA que rodou este comando: mostre esta lista ao usuário e pergunte o que ele quer ligar.");
+}
+
 async function init(op) {
   const ias = lista(op.ia);
   if (!ias.length || ias.some((i) => !Object.hasOwn(PASTAS, i))) throw new ErroDeUso("--ia aceita claude, agents ou claude,agents.");
@@ -160,6 +185,7 @@ async function init(op) {
   for (const b of escolha) console.log(`   ${b.nome}: ${b.comece}`);
   const seu = escolha.flatMap((b) => b.com_voce.map((t) => `   [${b.nome}] ${t}`));
   if (seu.length) console.log(`\nO que fica com você em cada projeto:\n${seu.join("\n")}`);
+  if (!op.simular && !op.global) mostrarLigados(base, vistas);
 }
 
 try {

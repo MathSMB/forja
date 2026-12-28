@@ -93,6 +93,9 @@ Cada projeto fica com uma **cópia** das skills. Depois de 30 dias, ao abrir uma
 se saiu versão nova e pergunta se você quer atualizar; aceitou, troca tudo (`--sem-aviso` desliga). Projeto instalado
 antes de existir esse aviso precisa rodar o `init --forcar` mais uma vez.
 
+No fim, o `init` diz o que **já funciona sozinho** e o que **ainda está desligado**, com o que pedir para ligar cada parte.
+Instalar a skill de segurança, por exemplo, não liga a segurança no GitHub.
+
 Skill que já existe com conteúdo diferente não é tocada; `--forcar` troca. No fim, o `init` mostra o
 que fica com você (secrets, Pages, Docker).
 
