@@ -12,14 +12,14 @@
 //   - nome a uma letra de distância de um pacote que o projeto já usa (lodash e lodahs).
 //
 // A lista permitida fica em .github/seguranca/pacotes-permitidos.json, que só um humano altera.
-// Uso no CI: node .github/seguranca/pacotes-novos.mjs <branch-principal>
+// Uso no CI: node .github/seguranca/pacotes-novos.mjs <branch-principal> [package-lock.json ...]
 //
 // Instalado pela skill seguranca. Arquivo protegido: mudanças passam por revisão humana.
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const BRANCH = process.argv[2] ?? 'main';
-const LOCK = 'package-lock.json';
+const LOCKS = (process.argv.length > 3 ? process.argv.slice(3) : ['package-lock.json']).map((l) => l.replace(/^\.\//, ''));
 const PERMITIDOS = '.github/seguranca/pacotes-permitidos.json';
 const LIMITE_CONSULTAS = 60;
 
@@ -50,20 +50,21 @@ function distancia(a, b) {
   return d[a.length][b.length];
 }
 
-if (!existsSync(LOCK)) {
-  console.log(`Sem ${LOCK}: nada a conferir.`);
+const existentes = LOCKS.filter((l) => existsSync(l));
+if (!existentes.length) {
+  console.log(`Sem ${LOCKS.join(', ')}: nada a conferir.`);
   process.exit(0);
 }
-let base;
-try {
-  base = JSON.parse(execFileSync('git', ['show', `origin/${BRANCH}:${LOCK}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-} catch {
-  console.log(`A branch ${BRANCH} ainda não tem ${LOCK}: conferência pulada (primeira instalação).`);
+const naBase = (l) => { try { return JSON.parse(execFileSync('git', ['show', `origin/${BRANCH}:${l}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 << 20 })); } catch { return null; } };
+const bases = existentes.map(naBase);
+if (bases.every((b) => !b)) {
+  console.log(`A branch ${BRANCH} ainda não tem ${existentes.join(', ')}: conferência pulada (primeira instalação).`);
   process.exit(0);
 }
 
-const antes = pacotes(base);
-const depois = pacotes(JSON.parse(readFileSync(LOCK, 'utf8')));
+// Todas as pastas juntas: pacote que o projeto já usa numa pasta não é novo na outra.
+const antes = new Map(bases.filter(Boolean).flatMap((b) => [...pacotes(b)]));
+const depois = new Map(existentes.flatMap((l) => [...pacotes(JSON.parse(readFileSync(l, 'utf8')))]));
 const nomesAntes = new Set([...antes.values()].map((p) => p.nome));
 const novos = [...depois.entries()].filter(([k]) => !antes.has(k)).map(([, p]) => p);
 

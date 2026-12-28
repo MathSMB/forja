@@ -1,7 +1,7 @@
 # Ferramentas de segurança por stack
 
-Os modelos são para Node/TypeScript. Em outra stack, mantenha o mesmo job (`seguranca`) e os mesmos
-nomes de passo. Troque só os comandos.
+O workflow serve para npm e Java, na raiz ou em várias pastas, e para os dois juntos: `pacotes.mjs` acha as pastas, e
+passo sem o que conferir é pulado. Em outra stack, mantenha o job (`seguranca`) e os nomes de passo, e troque os comandos.
 
 Antes de usar qualquer ferramenta abaixo, confira na documentação dela o comando atual: versões
 mudam. Rode localmente antes de colocar no workflow.
@@ -34,7 +34,9 @@ Com yarn: `yarn npm audit --severity critical`; `lockfile-lint --type yarn`.
 
 | Camada | Ferramenta | Observação |
 | --- | --- | --- |
-| Dependências | OWASP Dependency-Check | Falhar a partir de nota alta (por exemplo CVSS 9) |
+| Dependências | OSV-Scanner, já no workflow | Lê `pom.xml` e `gradle.lockfile`. Nota 9 ou mais reprova; 7 ou mais avisa |
+| Gradle | Dependency locking | `dependencyLocking { lockAllConfigurations() }` e `./gradlew dependencies --write-locks`. Sem o `gradle.lockfile`, nada é conferido, e o CI avisa |
+| Pacotes novos no PR | Ainda não há | Maven Central não tem script de instalação; confira o nome do pacote na revisão |
 | Análise estática | Semgrep | `--config p/java` (e `p/spring` se usar Spring) |
 | Autorização | Teste com MockMvc ou WebTestClient | Liste os endpoints pelo `RequestMappingHandlerMapping` |
 
