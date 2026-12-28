@@ -166,3 +166,22 @@ test("o guard anota o que barrou, sem o comando, e barra igual sem diário", () 
   assert.match(r.diario(), /travou \| merge é feito só pelo robô de merge \| Barrado \| guard \|/);
   assert.doesNotMatch(r.diario(), /fulano/);
 });
+
+test("fuga que já tinha acontecido vira pergunta, mesmo com a branch de mesmo nome, até o usuário aceitar", () => {
+  const r = repo();
+  const pr = () => JSON.parse(spawnSync(process.execPath, [SCRIPT, "gancho"], { cwd: r.d, env, encoding: "utf8", input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "gh pr create" }, cwd: r.d }) }).stdout).hookSpecificOutput.additionalContext;
+  const rodada = (n) => { r.git("checkout", "-qB", "claude/x", "main"); r.commit(`fix: ${n}`, { [`src/${n}.ts`]: "1" }); };
+  const entra = () => { r.git("add", "-A"); r.git("commit", "-qm", "docs: diário"); r.git("checkout", "-q", "main"); r.git("merge", "-q", "--ff-only", "claude/x"); };
+  r.commit("docs: diário", { [DIARIO]: "# Diário\n" });
+  rodada("um");
+  assert.doesNotMatch(pr(), /PARE/);
+  assert.doesNotMatch(pr(), /PARE/, "o mesmo PR conferido de novo não é repetição");
+  entra(); rodada("dois");
+  assert.match(pr(), /PARE ANTES DO PRÓXIMO PR[\s\S]*--tipo aceito --o-que "Código mudou sem nenhum teste junto"/);
+  assert.equal(r.diario().split("sem nenhum teste").length - 1, 2);
+  r.roda("anotar", "--skill", "testes", "--tipo", "aceito", "--o-que", "Código mudou sem nenhum teste junto", "--feito", "é só um protótipo");
+  const depois = pr();
+  assert.doesNotMatch(depois, /PARE/);
+  assert.match(depois, /❌ Código mudou/);
+  assert.match(r.roda("relatorio").stdout, /## O usuário escolheu seguir assim/);
+});

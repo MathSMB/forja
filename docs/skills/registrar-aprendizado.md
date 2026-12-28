@@ -43,7 +43,8 @@ O que o script confere, só com fatos do git:
 | Segurança está no CI (se a skill `seguranca` está instalada) | `seguranca` |
 | Título em Conventional Commits, sem atribuição de IA | `commit` |
 
-Ele diz que os passos aconteceram, não que foram bem feitos. Também não bloqueia nada: só anota e avisa.
+Ele diz que os passos aconteceram, não que foram bem feitos. Também não bloqueia nada: anota e avisa. Se a mesma
+fuga já tinha acontecido antes, a IA para e pergunta o que você quer fazer; você pode aceitar, e ela não pergunta de novo.
 
 ### Versão nova da Forja
 

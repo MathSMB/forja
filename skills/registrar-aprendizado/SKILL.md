@@ -60,6 +60,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" anotar --skill design --tipo corre
 | `correcao` | O usuário precisou corrigir ou pedir de novo |
 | `travou` | Uma trava barrou a ação |
 | `funcionou` | Deu certo de um jeito que vale repetir |
+| `aceito` | O usuário viu a fuga e escolheu seguir assim |
 
 - Escreva o mesmo problema com as mesmas palavras: é assim que o relatório junta os repetidos.
 - Não copie conversa, código, caminho, nome de pessoa ou de cliente. O script recusa e-mail, CPF, CNPJ,
@@ -76,6 +77,10 @@ node "${CLAUDE_SKILL_DIR}/scripts/diario.mjs" conferir            # ou --base <b
 O script compara a branch com a principal, só com fatos do git: código sem teste, teste que sumiu ou foi
 pulado, funcionalidade sem spec, segurança fora do CI, título fora do padrão, atribuição de IA. O que fugiu
 vai para o diário, uma vez por branch. No Claude Code isso roda sozinho quando um PR é aberto.
+
+**Fuga repetida é pergunta, não anotação.** Se a conferência disser que já tinha acontecido antes, pare e pergunte ao
+usuário antes do próximo PR: o que é, o risco e se quer resolver já. Escolheu seguir assim? Anote com `--tipo aceito` e o
+mesmo texto da fuga, e a pergunta não volta.
 
 Conserte o que der na própria branch. Com o usuário junto, conte em **uma linha** e só se algo fugiu.
 Conferência verde diz que os passos aconteceram, não que foram bem feitos.
