@@ -26,6 +26,9 @@ Trate o assunto como uma árvore: cada decisão abre as decisões que dependem d
 6. **"Não sei" é resposta válida.** Se conversar não resolve (como a tela deve ficar, por exemplo),
    pare e proponha um protótipo rápido ou uma pesquisa. Anote como pendente.
 
+7. **Regra do negócio se registra na hora.** Se a resposta diz como o negócio funciona (limite, prazo, quem pode, quanto
+   custa), siga `../regras-de-negocio/SKILL.md`, se a skill existir. Sem projeto ainda, ponha no resumo do acordo.
+
 Formato da rodada:
 
 ```
