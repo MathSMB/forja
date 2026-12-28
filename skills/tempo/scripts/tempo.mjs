@@ -48,6 +48,48 @@ const blocoAtual = (t) => t.blocos.find((b) => !b.fechadoEm);
 const itemAtual = (t) => itensDe(t).find((i) => i.estado === 'andando');
 const resta = (t) => min(t.fim - agora());
 
+// ---------- escolhas técnicas ----------
+
+const semMarca = (x) => x.replace(/[*_`]/g, '').trim();
+const colunas = (l) => l.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => semMarca(c.replaceAll('\\|', '|')));
+const semResposta = (r) => !r || /^["“”'\s?.…—–-]*$/.test(r) || /^["“']?\(?(pendente|a definir|aguardando|em aberto)\b/i.test(r);
+
+/** O que cada RFC diz sobre as escolhas difíceis de trocar. Confere que há resposta, não que ela é verdadeira. */
+export function lerRfc(nome, texto) {
+  const linhas = texto.replace(/\r\n/g, '\n').split('\n');
+  const status = linhas.slice(0, 40).map((l) => semMarca(l).match(/\bstatus\b[\s:|]*(.*)/i)?.[1]).find((x) => x !== undefined) ?? '';
+  const situacao = /^\W*(rejeitad|substitu[ií]d|cancelad)/i.test(status) ? 'fora' : /^\W*(rascunho|em revis|proposta|draft)/i.test(status) ? 'rascunho' : 'vigor';
+  let nivel = 0, codigo = false;
+  const secao = [];
+  for (const l of linhas) {
+    if (/^\s*(```|~~~)/.test(l)) codigo = !codigo;
+    const h = !codigo && l.match(/^(#{1,6})\s+(.*)/);
+    if (h) { if (nivel && h[1].length <= nivel) break; if (!nivel && /^[\d.)\s]*escolhas t[eé]cnicas/i.test(semMarca(h[2]))) { nivel = h[1].length; continue; } }
+    if (nivel && !codigo) secao.push(l);
+  }
+  const tabela = secao.filter((l) => /^\s*\|/.test(l)).map(colunas), cabeca = tabela[0] ?? [];
+  const r = cabeca.findIndex((c) => /^resposta/i.test(c)), o = cabeca.findIndex((c) => /^(recomendada|escolhida|op[cç][aã]o)/i.test(c));
+  const escolhas = r < 0 ? [] : tabela.slice(1).filter((c) => !c.every((x) => /^:?-*:?$/.test(x)) || c.some((x) => x && !/^:?-+:?$/.test(x)))
+    .map((c) => ({ escolha: c[0], opcao: c[o] ?? '', resposta: semResposta(c[r]) ? '' : c[r], de: nome }));
+  return { nome, situacao, escolhas, temSecao: escolhas.length > 0 || /nenhuma escolha dif[ií]cil de trocar/i.test(secao.join(' ')) };
+}
+
+function lerRfcs(raiz) {
+  const pasta = join(raiz, 'docs/rfc');
+  return existsSync(pasta) ? readdirSync(pasta).filter((f) => /\.md$/i.test(f) && !/^(readme|_|modelo|template)/i.test(f)).sort().map((f) => lerRfc(f.replace(/\.md$/i, ''), readFileSync(join(pasta, f), 'utf8'))) : [];
+}
+
+export function problemasDasRfcs(rfcs) {
+  return rfcs.filter((r) => r.situacao === 'vigor').flatMap((r) => (!r.temSecao
+    ? [`docs/rfc/${r.nome}.md não tem a seção "## Escolhas técnicas" preenchida. Liste nela o que é difícil de trocar (banco, login, hospedagem...), com a resposta do usuário, ou escreva "Nenhuma escolha difícil de trocar."`]
+    : r.escolhas.filter((e) => !e.resposta).map((e) => `docs/rfc/${r.nome}.md: "${e.escolha}" está sem resposta do usuário`)));
+}
+function exigirEscolhas(raiz) {
+  const rfcs = lerRfcs(raiz), p = problemasDasRfcs(rfcs);
+  if (p.length) falhar(`Falta decisão do usuário sobre tecnologia:\n${p.map((x) => `- ${x}`).join('\n')}\nPergunte no chat, com prós, contras e custo (skill rfc, passo 0.6), e escreva a resposta com as palavras dele. O que o projeto já usa pode ser confirmado tudo de uma vez. Nunca preencha por ele.`);
+  return rfcs;
+}
+
 // ---------- plano ----------
 
 const PASSOS = {
@@ -60,7 +102,7 @@ const novoItem = (d, i) => ({ id: d.id || d.titulo.normalize('NFD').replace(/[\u
   passos: PASSOS[d.tipo ?? 'feature'].flatMap((p) => (p === 'commit' && d.tela ? ['tela', p] : [p])) });
 const revisao = (n) => novoItem({ id: `revisao-${n}`, titulo: 'Revisar segurança, volume, uso simultâneo e arquitetura', tipo: 'revisao', porque: 'Defeito grave aparece cedo' });
 
-export function montarPlano(p) {
+export function montarPlano(p, rfcs = []) {
   const e = [];
   const texto = (v) => typeof v === 'string' && v.trim();
   if (!(p.horas > 0)) e.push('horas: diga quantas');
@@ -68,6 +110,10 @@ export function montarPlano(p) {
   if (!texto(p.objetivo)) e.push('objetivo: uma frase');
   if (!texto(p.testes)) e.push('testes: o comando que roda todos os testes do projeto');
   for (const c of ['naoQuebrar', 'foraDeEscopo', 'dependeDeVoce']) if (!Array.isArray(p[c])) e.push(`${c}: lista (pode ser vazia)`);
+  // Sem RFC em vigor, o plano é o único lugar em que o usuário vê a tecnologia antes de aprovar.
+  const emVigor = rfcs.filter((r) => r.situacao === 'vigor');
+  if (!emVigor.length && !Array.isArray(p.escolhasTecnicas)) e.push('escolhasTecnicas: o projeto não tem RFC em vigor. Liste o que é difícil de trocar, como [{"escolha": "Banco", "opcao": "PostgreSQL", "resposta": "<palavras do usuário>"}], ou [] se o turno não traz nenhuma');
+  for (const x of Array.isArray(p.escolhasTecnicas) ? p.escolhasTecnicas : []) if (!texto(x.escolha) || !texto(x.opcao) || semResposta(x.resposta)) e.push(`escolhasTecnicas: "${x.escolha ?? '?'}" precisa de opcao e da resposta do usuário`);
   const max = Math.ceil((p.horas * 60) / BLOCO);
   if (!Array.isArray(p.blocos) || !p.blocos.length) e.push('blocos: pelo menos um');
   else if (p.blocos.length > max) e.push(`blocos: ${p.blocos.length} não cabem em ${p.horas}h (são até ${max}, de 2 horas cada)`);
@@ -97,14 +143,18 @@ export function montarPlano(p) {
   const ids = blocos.flatMap((b) => b.itens.map((i) => i.id)), repetido = ids.find((x, i) => ids.indexOf(x) !== i);
   if (repetido) falhar(`Dois itens têm o mesmo id: ${repetido}. Dê um "id" diferente a um deles.`);
   const id = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
-  return { id, estado: 'proposto', horas: p.horas, objetivo: p.objetivo, testes: p.testes, naoQuebrar: p.naoQuebrar, foraDeEscopo: p.foraDeEscopo, dependeDeVoce: p.dependeDeVoce, blocos, ideias: [], eventos: [], aprovado: null };
+  return { id, estado: 'proposto', horas: p.horas, objetivo: p.objetivo, testes: p.testes, naoQuebrar: p.naoQuebrar, foraDeEscopo: p.foraDeEscopo, dependeDeVoce: p.dependeDeVoce,
+    escolhas: [...emVigor.flatMap((r) => r.escolhas), ...(p.escolhasTecnicas ?? [])], rascunhos: rfcs.filter((r) => r.situacao === 'rascunho').map((r) => r.nome), blocos, ideias: [], eventos: [], aprovado: null };
 }
 
 export function mostrarPlano(t) {
+  const escolhas = (t.escolhas ?? []).map((x) => `- ${x.escolha}: ${x.opcao || '-'} · sua resposta: ${x.resposta}${x.de ? ` (${x.de})` : ''}`);
   return [`**Turno de ${dura(t.horas * 60)}, em ${t.blocos.length} bloco(s) de até 2 horas** · objetivo: ${t.objetivo}`, '',
     '| Bloco | O que vou fazer | Pronto quando |', '| --- | --- | --- |',
     ...t.blocos.map((b, i) => `| **${i + 1}** | ${b.itens.map((x) => (x.tipo === 'revisao' ? '_revisão_' : x.titulo)).join('; ')} | ${b.pronto} |`), '',
-    `**Não pode quebrar:** ${t.naoQuebrar.join('; ') || '-'}`, `**Fica fora:** ${t.foraDeEscopo.join('; ') || '-'}`, `**Depende de você:** ${t.dependeDeVoce.join('; ') || '-'}`].join('\n');
+    `**Não pode quebrar:** ${t.naoQuebrar.join('; ') || '-'}`, `**Fica fora:** ${t.foraDeEscopo.join('; ') || '-'}`, `**Depende de você:** ${t.dependeDeVoce.join('; ') || '-'}`, '',
+    ...(escolhas.length ? ['**Escolhas técnicas, com o que está registrado como sua resposta. Confira antes de aprovar:**', ...escolhas] : ['**Escolhas técnicas:** nenhuma difícil de trocar.']),
+    ...(t.rascunhos?.length ? [`**RFC ainda não aprovada:** ${t.rascunhos.join(', ')}. Nada dela entra neste turno.`] : [])].join('\n');
 }
 
 // ---------- provas ----------
@@ -231,6 +281,7 @@ function comecar(raiz) {
   if (t.estado !== 'proposto') falhar('Este turno já começou.');
   if (!(agora() - (t.ganchoEm ?? 0) < 60_000)) falhar(`As travas não estão ativas nesta sessão. Rode "${comando(raiz)} ligar" e peça para o usuário abrir uma sessão nova. Sem elas o turno não começa.`);
   if (!t.aprovado) falhar('O usuário ainda não aprovou. Mostre o plano e peça que ele responda "aprovado". Quem registra a resposta é o gancho, não você.');
+  exigirEscolhas(raiz);
   const branch = git(raiz, 'branch', '--show-current');
   if (!branch || ['main', 'master', padrao(raiz)].includes(branch)) falhar('Crie uma branch de trabalho antes: o turno não roda na principal.');
   const s = soltos(raiz);
@@ -397,7 +448,7 @@ function principal() {
   if (cmd === 'ligar') console.log(ligar(raiz) ? 'Travas ligadas em .claude/settings.json. Valem a partir da próxima sessão.' : 'As travas já estavam ligadas.');
   else if (cmd === 'planejar') {
     if (turnoAtual(raiz)?.estado === 'aberto') falhar('Já há um turno em andamento.');
-    const t = montarPlano(JSON.parse(readFileSync(precisa(), 'utf8'))), velho = turnoAtual(raiz);
+    const t = montarPlano(JSON.parse(readFileSync(precisa(), 'utf8')), exigirEscolhas(raiz)), velho = turnoAtual(raiz);
     if (velho) t.id = velho.id;
     salvar(raiz, t); console.log(`${mostrarPlano(t)}\n\nMostre isto ao usuário e peça para responder "aprovado".`);
   } else if (cmd === 'comecar') comecar(raiz);

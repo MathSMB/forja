@@ -43,6 +43,9 @@ Monte a lista em **ordem de valor para o objetivo**:
 - Corrigir e desfazer erro do dia a dia costuma valer mais que tela nova.
 - Item que o PRD pôs fora de escopo não entra sem o usuário dizer que mudou de ideia.
 - Mudança de arquitetura, banco ou stack não entra sem RFC aprovada.
+- **Tecnologia difícil de trocar precisa da resposta do usuário.** O script lê as RFCs em vigor e recusa o plano se faltar
+  alguma. Sem RFC, declare em `escolhasTecnicas`; `[]` só se o turno não traz nenhuma. Faltou? Pergunte (skill `rfc`,
+  passo 0.6). Nunca escreva a resposta por ele: a lista aparece no plano que ele vai ler.
 - **Não consegue dizer em uma frase como o item serve ao objetivo? Não entra.**
 - Lista curta para o tempo pedido: diga "isso cabe em 2 blocos, não em 5" e proponha menos horas. Não encha.
 
@@ -51,6 +54,7 @@ Grave num arquivo temporário e rode `T planejar <arquivo>`:
 ```json
 {"horas": 4, "objetivo": "primeira vidraçaria usar em uma obra real", "testes": "npm test && npm run e2e",
  "naoQuebrar": ["cálculo das medidas"], "foraDeEscopo": ["nota fiscal"], "dependeDeVoce": ["vidraceiro validar folgas"],
+ "escolhasTecnicas": [{"escolha": "Banco", "opcao": "PostgreSQL", "resposta": "\"pode ser o recomendado\""}],
  "blocos": [{"pronto": "todo erro comum se desfaz pela tela", "itens": [
    {"titulo": "Desfazer pagamento", "porque": "erro comum no balcão", "tipo": "feature", "tela": true},
    {"titulo": "Total arredonda errado", "porque": "cobra a menos", "tipo": "correcao"}]}]}

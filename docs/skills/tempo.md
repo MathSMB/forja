@@ -38,6 +38,7 @@ perguntas (1 rodada) → plano em blocos → você responde "aprovado"
 | Regra | Como |
 | --- | --- |
 | Só começa com a sua aprovação | O gancho lê a **sua** mensagem; a IA não registra por você |
+| Só começa com a sua resposta em cada tecnologia difícil de trocar | Lê as RFCs em vigor ao planejar e ao começar; sem RFC, o plano declara. Tudo aparece na tabela que você aprova |
 | Só começa com as travas vivas | O próprio gancho marca presença na hora de começar |
 | Spec e teste antes do código | Barra a edição de código antes da hora |
 | Teste falhando não passa | O script roda o comando ele mesmo |
@@ -48,7 +49,8 @@ perguntas (1 rodada) → plano em blocos → você responde "aprovado"
 | Não se perde quando o contexto é resumido | Devolve objetivo e passo atual |
 | Não para no meio, nem gira em falso | Lembra até 3 vezes sem avanço; depois deixa parar |
 
-**O que depende de você ou da IA:** se a lista é boa, se a spec é boa e se a revisão foi séria. As travas leem comando
+**O que depende de você ou da IA:** se a lista é boa, se a spec é boa e se a revisão foi séria. O script confere que há resposta para cada
+tecnologia, não que ela é sua: leia a lista antes de aprovar. As travas leem comando
 como texto: barram esquecimento e descuido, não um script feito para fugir.
 
 ## Exemplo
