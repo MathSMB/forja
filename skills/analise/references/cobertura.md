@@ -20,6 +20,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Funcionalidade sem spec | Orienta | `spec`; o diário anota. O gate exige o campo `Spec:`, mas aceita `n/a` |
 | Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |
 | Commit fora do padrão ou com atribuição de IA | Orienta | `commit`; o diário anota |
+| PR aberto e largado vermelho | Barra em parte | `tempo` não encerra sem conferir o CI; fora do turno, `babysit-pr` só se pedirem |
 | Skill usada no começo e largada depois | Orienta | `registrar-aprendizado`: a conferência por PR mostra |
 | Insistência no mesmo erro | Orienta | `babysit-pr`: 3 rodadas por PR. No turno, `tempo` estaciona sozinho |
 | Funcionalidade de pouco valor, criada para preencher tempo | Orienta | `tempo`: item precisa servir ao objetivo aprovado. Fora do turno, passa |
@@ -45,7 +46,8 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | --- | --- | --- |
 | Segredo no código, `.env` no git | Barra | `seguranca` |
 | Rota sem login | Barra | `seguranca`: teste de autorização, com a lista de rotas públicas protegida pelo gate |
-| Dependência vulnerável, maliciosa ou nova sem aprovação | Barra | `seguranca`, guard |
+| Dependência vulnerável ou maliciosa | Barra | `seguranca`: npm, Maven, Gradle com lockfile, Python e Go, em qualquer pasta |
+| Dependência nova sem aprovação | Barra em parte | `seguranca` confere só npm; o guard barra a instalação pelo agente |
 | Dado de uma empresa ou perfil visível a outro | Orienta | Revisão da `tempo`. Fora do turno, só se o cenário estiver na spec |
 | Migração de banco arriscada | Orienta | `setup-quality-gate`: risco alto |
 | Cópia de segurança e restauração | Passa | |
@@ -59,6 +61,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Lento com muito dado | Orienta | Revisão da `tempo`. Fora do turno, passa |
 | Duas pessoas ao mesmo tempo no mesmo registro | Orienta | Revisão da `tempo`. Fora do turno, passa |
 | Tela quebrada ou diferente da aprovada | Barra em parte | `gravar-demo`: compara as telas listadas |
+| Direção visual longe da referência do usuário, ou documento do cliente sem protótipo | Barra em parte | `design`: o script confere que foi perguntado e usado, não se ficou bom |
 | Tela fora do design system | Barra em parte | `design`, `setup-quality-gate` |
 | Acessibilidade da tela pronta | Passa | `design` confere só o contraste da direção visual |
 | Defeito em produção | Orienta | `observabilidade`: alerta, incidente e postmortem |

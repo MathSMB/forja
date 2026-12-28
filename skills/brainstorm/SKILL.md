@@ -26,9 +26,18 @@ Os nomes de ferramenta citados aqui (`WebSearch`, `web-fetch`) são do Claude Co
 
 ## Passo 0.5 — Grill de foco (antes de pesquisar)
 
-Use a `grill` no modo `foco`: uma rodada, até 5 perguntas, cada uma com a sua recomendação. Cubra só o que muda a pesquisa: o problema que ele quer resolver, para quem, se é negócio ou uso próprio, limite de tempo e dinheiro, e o que ele já sabe que não quer. Pule o que o pedido já respondeu. Se ele disser "pode pesquisar direto", siga com as recomendações e declare no relatório o que foi suposto.
+Use a `grill` no modo `foco`: uma rodada, até 5 perguntas, cada uma com a sua recomendação. **A primeira é sempre o que mais importa para ele neste produto**, com exemplos: "o que faria você dizer 'ficou do jeito que eu queria'? O orçamento sair bonito, sair rápido ou o preço sair certo?". A resposta manda na aposta do Passo 4.5. Cubra só o que muda a pesquisa: o problema que ele quer resolver, para quem, se é negócio ou uso próprio, limite de tempo e dinheiro, e o que ele já sabe que não quer. Pule o que o pedido já respondeu. Se ele disser "pode pesquisar direto", siga com as recomendações e declare no relatório o que foi suposto.
 
 Para usar a `grill`, abra e siga `../grill/SKILL.md`, na pasta ao lado desta (não basta citar o nome: leia o arquivo).
+
+## Passo 0.7 — Endereços (antes de pesquisar)
+
+A rede do ambiente pode bloquear sites. Descubra agora, não no meio:
+
+1. Liste os endereços oficiais que vai ler: site e preços de cada referência, órgãos e normas do setor.
+2. Tente abrir todos de uma vez. Não insista no que a rede recusou.
+3. Algum bloqueado? **Peça a liberação de todos numa mensagem só**, com a lista pronta para copiar e o que cada um acrescenta. Diga que dá para seguir sem eles, com menos certeza.
+4. Continuou bloqueado? Procure outra fonte oficial que abra. Não achou: use o resumo da busca e **marque como não lido**.
 
 ## Passo 1 — Varredura das referências (paralelo)
 
@@ -70,13 +79,13 @@ Antes de escrever, dê uma linha de status ("Pesquisa concluída; montando o rel
 8. **Roteiro sugerido** — tabela Fase | Escopo | Estimativa (para 1 pessoa desenvolvendo com ajuda do Claude), deixando o mais difícil para quando houver receita.
 9. **Riscos principais** — bullets curtos.
 10. Uma linha avisando que preços/limites vêm de sites oficiais ou comparadores e podem mudar (e se havia promoção).
-11. **Fontes** — lista de links markdown usados, separados por " · ".
+11. **Fontes** — em duas listas: **Lidas** (páginas que você abriu) e **Só resumo de busca** (bloqueadas ou não abertas). Links markdown separados por " · ". Preço, norma e limite que vêm da segunda lista levam "a conferir" no texto.
 12. Uma linha oferecendo transformar o relatório em página para guardar/compartilhar.
 13. Fechar com **uma** pergunta: se ele quer seguir para as escolhas do Passo 4.5.
 
 ## Passo 4.5 — Grill de escolha (depois do relatório)
 
-O relatório traz os fatos; quem decide é o usuário. Se ele quiser seguir com a ideia, use a `grill` no modo `escolha` para fechar: qual é a aposta que diferencia, o que entra no MVP, o que fica de fora e o que faria desistir da ideia. Use só fatos do relatório para recomendar. Com o resumo confirmado, ofereça levar para a `rfc`, que transforma isso em PRD e RFC sem perguntar de novo.
+O relatório traz os fatos; quem decide é o usuário. Se ele quiser seguir com a ideia, use a `grill` no modo `escolha` para fechar: qual é a aposta que diferencia, o que entra no MVP, o que fica de fora e o que faria desistir da ideia. Use só fatos do relatório para recomendar. **A aposta recomendada parte do que ele disse que mais importa** no Passo 0.5; se os fatos apontam para outro lado, mostre as duas e diga por quê, sem trocar a dele em silêncio. Com o resumo confirmado, ofereça levar para a `rfc`, que transforma isso em PRD e RFC sem perguntar de novo.
 
 ## Passo 5 — Levantamento de techs (stack por camada)
 
@@ -100,7 +109,8 @@ Faça esta etapa quando o usuário perguntar "quais seriam as techs?", decidir o
 
 ## Checklist antes de enviar
 
-- [ ] Todas as referências tiveram páginas oficiais lidas (não só snippets)?
+- [ ] Todas as referências tiveram páginas oficiais lidas (não só snippets)? As que não: estão em "Só resumo de busca"?
+- [ ] A aposta recomendada parte do que o usuário disse que mais importa?
 - [ ] Toda feature das referências aparece em alguma tabela?
 - [ ] Cada preço/limite tem fonte e as divergências estão sinalizadas?
 - [ ] Licenças checadas, inclusive dependências transitivas?

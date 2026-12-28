@@ -34,7 +34,8 @@ grill de foco → pesquisa em paralelo → relatório → grill de escolha → (
 
 1. **Entender a ideia.** Tira do pedido as referências, o tipo de produto e o público.
 2. **Grill de foco.** Uma rodada de até 5 perguntas, cada uma com recomendação, usando a
-   [`grill`](grill.md) no modo `foco`: problema, público, negócio ou uso próprio, limites. Evita
+   [`grill`](grill.md) no modo `foco`: **o que mais importa para você**, problema, público, limites. Os sites que a rede
+   bloqueia são pedidos de uma vez, e o relatório separa fonte lida de resumo de busca. Evita
    pesquisar a coisa errada.
 3. **Pesquisa em paralelo.** Lê as páginas oficiais de cada referência (features, preços, limites
    do plano grátis), bibliotecas e licenças da área (procura AGPL/GPL escondidas), mercado e o
