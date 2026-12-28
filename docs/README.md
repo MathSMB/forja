@@ -29,7 +29,7 @@ A mesma coisa em texto, para quem lê sem imagem:
            registrar-aprendizado ◄── postmortem ◄── incidente ◄── produção ◄── observabilidade
            (as skills ficam melhores)                                          (painel e Grafana)
 
- Em qualquer momento: registrar-aprendizado (diário do que fugiu), features (onde estamos?), gravar-demo à mão (demo caprichado), alerta-de-uso (limite acabando),
+ Em qualquer momento: regras-de-negocio (o que vale no negócio), registrar-aprendizado (diário do que fugiu), features (onde estamos?), gravar-demo à mão (demo caprichado), alerta-de-uso (limite acabando),
  tempo (a IA sozinha por horas), analise (o que deu errado num projeto e o que a Forja pegaria)
 ```
 
@@ -64,6 +64,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | [design](skills/design.md) | 5 direções visuais, a escolhida em ADR, tokens e o design system | `/design` |
 | [spec](skills/spec.md) | Proposta, contrato em cenários e tarefas de uma funcionalidade, aprovados antes do código | `/spec <funcionalidade>` |
 | [features](skills/features.md) | Quadro do que foi feito e do que falta, por fase | `/features` |
+| [regras-de-negocio](skills/regras-de-negocio.md) | Registro único das regras do negócio, com código, origem e situação | sozinha, quando você diz uma regra; `/regras-de-negocio` |
 
 ### 5 · Rotina de desenvolvimento
 
@@ -97,6 +98,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 | Mudança grande, de arquitetura ou de stack | [rfc](skills/rfc.md) |
 | Escolher a cara do produto antes das telas | [design](skills/design.md) |
 | Uma funcionalidade: critérios de aceite, contrato, plano | [spec](skills/spec.md) |
+| "Que regras o sistema segue?", "registra essa regra" | [regras-de-negocio](skills/regras-de-negocio.md) |
 | "O que foi feito e o que falta?" | [features](skills/features.md) |
 | "Commita", "abre o PR" | [commit](skills/commit.md) |
 | "Cuida desse PR até ficar verde" | [babysit-pr](skills/babysit-pr.md) |

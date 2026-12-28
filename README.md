@@ -15,7 +15,7 @@ qualquer projeto. Não é plugin e não depende de uma IA só: funciona nas ferr
 | 1 | Quality gate | `setup-quality-gate`, `testes`, `seguranca`, `babysit-pr`, `issue-para-pr`, `registrar-aprendizado` | Leva a issue até o PR, verifica, decide e faz o merge por risco |
 | 2 | Observabilidade | `observabilidade` | Métricas de PR, incidentes e postmortem, Grafana, Prometheus e Loki |
 | 3 | Painel | `observabilidade painel` | Painel em React, publicado no GitHub Pages do projeto |
-| 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `design`, `spec`, `features` | Do mercado à decisão registrada |
+| 4 | Documentação e decisão | `brainstorm`, `grill`, `rfc`, `design`, `spec`, `features`, `regras-de-negocio` | Do mercado à decisão registrada, com as regras do negócio num lugar só |
 | 5 | Rotina | `commit`, `gravar-demo`, `alerta-de-uso`, `registrar-aprendizado`, `analise`, `tempo` | Commit e PR, prints e vídeo de cada PR que mexe em tela, memória antes do limite acabar, diário do que a Forja não cobriu, análise de projeto pronto ou em andamento, IA trabalhando sozinha por horas |
 | 6 | Orquestração | `orquestrar-ias` | Divide a tarefa entre Claude, Codex e Gemini |
 | 7 | Entrega | `release`, `deploy` | Versão e CHANGELOG a cada merge; preview por PR, deploy em etapas e rollback automático |
@@ -92,6 +92,9 @@ que ficam quietas até um turno começar (`--sem-tempo` deixa de fora). Veja [re
 Cada projeto fica com uma **cópia** das skills. Depois de 30 dias, ao abrir uma sessão do Claude Code, a Forja consulta
 se saiu versão nova e pergunta se você quer atualizar; aceitou, troca tudo (`--sem-aviso` desliga). Projeto instalado
 antes de existir esse aviso precisa rodar o `init --forcar` mais uma vez.
+
+O bloco 4 liga o **registro de regras de negócio**: uma instrução no `CLAUDE.md` e no `AGENTS.md` para a IA consultar e
+registrar sempre, e um aviso ao abrir PR (`--sem-regras` deixa de fora). Veja [regras-de-negocio](docs/skills/regras-de-negocio.md).
 
 No fim, o `init` diz o que **já funciona sozinho** e o que **ainda está desligado**, com o que pedir para ligar cada parte.
 Instalar a skill de segurança, por exemplo, não liga a segurança no GitHub.
