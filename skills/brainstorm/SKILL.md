@@ -107,6 +107,8 @@ Faça esta etapa quando o usuário perguntar "quais seriam as techs?", decidir o
 5. Uma linha avisando que a stack é **sugestão**: banco, login, hospedagem e o que mais for caro de trocar se decidem um a um na `rfc`, com prós, contras e custo. Nada aqui conta como escolhido.
 6. Fechar com **uma** pergunta de decisão (ex.: "Fechamos AGPL-3.0 como licença do projeto?").
 
+**Num projeto com a skill `forja`**, grave o relatório em `docs/brainstorm.md` (é a prova da etapa) e volte ao trilho dela.
+
 ## Checklist antes de enviar
 
 - [ ] Todas as referências tiveram páginas oficiais lidas (não só snippets)? As que não: estão em "Só resumo de busca"?

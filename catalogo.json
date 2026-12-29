@@ -38,9 +38,9 @@
       "id": 4,
       "slug": "decisao",
       "nome": "Documentação e decisão",
-      "resumo": "do mercado à decisão: brainstorm, grill, PRD, RFC, ADR, design, spec, features, regras de negócio",
-      "skills": ["brainstorm", "grill", "rfc", "design", "spec", "features", "regras-de-negocio"],
-      "comece": "/brainstorm, ou /rfc se a ideia já está madura",
+      "resumo": "condução do início ao fim e decisões: forja, brainstorm, grill, PRD, RFC, ADR, design, spec, features, regras de negócio",
+      "skills": ["forja", "brainstorm", "grill", "rfc", "design", "spec", "features", "regras-de-negocio", "registrar-aprendizado"],
+      "comece": "diga o que quer construir; a forja conduz (ou /forja)",
       "com_voce": []
     },
     {

@@ -7,6 +7,7 @@ Só entra aqui o que vale para outros projetos. O que é de um projeto só fica 
 
 | Data | Origem | O que aconteceu | O que mudou na skill |
 | --- | --- | --- | --- |
+| 2026-12-29 | Projetos de teste da Forja | A IA pulava etapa, começava a programar e não mostrava as tecnologias; a ordem era só texto | Skill `forja`: caminho pelo risco, etapa guardada em arquivo, código barrado fora de hora, aprovação e pulo com a fala do usuário conferida |
 | 2026-12-28 | Sistema em Java com front em outra pasta | Segurança só servia para npm na raiz; PR do turno ficou sem acompanhamento; direções visuais e aposta longe do que o usuário queria | `seguranca` acha as pastas e julga Maven e Gradle; `tempo` lê o CI, devolve item e prova código pronto; `design` parte da referência e do documento do cliente; `brainstorm` pergunta o que mais importa |
 | 2026-12-28 | Sistema de gestão feito em um turno longo | Regras de negócio espalhadas por RFC, spec e código; ao reunir, apareceram diferenças com a norma do setor | Skill `regras-de-negocio`: registro único por projeto, instrução permanente, aviso no PR e confirmação das regras criadas pela IA |
 | 2026-12-28 | Sistema de gestão feito em turnos longos | A Forja foi instalada, mas testes e segurança no CI ficaram desligados sem aviso; a conferência avisou e a IA seguiu; PR em cima de outro PR não era conferido | `init` lista o que está desligado; fuga repetida vira pergunta; os três workflows rodam em qualquer PR, e o robô só faz merge do que aponta para a principal; `tempo` recusa tecnologia sem resposta do usuário |
