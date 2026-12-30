@@ -116,6 +116,10 @@ que fica com você (secrets, Pages, Docker).
 | `.claude/skills` | Claude Code |
 | `.agents/skills` | [Codex](https://developers.openai.com/codex/skills), [Gemini CLI](https://geminicli.com/docs/cli/skills/), [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) e outras |
 
+No **Antigravity** (o Gemini de conta pessoal), a trava contra comando que apaga e a condução por etapas também ligam, em
+`.agents/hooks.json`. Abra a pasta do projeto e confie nela quando ele perguntar. Diário, `tempo` e aviso de versão usam ganchos
+só do Claude Code.
+
 Com `--global`, as mesmas pastas dentro da sua pasta de usuário. Use `--ia claude` ou `--ia agents`
 para instalar em uma só.
 

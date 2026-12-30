@@ -130,12 +130,15 @@ function mostrarLigados(base, vistas) {
   const settings = existsSync(join(base, ".claude/settings.json")) ? readFileSync(join(base, ".claude/settings.json"), "utf8") : "";
   const partes = LIGAR.filter(([skill]) => vistas.has(skill)).map(([, nome, wf, como]) =>
     ({ nome, como, ligado: wf.some((w) => existsSync(join(base, `.github/workflows/${w}.yml`))) }));
+  const gemini = existsSync(join(base, ".agents/hooks.json")) ? readFileSync(join(base, ".agents/hooks.json"), "utf8") : "";
   const ligados = [...(existsSync(join(base, "docs/forja/diario.md")) ? ["Diário da Forja"] : []),
     ...(settings.includes("trava.mjs") ? ["Trava contra comando que apaga sem volta"] : []), ...(settings.includes("trilho.mjs") ? ["Condução por etapas"] : []), ...(settings.includes("atualizar.mjs") ? ["Aviso de versão nova"] : []), ...(settings.includes("tempo.mjs") ? ["Travas do /tempo"] : []),
     ...(["CLAUDE.md", "AGENTS.md"].some((f) => existsSync(join(base, f)) && readFileSync(join(base, f), "utf8").includes("forja:regras:inicio")) ? ["Registro de regras de negócio"] : []),
     ...partes.filter((p) => p.ligado).map((p) => p.nome)];
   const falta = partes.filter((p) => !p.ligado);
   if (ligados.length) console.log(`\nJá funciona sozinho: ${ligados.join(", ")}.`);
+  const noGemini = [["forja-trava", "trava contra comando que apaga sem volta"], ["forja-trilho", "condução por etapas"]].filter(([n]) => gemini.includes(n)).map(([, t]) => t);
+  if (noGemini.length) console.log(`No Antigravity (Gemini) também: ${noGemini.join(" e ")}. Confie na pasta do projeto quando ele perguntar.`);
   if (falta.length) console.log(`\nAINDA DESLIGADO (instalar a skill não liga):\n${falta.map((p) => `   ${p.nome}: ${p.como}`).join("\n")}`);
   if (falta.length) console.log("\nSe foi uma IA que rodou este comando: mostre esta lista ao usuário e pergunte o que ele quer ligar.");
 }
@@ -168,7 +171,7 @@ async function init(op) {
       registrarVersao(base, { commit: git || undefined, blocos: escolha.map((b) => b.id), ias });
     }
     if (!op["sem-aviso"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "atualizar.mjs", "ligar");
-    if (!op["sem-trava"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "trava.mjs", "ligar");
+    if (!op["sem-trava"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "trava.mjs", "ligar");
     if (!op["sem-diario"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "diario.mjs", "instalar");
     if (!op["sem-regras"] && vistas.has("regras-de-negocio")) ligar(base, ias, "regras-de-negocio", "regras.mjs", "ligar");
     if (!op["sem-trilho"] && vistas.has("forja")) ligar(base, ias, "forja", "trilho.mjs", "ligar");

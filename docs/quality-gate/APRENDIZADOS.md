@@ -7,6 +7,7 @@ Só entra aqui o que vale para outros projetos. O que é de um projeto só fica 
 
 | Data | Origem | O que aconteceu | O que mudou na skill |
 | --- | --- | --- | --- |
+| 2026-12-30 | Projetos feitos com o Gemini | As travas só ligavam no Claude Code; no Antigravity, tudo era orientação | `antigravity.mjs` traduz os ganchos dele; os mesmos scripts decidem nas duas ferramentas |
 | 2026-12-30 | Revisão da própria Forja | Nada barrava apagar pasta sem cópia, tabela ou trabalho sem commit, e projeto sem quality gate não tinha trava nenhuma | `trava.mjs`, ligada na instalação: barra o que não tem volta e só libera com a resposta do usuário |
 | 2026-12-29 | Projetos de teste da Forja | A IA pulava etapa, começava a programar e não mostrava as tecnologias; a ordem era só texto | Skill `forja`: caminho pelo risco, etapa guardada em arquivo, código barrado fora de hora, aprovação e pulo com a fala do usuário conferida |
 | 2026-12-28 | Sistema em Java com front em outra pasta | Segurança só servia para npm na raiz; PR do turno ficou sem acompanhamento; direções visuais e aposta longe do que o usuário queria | `seguranca` acha as pastas e julga Maven e Gradle; `tempo` lê o CI, devolve item e prova código pronto; `design` parte da referência e do documento do cliente; `brainstorm` pergunta o que mais importa |

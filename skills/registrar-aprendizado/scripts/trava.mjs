@@ -2,7 +2,7 @@
 // Trava básica da Forja: barra o comando que apaga sem volta, e o essencial de segurança enquanto não há quality gate.
 //   ligar | desligar      põe ou tira os ganchos do projeto (.claude/settings.json)
 //   testar "<comando>"    diz se barraria, sem executar nada
-//   gancho                chamado pelo Claude Code
+//   gancho                chamado pelo Claude Code e, com antigravity.mjs no meio, pelo Antigravity
 // O comando é lido como texto. Barra o descuido, não um programa que apaga por dentro: backup continua necessário.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,6 +10,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ligarNoAntigravity } from './antigravity.mjs';
 import { DIARIO, anotar } from './diario.mjs';
 
 const EU = fileURLToPath(import.meta.url), SCRIPT = 'skills/registrar-aprendizado/scripts/trava.mjs';
@@ -226,7 +227,7 @@ function gancho() {
     return;
   }
   if (e.hook_event_name !== 'PreToolUse') return;
-  const d = e.tool_input ?? {}, basico = !existsSync(join(raiz, '.claude/hooks/guard.mjs'));
+  const d = e.tool_input ?? {}, basico = process.env.FORJA_GANCHO === 'antigravity' || !existsSync(join(raiz, '.claude/hooks/guard.mjs')); // o guard do gate só roda no Claude Code
   let motivo = null, c = '';
   if (['Bash', 'PowerShell'].includes(e.tool_name)) {
     c = String(d.command ?? '');
@@ -246,7 +247,10 @@ function gancho() {
 
 export function ligar(raiz, tirar = false) {
   const arq = join(raiz, '.claude/settings.json');
-  if (!tirar && !existsSync(join(raiz, '.claude', SCRIPT))) throw new Error('A trava é um gancho do Claude Code e a skill não está em .claude/skills deste projeto.');
+  const [claude, agents] = ['.claude', '.agents'].map((p) => existsSync(join(raiz, p, SCRIPT)));
+  if (!tirar && !claude && !agents) throw new Error('A skill registrar-aprendizado não está neste projeto. Rode "npx github:MathSMB/forja init --blocos rotina".');
+  const noGemini = ligarNoAntigravity(raiz, 'trava', tirar);
+  if (!tirar && !claude) return noGemini;
   let cfg = {};
   if (existsSync(arq)) try { cfg = JSON.parse(readFileSync(arq, 'utf8')); } catch { throw new Error('.claude/settings.json não é um JSON válido. Corrija e rode de novo.'); }
   const antes = JSON.stringify(cfg);
@@ -256,7 +260,7 @@ export function ligar(raiz, tirar = false) {
     else if (!JSON.stringify(l).includes('scripts/trava.mjs')) cfg.hooks[ev] = [...l, { ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/.claude/${SCRIPT}" gancho`, timeout: 20 }] }];
   }
   if (tirar && cfg.hooks && !Object.keys(cfg.hooks).length) delete cfg.hooks;
-  if (JSON.stringify(cfg) === antes) return false;
+  if (JSON.stringify(cfg) === antes) return noGemini;
   writeFileSync(arq, `${JSON.stringify(cfg, null, 2)}\n`);
   return true;
 }

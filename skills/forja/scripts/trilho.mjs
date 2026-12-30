@@ -11,7 +11,7 @@
 //   subir medio|alto --porque "..."         o risco era maior
 //   encerrar [--pr <link>] [--sem-teste "<motivo>"] · largar "<motivo>" --palavras "<fala>"
 //   mapa [--recusado --palavras "<fala>"] · ligar-depois <skill> --palavras "<fala>"
-//   gancho                                  chamado pelo Claude Code
+//   gancho                                  chamado pelo Claude Code e, com antigravity.mjs no meio, pelo Antigravity
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { ligarNoAntigravity } from '../../registrar-aprendizado/scripts/antigravity.mjs';
 import { CODIGO, DIARIO, TESTE, anotar } from '../../registrar-aprendizado/scripts/diario.mjs';
 import { lerRfc } from '../../registrar-aprendizado/scripts/rfc.mjs';
 
@@ -287,8 +288,8 @@ function gancho() {
   }
   const fala = String(e.prompt ?? '').trim();
   if (ev === 'UserPromptSubmit' && fala && !fala.startsWith('<')) ouvir(raiz, fala);
-  if (turnoAberto(raiz)) return;
-  if (ev === 'SessionStart') contexto(`Este projeto é conduzido pela skill forja: siga as etapas na ordem e nunca pule calado.\n${situacao(raiz)}`);
+  if (turnoAberto(raiz) && process.env.FORJA_GANCHO !== 'antigravity') return; // lá a tempo não tem travas
+  if (ev === 'SessionStart') contexto(`Este projeto é conduzido pela skill forja: siga as etapas na ordem e nunca pule calado.${process.env.FORJA_GANCHO === 'antigravity' ? ' Peça aprovação numa mensagem comum e espere a resposta escrita: o que ele escolhe em ask_question não conta como fala.' : ''}\n${situacao(raiz)}`);
   else if (ev === 'UserPromptSubmit') { if (fala && !fala.startsWith('<')) contexto(`Trilho da Forja. ${onde(raiz)}\nPergunta ou conversa: só responda. Pedido novo: é outro trabalho, abra com o risco dele.`); }
   else if (ev === 'PreToolUse') {
     const motivo = barrar(raiz, e, e.cwd ?? raiz);
@@ -338,6 +339,7 @@ export function ligar(raiz) {
     if (mudou) { writeFileSync(arq, `${JSON.stringify(cfg, null, 2)}\n`); feitos.push('.claude/settings.json'); }
     if (gravarBloco(join(raiz, 'CLAUDE.md'), instrucao('.claude'))) feitos.push('CLAUDE.md');
   }
+  if (agents && ligarNoAntigravity(raiz, 'trilho')) feitos.push('.agents/hooks.json');
   if (agents && gravarBloco(join(raiz, 'AGENTS.md'), instrucao('.agents'))) feitos.push('AGENTS.md');
   return feitos;
 }
