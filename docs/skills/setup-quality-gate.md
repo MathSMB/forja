@@ -32,7 +32,7 @@ O fluxo de um PR depois de instalado:
 ```text
 Agente abre o PR (o guard impede que ele mexa nas regras)
       ▼
-Verificações: estática + testes (skill testes) + segurança (skill seguranca) + intenção (RFC/ADR e migração de banco)
+Verificações: estática + testes (skill testes) + segurança (skill seguranca) + intenção (RFC/ADR, regra de arquitetura e migração de banco)
               + contrato (outra IA, só leitura, confere cada cenário da spec)
       ▼
 Job decisao: junta tudo e roda a catraca (nenhuma métrica pode piorar)
@@ -66,6 +66,10 @@ A instalação, em 9 passos:
 **O avaliador do contrato** não escreveu o código e não pode mudar nada: marca cada cenário da spec como
 cumprido, faltando ou contrariado, com o arquivo e o teste que provam. Quem reprova é um script, e
 cenário sem parecer reprova. O `babysit-pr` corrige e o avaliador confere de novo, até o limite de rodadas.
+
+**Regra de arquitetura:** a ADR diz "a tela não acessa o banco direto"; com a regra em `docs/adr/regras.json`, o PR que faz isso
+reprova e aponta a ADR. O que já furava antes não trava, só o que é novo. Lê JavaScript, TypeScript, Java, Kotlin, Python e Go (em C# e
+PHP, só pacote). Ele vê o import escrito no arquivo, não o caminho indireto. Quem escreve a regra com você é a [`rfc`](rfc.md).
 
 **Migração de banco:** um script lê as migrações novas do PR, sem IA. Em SQL, reprova o que apaga ou renomeia tabela e coluna, troca
 tipo, cria coluna obrigatória sem valor padrão, ou apaga e muda todas as linhas; e também quem mexe em migração que já está na

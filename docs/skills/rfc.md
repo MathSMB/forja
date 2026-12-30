@@ -69,6 +69,7 @@ IA:   ADR-0007 registrada, linha nova em docs/decisoes.md, issues #32 a #35 cria
 | `docs/prd/` | O que e para quem (produto) |
 | `docs/rfc/RFC-NNNN-*.md` | Como (técnico), com prazo previsto |
 | `docs/adr/ADR-NNNN-*.md` | Decisões que merecem registro próprio |
+| `docs/adr/regras.json` | As decisões de camadas que viraram regra: o quality gate reprova o PR que fura |
 | `docs/decisoes.md` | A linha do tempo de todas as decisões |
 | `docs/prompts/` | Os pedidos originais, para auditoria |
 

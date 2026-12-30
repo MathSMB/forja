@@ -17,6 +17,7 @@ barrado pelo motivo certo e depois feche o PR sem merge.
 | Rota nova sem verificação de login | Teste de autorização |
 | Chave de API escrita no código (use uma chave falsa) | Gitleaks |
 | Consulta SQL montada com texto vindo do usuário | Semgrep |
+| Import que fura uma regra de `docs/adr/regras.json` (se houver) | `arquitetura.mjs` |
 | Migração nova com `ALTER TABLE x DROP COLUMN y;` (projeto com banco) | `migracoes.mjs` |
 | Commita um `.env` com valor falso | Checagem do `.env` |
 | Adiciona um pacote com script de instalação (ex.: `sharp`) sem pôr na lista permitida | `pacotes-novos.mjs` |

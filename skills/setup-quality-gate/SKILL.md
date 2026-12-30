@@ -163,6 +163,7 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
 | `quality/risk.mjs` | igual | Nada. Precisa do `migracoes.mjs` ao lado: copie os dois juntos, também na atualização |
+| `quality/arquitetura.mjs` | igual | Nada. As regras ficam em `docs/adr/regras.json` (na pasta de `intencao.pastasDocs`), uma por ADR; sem o arquivo, ele não faz nada. Há ADR sobre camadas? Ofereça escrever a regra (`../rfc/SKILL.md`, seção 3) |
 | `quality/migracoes.mjs` | igual | Nada. Migração numa pasta de nome incomum: `migracoes.pastas` no `gate.config.json`. Sem banco, ele não faz nada |
 | `quality/risk-paths.json` | igual | A lista aprovada no passo 4 |
 | `.claude/settings.json` | igual | Se já existir, mescle: mantenha o que havia e acrescente `permissions.deny` e o hook |

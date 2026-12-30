@@ -201,6 +201,11 @@ function provar(raiz, w, etapa, arquivo, final = false) {
     if (r && r.status !== 0) falhar(`A spec tem problemas:\n${r.stdout}${r.stderr}`);
     return { arquivo: rel };
   }
+  // A decisão de arquitetura que virou regra é conferida aqui também, antes de o PR ficar vermelho.
+  if (etapa === 'codigo' && w.base && existsSync(join(raiz, 'quality/arquitetura.mjs'))) {
+    const r = spawnSync(process.execPath, ['quality/arquitetura.mjs'], { cwd: raiz, encoding: 'utf8', env: { ...process.env, BASE: w.base, GITHUB_STEP_SUMMARY: '' } });
+    if (r.status === 1 && /Arquitetura:/.test(r.stdout)) falhar(r.stdout.replace(/^::\w+ [^:]*::/gm, '- ').trim());
+  }
   return {};
 }
 

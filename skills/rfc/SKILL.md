@@ -77,6 +77,17 @@ Arquivo `docs/rfc/RFC-NNNN-titulo-curto.md` (numeração sequencial), com:
 
 ## 3. Depois de aprovada
 - Registre como ADR as decisões marcadas "Vira ADR" no grill (difícil de reverter, estranha sem contexto e com alternativa real); as demais ficam só no registro de decisões. ADR em `docs/adr/ADR-NNNN-titulo.md`: contexto, decisão, análise de impacto (mesma tabela 2x2), consequências esperadas, status, link para a RFC. Se substitui outra ADR, marque a antiga como Substituída e linke as duas.
+- **A decisão diz quem pode falar com quem?** ("a tela não acessa o banco direto", "só o módulo de cobrança usa o gateway"). Pergunte
+  se ela vira **regra automática**: com o quality gate, o PR que furar a ADR reprova. Com o sim, grave em `docs/adr/regras.json`:
+
+  ```json
+  { "regras": [ { "adr": "ADR-0003", "porque": "a tela fala com a API, nunca com o banco",
+                  "de": ["src/telas/"], "exceto": [], "naoPode": ["src/banco/", "pg"] } ] }
+  ```
+
+  O que termina com `/` é pasta do projeto; o resto é pacote. Confira com `node quality/arquitetura.mjs --tudo` (sem o gate, o script
+  está em `../setup-quality-gate/templates/quality/`) e diga ao usuário quantos pontos já furam hoje: eles não travam, só os novos.
+  Decisão que não é sobre quem importa quem não vira regra: não force. Decisão substituída leva a regra junto.
 - **Registro de decisões**: adicione uma linha em `docs/decisoes.md` (tabela: Data | Decisão | Quem decidiu | Motivo | Link ADR/RFC | Status). É a linha do tempo única da evolução do produto. **"Quem decidiu" diz a verdade:**
 
   | Valor | Quando |

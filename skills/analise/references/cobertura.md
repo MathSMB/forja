@@ -18,6 +18,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Tecnologia escolhida sem perguntar ao usuário | Barra | `forja` e `tempo`: sem resposta registrada, a RFC e o turno não passam (com os ganchos; a `forja` também no Antigravity) |
 | Regra de negócio espalhada ou inventada pela IA | Orienta | `regras-de-negocio`: registro com origem, aviso no PR e confirmação do usuário |
 | Mudança de arquitetura sem RFC | Barra em parte | `forja` exige RFC no risco alto, mas quem diz o risco é a IA. O gate confere o PR contra a RFC **citada**; `n/a` passa |
+| Código que fura uma decisão de camadas da ADR | Barra em parte | `setup-quality-gate` (`arquitetura.mjs`), se a `rfc` escreveu a regra |
 | Funcionalidade sem spec | Barra | `forja` não deixa mexer no código sem spec aprovada, ou pulada com o sim do usuário. Sem ela, só orienta. O gate exige o campo `Spec:`, mas aceita `n/a` |
 | Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |
 | Commit fora do padrão ou com atribuição de IA | Orienta | `commit`; o diário anota |

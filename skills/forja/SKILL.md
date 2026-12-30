@@ -92,7 +92,7 @@ Com o sim: `TRILHO pular design --motivo "tela igual às existentes" --palavras 
 
 ## 4. Fechar
 
-1. Testes passando: `TRILHO feito codigo`.
+1. Testes passando: `TRILHO feito codigo`. Se o projeto tem regra de arquitetura, ele confere aqui.
 2. Siga a `../commit/SKILL.md`, se instalada, e abra o PR. Espere o CI: conserto dele ainda é deste trabalho.
 3. `TRILHO encerrar --pr <link>`. Sem teste novo ele recusa; se não cabe teste, `--sem-teste "<motivo>"`.
 4. Leve `docs/forja/` no mesmo PR. O merge é do usuário, ou do robô do quality gate.
