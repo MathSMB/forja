@@ -165,7 +165,7 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `quality/risk.mjs` | igual | Nada |
 | `quality/risk-paths.json` | igual | A lista aprovada no passo 4 |
 | `.claude/settings.json` | igual | Se já existir, mescle: mantenha o que havia e acrescente `permissions.deny` e o hook |
-| `.claude/hooks/guard.mjs` | igual | Nada: os ajustes do projeto vão no `quality/guard.config.json` |
+| `.claude/hooks/guard.mjs` | igual | Nada: os ajustes do projeto vão no `quality/guard.config.json`. No `settings.json`, some este gancho aos da Forja (`trava.mjs`, `trilho.mjs`...), sem tirar nenhum: a trava básica passa a cuidar só do que apaga sem volta |
 | `CLAUDE.quality.md` | anexar ao fim do `CLAUDE.md` | Se não houver `CLAUDE.md`, crie com este conteúdo |
 | `REVIEW.md` | igual | Regras específicas que surgiram na entrevista |
 

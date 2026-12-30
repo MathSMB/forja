@@ -182,7 +182,7 @@ test("o init separa o que já funciona do que ainda está desligado, olhando o p
   const d = nova();
   const s = () => roda(d, "init", "--blocos", "1,5", "--ia", "claude").stdout;
   const um = s();
-  assert.match(um, /Já funciona sozinho: Diário da Forja, Aviso de versão nova, Travas do \/tempo\./);
+  assert.match(um, /Já funciona sozinho: Diário da Forja, Trava contra comando que apaga sem volta, Aviso de versão nova, Travas do \/tempo\./);
   assert.match(um, /AINDA DESLIGADO[\s\S]*Segurança conferida em cada PR: peça/);
   assert.doesNotMatch(um, /\/deploy/, "bloco que não foi instalado não aparece");
   mkdirSync(join(d, ".github/workflows"), { recursive: true });

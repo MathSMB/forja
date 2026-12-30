@@ -83,6 +83,6 @@ test("com o quality gate, quem atualiza é o usuário; --sem-aviso não liga o g
   mkdirSync(join(c.d, "quality")); writeFileSync(join(c.d, "quality/gate.config.json"), "{}");
   assert.match(c.roda("aplicar").tudo, /Quem roda é o usuário/);
   const d = mkdtempSync(join(tmpdir(), "forja-proj-"));
-  spawnSync(process.execPath, [join(c.forja, "bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-aviso", "--sem-tempo", "--sem-diario"], { cwd: d, env: c.env });
+  spawnSync(process.execPath, [join(c.forja, "bin/forja.mjs"), "init", "--blocos", "rotina", "--sem-aviso", "--sem-tempo", "--sem-diario", "--sem-trava"], { cwd: d, env: c.env });
   assert.ok(!existsSync(join(d, ".claude/settings.json")));
 });
