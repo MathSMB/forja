@@ -162,7 +162,8 @@ Copie os modelos de `templates/` para a raiz do projeto, respeitando as pastas, 
 | `quality/guard.config.json` | igual | Caminhos protegidos extras (configs do projeto, pastas de e2e), pastas de "só adição" (regressão) e `dominiosPermitidos` (para onde o agente pode usar `curl`; localhost já pode) |
 | `quality/collect-metrics.mjs` | igual | Em stack não Node, reescreva lendo os relatórios da stack |
 | `quality/ratchet.mjs` | igual | Nada |
-| `quality/risk.mjs` | igual | Nada |
+| `quality/risk.mjs` | igual | Nada. Precisa do `migracoes.mjs` ao lado: copie os dois juntos, também na atualização |
+| `quality/migracoes.mjs` | igual | Nada. Migração numa pasta de nome incomum: `migracoes.pastas` no `gate.config.json`. Sem banco, ele não faz nada |
 | `quality/risk-paths.json` | igual | A lista aprovada no passo 4 |
 | `.claude/settings.json` | igual | Se já existir, mescle: mantenha o que havia e acrescente `permissions.deny` e o hook |
 | `.claude/hooks/guard.mjs` | igual | Nada: os ajustes do projeto vão no `quality/guard.config.json`. No `settings.json`, some este gancho aos da Forja (`trava.mjs`, `trilho.mjs`...), sem tirar nenhum: a trava básica passa a cuidar só do que apaga sem volta |

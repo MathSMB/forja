@@ -21,6 +21,7 @@
 //      de nível maior (ex.: marcar tarefas prontas no tasks.md de uma spec). Aceita * num nível de pasta.
 //   3. Os demais arquivos recebem o nível da primeira lista que casar: alto, depois médio,
 //      depois baixo. Arquivo que não casa com nenhuma lista conta como médio (na dúvida, sobe).
+//      Migração de banco é sempre alto, esteja ou não na lista.
 //   4. O PR fica com o nível do arquivo mais arriscado.
 //   5. Um PR de baixo risco com mais linhas que "limiteLinhas" sobe para médio.
 //
@@ -28,6 +29,7 @@
 //
 // Arquivo protegido: mudanças passam por revisão humana.
 import { readFileSync } from 'node:fs';
+import { ehMigracao } from './migracoes.mjs';
 
 const NOMES = ['baixo', 'medio', 'alto'];
 const cfg = JSON.parse(readFileSync('quality/risk-paths.json', 'utf8'));
@@ -51,6 +53,7 @@ const casa = (caminho, item) => (item.endsWith('/') ? caminho.startsWith(item) :
 function nivelDoArquivo({ status, caminho }) {
   if (apenasAdicao.some((item) => casa(caminho, item))) return status === 'added' ? 0 : 2;
   if (status === 'modified' && excecoes.some((re) => re.test(caminho))) return 0;
+  if (ehMigracao(caminho)) return 2; // migração de banco: difícil de desfazer, em qualquer pasta
   if (cfg.alto.some((item) => casa(caminho, item))) return 2;
   if (cfg.medio.some((item) => casa(caminho, item))) return 1;
   if (cfg.baixo.some((item) => casa(caminho, item))) return 0;
