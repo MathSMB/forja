@@ -4,7 +4,7 @@
 #   estatica   tipagem, lint, duplicação (neste arquivo)
 #   testes     workflow testes.yml, instalado pela skill testes
 #   seguranca  workflow seguranca.yml, instalado pela skill seguranca
-#   intencao   a IA confere o PR contra o RFC/ADR citado (neste arquivo)
+#   intencao   a IA confere o PR contra o RFC/ADR citado, e um script lê as migrações de banco (neste arquivo)
 #   avaliador  outra IA, só leitura, confere o PR contra o contrato da spec (neste arquivo)
 #   decisao    junta os relatórios, roda a catraca e diz se o PR passa
 #
@@ -133,6 +133,14 @@ jobs:
       - name: Spec ausente ou com erro
         if: ${{ !cancelled() && steps.spec.outputs.falhar == 'true' }}
         run: exit 1
+
+      # Migração que apaga, renomeia ou trava o banco: reprova, a não ser que o PR explique. Sem IA.
+      - name: Migrações de banco
+        if: ${{ !cancelled() }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node quality/migracoes.mjs
 
       - name: Campo obrigatório ausente
         if: steps.campo.outputs.falhar == 'true'

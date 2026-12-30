@@ -32,7 +32,7 @@ O fluxo de um PR depois de instalado:
 ```text
 Agente abre o PR (o guard impede que ele mexa nas regras)
       ▼
-Verificações: estática + testes (skill testes) + segurança (skill seguranca) + intenção (RFC/ADR)
+Verificações: estática + testes (skill testes) + segurança (skill seguranca) + intenção (RFC/ADR e migração de banco)
               + contrato (outra IA, só leitura, confere cada cenário da spec)
       ▼
 Job decisao: junta tudo e roda a catraca (nenhuma métrica pode piorar)
@@ -66,6 +66,11 @@ A instalação, em 9 passos:
 **O avaliador do contrato** não escreveu o código e não pode mudar nada: marca cada cenário da spec como
 cumprido, faltando ou contrariado, com o arquivo e o teste que provam. Quem reprova é um script, e
 cenário sem parecer reprova. O `babysit-pr` corrige e o avaliador confere de novo, até o limite de rodadas.
+
+**Migração de banco:** um script lê as migrações novas do PR, sem IA. Em SQL, reprova o que apaga ou renomeia tabela e coluna, troca
+tipo, cria coluna obrigatória sem valor padrão, ou apaga e muda todas as linhas; e também quem mexe em migração que já está na
+principal. Em código (Rails, Django, Alembic, Laravel, Knex), só avisa. É de propósito? A linha `Migração: <por que é seguro>` na
+descrição do PR libera, e o merge é seu: migração é sempre risco alto. Ele não abre o banco: não sabe se a coluna está vazia.
 
 **Contra prompt injection:** a descrição do PR entra para a IA cercada como dado não confiável, os
 jobs de IA não têm escrita no código nem rede, e o `CLAUDE.md` ganha uma régua de autonomia (faz

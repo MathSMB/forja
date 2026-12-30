@@ -51,7 +51,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Dependência vulnerável ou maliciosa | Barra | `seguranca`: npm, Maven, Gradle com lockfile, Python e Go, em qualquer pasta |
 | Dependência nova sem aprovação | Barra em parte | `seguranca` confere só npm; o guard barra a instalação pelo agente |
 | Dado de uma empresa ou perfil visível a outro | Orienta | Revisão da `tempo`. Fora do turno, só se o cenário estiver na spec |
-| Migração de banco arriscada | Orienta | `setup-quality-gate`: risco alto |
+| Migração de banco arriscada | Barra em parte | `setup-quality-gate` (`migracoes.mjs`): SQL reprova sem justificativa; em código, só avisa |
 | Cópia de segurança e restauração | Passa | |
 
 ## Qualidade do que foi feito
