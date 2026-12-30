@@ -20,7 +20,9 @@ function projeto() {
   grava("soma.mjs", "export const soma = (a, b) => a - b;\n");
   grava("base.test.mjs", "import { test } from 'node:test';\ntest('base', () => {});\n");
   git("add", "-A"); git("commit", "-qm", "chore: base"); git("checkout", "-qb", "feat/turno");
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: d, HOME: d, USERPROFILE: d };
+  // Pasta do usuário à parte: o gh de verdade grava nela, e no projeto isso viraria mudança solta.
+  const casa = mkdtempSync(join(tmpdir(), "forja-casa-"));
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: d, HOME: casa, USERPROFILE: casa };
   delete env.NODE_TEST_CONTEXT;
   const S = join(d, ".claude/skills/tempo/scripts/tempo.mjs");
   const t = (...a) => { const r = spawnSync(process.execPath, [S, ...a], { cwd: d, env, encoding: "utf8" }); return { ...r, tudo: r.stdout + r.stderr }; };
@@ -100,7 +102,9 @@ test("turno inteiro: teste antes do código, prova rodada pelo script, revisão,
   assert.match(p.t("feito", "--seguranca", "ok").tudo, /Falta --seguranca/);
   assert.match(p.t("feito", ...REVISAO).stdout, /fechar-bloco/);
   p.t("ideia", "modo escuro");
-  assert.match(p.t("fechar-bloco").stdout, /encerrar/);
+  assert.match(p.t("fechar-bloco").stdout, /Falta conferir o CI do PR/);
+  assert.match(p.t("encerrar").tudo, /Falta conferir o CI/);
+  assert.match(p.t("pr", "--sem", "projeto de teste, sem remoto").stdout, /encerrar/);
   assert.equal(p.t("encerrar").status, 1);
   assert.match(p.t("encerrar").tudo, /por preencher/);
   const md = join(p.d, "docs/forja/tempo", readdirSync(join(p.d, "docs/forja/tempo")).find((f) => f.endsWith(".md")));
@@ -253,7 +257,81 @@ test("o bloco fecha mostrando só as regras novas da IA, sem parar, e o relatór
   assert.match(um.stdout, /👉 revisao/, "o turno segue");
   p.t("feito", ...REVISAO);
   assert.doesNotMatch(p.t("fechar-bloco").stdout, /PED-02/, "não repete no bloco seguinte");
-  p.t("encerrar");
+  p.t("pr", "--sem", "projeto de teste, sem remoto"); p.t("encerrar");
   const md = readdirSync(join(p.d, "docs/forja/tempo")).find((f) => f.endsWith(".md"));
   assert.match(readFileSync(join(p.d, "docs/forja/tempo", md), "utf8"), /## Regras de negócio que a IA criou[\s\S]*- PED-02: nova/);
+});
+
+test("código que já veio pronto: o script tira, vê o teste falhar e devolve igual", () => {
+  const p = projeto();
+  p.abrir();
+  const BOM = "export const soma = (a, b) => a + b;\n", NOVO = "export const dobro = (a) => a * 2;\n";
+  p.grava("soma.mjs", BOM); p.grava("dobro.mjs", NOVO);
+  p.grava("soma.test.mjs", `${TESTE_SOMA}import { dobro } from './dobro.mjs';\ntest('dobro', () => assert.equal(dobro(2), 4));\n`);
+  const com = (...a) => p.t("feito", "--comando", "node --test soma.test.mjs", ...a);
+  assert.match(com().tudo, /--ja-existe/);
+  assert.match(com("--ja-existe", "soma.test.mjs").tudo, /não é código do produto/);
+  assert.match(com("--ja-existe", "base.mjs").tudo, /não é um arquivo criado ou mudado/);
+  assert.match(p.t("feito", "--comando", "node --test base.test.mjs", "--ja-existe", "soma.mjs").tudo, /passa até sem esse código/);
+  const r = com("--ja-existe", "soma.mjs, ./dobro.mjs");
+  assert.equal(r.status, 0, r.tudo);
+  assert.match(r.stdout, /o código foi devolvido/);
+  assert.equal(readFileSync(join(p.d, "soma.mjs"), "utf8") + readFileSync(join(p.d, "dobro.mjs"), "utf8"), BOM + NOVO);
+  assert.match(p.t("feito").stdout, /👉 commit/);
+});
+
+test("interrompido no meio, o código volta ao lugar no comando seguinte", () => {
+  const p = projeto(), g = join(p.d, ".git/forja-tempo-guarda");
+  p.abrir();
+  mkdirSync(g); writeFileSync(join(g, "0"), "codigo guardado"); writeFileSync(join(g, "lista.json"), JSON.stringify({ pid: 2 ** 30, arquivos: ["novo/a.mjs"] }));
+  assert.match(p.t("status").stdout, /Devolvi os arquivos/);
+  assert.equal(readFileSync(join(p.d, "novo/a.mjs"), "utf8"), "codigo guardado");
+  assert.ok(!existsSync(g));
+  mkdirSync(g); writeFileSync(join(g, "0"), "x"); writeFileSync(join(g, "lista.json"), JSON.stringify({ pid: process.pid, arquivos: ["novo/a.mjs"] }));
+  p.t("status");
+  assert.equal(readFileSync(join(p.d, "novo/a.mjs"), "utf8"), "codigo guardado", "não mexe enquanto o outro ainda roda");
+});
+
+test("tempo esgotado não conta como falha; estaciona, e o item pode voltar uma vez só", () => {
+  const p = projeto();
+  p.abrir(plano({ blocos: [{ pronto: "ok", itens: [item("Soma errada"), item("Outro")] }] }));
+  p.grava("soma.test.mjs", TESTE_SOMA); p.grava("lento.sh", "echo 'Test timed out in 5000ms'; exit 1\n");
+  assert.match(p.t("feito", "--comando", "sh lento.sh").tudo, /não mostra que ele falha pelo motivo certo/);
+  p.t("feito", "--comando", "node --test soma.test.mjs");
+  p.mexer((e) => { e.blocos[0].itens[0].comando = "sh lento.sh"; });
+  assert.match(p.t("feito").tudo, /Não conta como teste que falhou/);
+  assert.equal(p.estado().blocos[0].itens[0].falhas, 0);
+  p.t("feito");
+  assert.match(p.t("feito").tudo, /devolver soma-errada/);
+  p.git("stash", "push", "-q", "-u", "--", ".", ":!docs/forja/tempo");
+  assert.match(p.t("devolver", "soma-errada", "x").tudo, /o que mudou/);
+  assert.match(p.t("devolver", "nao-tem", "a máquina ficou livre").tudo, /Os que há: soma-errada/);
+  assert.match(p.t("devolver", "soma-errada", "a máquina ficou livre").stdout, /Item: Outro/);
+  assert.deepEqual(p.estado().blocos[0].itens.map((i) => i.id), ["outro", "soma-errada", "revisao-1"]);
+  p.mexer((e) => { e.blocos[0].itens[1].estado = "estacionado"; });
+  assert.match(p.t("devolver", "soma-errada", "tentar de novo agora").tudo, /já voltou uma vez/);
+});
+
+test("o CI do PR é lido pelo script: rodando, vermelho com conserto, verde", { skip: process.platform === "win32" }, () => {
+  const p = projeto(), bin = join(p.d, ".git/bin"), resp = join(p.d, ".git/ci.json");
+  p.abrir(plano({ blocos: [{ pronto: "ok", itens: [{ titulo: "x", tipo: "revisao" }] }] }));
+  p.t("feito", ...REVISAO); p.t("fechar-bloco");
+  assert.match(p.t("pr").tudo, /Não consegui ler o CI|ainda não começou/);
+  mkdirSync(bin); writeFileSync(join(bin, "gh"), `#!/bin/sh\ncat ${resp}\n`, { mode: 0o755 });
+  const antes = process.env.PATH, ci = (...rs) => writeFileSync(resp, JSON.stringify({ check_runs: rs.map(([name, status, conclusion]) => ({ name, status, conclusion })) }));
+  const pr = () => { const r = spawnSync(process.execPath, [join(p.d, ".claude/skills/tempo/scripts/tempo.mjs"), "pr"], { cwd: p.d, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${antes}` } }); return r.stdout + r.stderr; };
+  ci(["testes", "in_progress", null]);
+  assert.match(pr(), /ainda está rodando/);
+  ci(["testes", "completed", "success"], ["lint", "completed", "failure"]);
+  assert.match(pr(), /CI vermelho \(1 de 3\): lint/);
+  assert.match(pr(), /1 de 3/, "o mesmo commit conta uma vez");
+  assert.match(p.t("ci", "lint reprovou a soma").stdout, /👉 ci/);
+  assert.equal(p.gancho({ hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: join(p.d, "soma.mjs") } }).status, 0);
+  p.grava("soma.mjs", "export const soma = (a, b) => a + b;\n");
+  assert.match(p.t("feito").stdout, /👉 commit/);
+  p.git("commit", "-qam", "fix(soma): atende o lint"); p.t("feito");
+  assert.match(p.t("fechar-bloco").stdout, /Bloco fechado/);
+  ci(["testes", "completed", "success"], ["lint", "completed", "skipped"]);
+  assert.match(pr(), /CI verde: 2/);
+  assert.deepEqual(p.estado().blocos.map((b) => b.ci.estado), ["verde", "verde"]);
 });

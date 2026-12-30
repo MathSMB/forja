@@ -73,6 +73,10 @@ Aprovado: crie a branch de trabalho e rode `T comecar`.
 | Situação | Comando |
 | --- | --- |
 | Mesmo erro 3 vezes, ou 15 minutos nele | O script estaciona o item; guarde o que fez e siga |
+| Tempo do teste esgotou | Não conta como falha. Feche o que pesa na máquina e rode de novo; na terceira vez, estaciona |
+| O motivo de um item ter parado sumiu | `T devolver <id> "<o que mudou>"`, uma vez por item |
+| Um ajudante entregou o código pronto | No passo do teste: `T feito --comando "..." --ja-existe "<arquivos>"`. O script tira o código, vê o teste falhar e devolve |
+| CI do PR vermelho | `T ci "<o que falhou>"` abre o conserto, na frente |
 | Não dá para seguir sem decisão do usuário | `T estacionar "<o que falta decidir>"` |
 | Defeito grave (perde dado, vaza dado, cobra errado, ninguém entra) | `T grave "<título>"`: passa na frente |
 | Ideia boa fora do plano | `T ideia "<texto>"`, e **não faça** |
@@ -92,7 +96,10 @@ Aprovado: crie a branch de trabalho e rode `T comecar`.
    PR com uma seção por bloco. **O merge é do usuário** ou do robô do quality gate.
 2. Mande um resumo de até 5 linhas. O script listou regras de negócio que você criou? Ponha a lista e peça a confirmação,
    **sem parar o turno**. O usuário respondeu: atualize a origem pela skill `regras-de-negocio`.
-3. `T proximo` relê o objetivo e abre o próximo bloco.
+3. **Acompanhe o PR até ficar verde**, sem parar o turno: entre um passo e outro, `T pr` lê o CI. Vermelho? Leia a falha como
+   na skill `babysit-pr` e conserte; na terceira vez, para e vai para o relatório. Sem CI ou sem remoto: `T pr --sem "<motivo>"`.
+   O turno não encerra sem isso.
+4. `T proximo` relê o objetivo e abre o próximo bloco.
 
 Testes falhando 3 vezes no fechamento encerram o turno: trabalho novo em cima de base quebrada só piora.
 

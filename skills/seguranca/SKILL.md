@@ -151,9 +151,10 @@ Sozinha: `git checkout -b chore/seguranca`. Dentro do gate: na branch do gate.
 | Modelo | Destino | O que adaptar |
 | --- | --- | --- |
 | `.github/workflows/seguranca.yml` | igual | Placeholders; comandos da stack (`references/stacks.md`). Dentro do gate, apague do `QG_SOZINHA_INICIO` ao `QG_SOZINHA_FIM` |
-| `.github/seguranca/pacotes-novos.mjs` | igual | Nada (só npm; outras stacks em `references/stacks.md`) |
+| `.github/seguranca/pacotes.mjs` | igual | Nada. Acha sozinho as pastas de npm e os arquivos de Maven, Gradle, Python e Go |
+| `.github/seguranca/pacotes-novos.mjs` | igual | Nada. Confere só npm, em todas as pastas; as outras stacks ainda não têm essa conferência |
 | `.github/seguranca/pacotes-permitidos.json` | igual | Pacotes com script de instalação que o usuário aprovou no passo 4 |
-| `.github/dependabot.yml` | igual | Se já existir, mescle. Troque `npm` pelo ecossistema da stack |
+| `.github/dependabot.yml` | igual | Se já existir, mescle. Um bloco por pasta e por ecossistema (`npm`, `maven`, `gradle`); apague o que não houver |
 | `tests/authz/rotas-protegidas.test.ts` | igual, na pasta de testes do projeto | Framework, importação do app, rotas públicas. Projeto sem API: não instale |
 | `CLAUDE.seguranca.md` | anexar ao fim do `CLAUDE.md` (e do `AGENTS.md`, se existir) | Se não houver, crie com este conteúdo |
 
@@ -163,9 +164,10 @@ Placeholders (procure por `__` depois de copiar; nenhum pode sobrar):
 | --- | --- |
 | `__DEFAULT_BRANCH__` | `main` |
 | `__NODE_VERSION__` | `22` |
-| `__LOCKFILE__` | `package-lock.json` |
 | `__SEMGREP_CONFIGS__` | `--config p/typescript --config p/javascript --config p/nodejs` |
-| `__AUTHZ_TEST_CMD__` | `npx jest tests/authz` (ou `npx vitest run tests/authz`) |
+| `__AUTHZ_TEST_CMD__` | `npx jest tests/authz`, `npx vitest run tests/authz` ou `./mvnw -B test -Dtest=RotasProtegidasTest` |
+| `__AUTHZ_FILES__` | `tests/authz/**`, ou `**/RotasProtegidasTest.java` em Java |
+| `__JAVA_VERSION__` | `21`. Projeto sem Java: apague o passo inteiro |
 | `__APP_IMPORT_PATH__`, `__ROTAS_PUBLICAS__` | `../../src/app`, `'GET /health', 'POST /login'` |
 
 **`.env`:** garanta que o `.gitignore` tem `.env` e `.env.*` com `!.env.exemplo`, e que existe um
@@ -187,13 +189,15 @@ para o teste de autorização. Outras stacks: `references/stacks.md`.
 
 ## Passo 6. Validar localmente
 
+0. Rode `node .github/seguranca/pacotes.mjs achar`: a lista tem que trazer **todas** as pastas de dependências. Faltou uma, ou
+   apareceu aviso de Gradle sem lockfile? Resolva agora: o que não está na lista não é conferido.
 1. Rode o teste de autorização. Se ele falhar porque uma rota está realmente aberta, isso é um
    achado de segurança: mostre ao usuário antes de seguir.
 2. Rode o Semgrep com `--baseline-commit origin/<branch>` e confira que ele não reprova pelo que já
    existia.
 3. `npm audit --audit-level=critical`: se reprovar hoje, mostre ao usuário. Ou ele atualiza o
    pacote antes, ou o workflow vai barrar todo PR até isso ser resolvido.
-4. Rode `npx lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity`.
+4. Em cada pasta de npm, rode `npx lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity`.
 5. Rode `node .github/seguranca/pacotes-novos.mjs <branch>` depois de instalar um pacote qualquer
    numa branch de teste: ele deve listar o pacote.
 6. Rode `zizmor --min-severity high .github/workflows`: os workflows instalados não podem ter achado.

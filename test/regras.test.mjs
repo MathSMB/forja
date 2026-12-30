@@ -94,5 +94,7 @@ test("init liga a instrução uma vez, sem mexer no texto do usuário, e só com
   const s = repo(); s.init("--blocos", "5");
   assert.doesNotMatch(s.le("CLAUDE.md"), /forja:regras/);
   const n = repo(); n.init("--blocos", "4", "--sem-regras");
-  assert.ok(!existsSync(join(n.d, "CLAUDE.md")));
+  assert.doesNotMatch(n.le("CLAUDE.md"), /forja:regras/); assert.match(n.le("CLAUDE.md"), /forja:trilho/);
+  const t = repo(); t.init("--blocos", "4", "--sem-regras", "--sem-trilho", "--sem-diario");
+  assert.ok(!existsSync(join(t.d, "CLAUDE.md")));
 });

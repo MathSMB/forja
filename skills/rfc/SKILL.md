@@ -1,6 +1,6 @@
 ---
 name: "rfc"
-description: "Use só quando o usuário chamar /rfc: escreve e documenta RFCs no fluxo PRD, RFC, ADR e issues, com análise de impacto, registro de decisões e revisão pós-implementação."
+description: "Escreve PRD, escolhas técnicas, RFC, ADR e issues, com análise de impacto, registro de decisões e revisão pós-implementação. Use quando chamarem /rfc, quando a skill forja mandar, ou antes de projeto novo e de mudança grande (tecnologia, banco, estrutura, dinheiro, login)."
 ---
 
 # RFC
@@ -9,6 +9,8 @@ Responda e escreva em português. Documentação em nível de desenvolvedor, mas
 
 ## Fluxo
 grill (produto) -> PRD -> escolhas técnicas -> RFC -> ADR -> issues -> direção visual, se houver tela (skill `design`) -> spec de cada funcionalidade (skill `spec`) -> código -> revisão pós-implementação. Nenhum código de mudança estrutural antes da RFC aprovada pelo usuário.
+
+Com a skill `forja` instalada (`../forja/SKILL.md`), ela conduz: abra o trabalho por ela e passe por `pedir` e `aprovar` nas tecnologias e na RFC. No passo 0.6, crie a RFC em rascunho só com o cabeçalho e a tabela "Escolhas técnicas"; o resto vem depois da resposta.
 
 ## 0. Preparar
 - Confirme pasta e repo no GitHub (se faltar, sugira e crie só após confirmação).

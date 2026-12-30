@@ -27,7 +27,7 @@ documento ou código nasça de uma suposição.
 ## Como funciona
 
 ```text
-rodada de perguntas (com recomendação) → sua resposta → próxima rodada → resumo do acordo → confirmação
+rodada de perguntas (com exemplo do seu projeto e recomendação) → sua resposta → próxima rodada → resumo do acordo → confirmação
 ```
 
 1. **Árvore de decisões.** Cada decisão abre as que dependem dela. Em cada rodada vai só o que já

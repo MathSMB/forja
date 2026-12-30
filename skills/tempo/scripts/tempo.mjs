@@ -6,11 +6,13 @@
 //   proximo                     diz o próximo passo e a skill que se deve abrir
 //   feito [opções]              confere a prova do passo atual e avança
 //   estacionar "<motivo>"       larga o item atual e segue para o próximo
+//   devolver <id> "<motivo>"    põe de volta na fila um item estacionado ou adiado, uma vez
+//   pr [--sem "<motivo>"]       confere o CI do que já foi enviado · ci "<o que falhou>" abre o conserto
 //   grave "<título>"            põe um defeito grave na frente · ideia "<texto>" anota sem fazer
 //   fechar-bloco · pausar · retomar · encerrar · status
 //   gancho                      chamado pelo Claude Code
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -63,7 +65,9 @@ const PASSOS = {
   feature: ['spec', 'teste', 'codigo', 'seguranca', 'commit'],
   correcao: ['teste', 'codigo', 'commit'],
   revisao: ['revisao'],
+  ci: ['ci', 'commit'],
 };
+const NO_PLANO = ['feature', 'correcao', 'revisao'];
 const novoItem = (d, i) => ({ id: d.id || d.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || `item-${i}`,
   titulo: d.titulo, tipo: d.tipo ?? 'feature', porque: d.porque ?? '', estado: 'fila', passo: 0, falhas: 0,
   passos: PASSOS[d.tipo ?? 'feature'].flatMap((p) => (p === 'commit' && d.tela ? ['tela', p] : [p])) });
@@ -89,7 +93,7 @@ export function montarPlano(p, rfcs = []) {
     if (!Array.isArray(b.itens) || !b.itens.length) { e.push(`bloco ${i + 1}: sem itens`); continue; }
     for (const it of b.itens) {
       if (!texto(it.titulo)) e.push(`bloco ${i + 1}: item sem titulo`);
-      else if (!Object.hasOwn(PASSOS, it.tipo ?? 'feature')) e.push(`"${it.titulo}": tipo é feature, correcao ou revisao`);
+      else if (!NO_PLANO.includes(it.tipo ?? 'feature')) e.push(`"${it.titulo}": tipo é feature, correcao ou revisao`);
       else if (it.tipo !== 'revisao' && !texto(it.porque)) e.push(`"${it.titulo}": falta "porque" (como serve ao objetivo)`);
     }
   }
@@ -142,10 +146,51 @@ export function contarTestes(raiz) {
 function rodar(raiz, cmd) {
   const bash = process.platform !== 'win32' && existsSync('/bin/bash');
   const r = spawnSync(bash ? `set -o pipefail; ${cmd}` : cmd, { cwd: raiz, shell: bash ? '/bin/bash' : true, encoding: 'utf8', timeout: 20 * 60_000, maxBuffer: 256 << 20 });
-  return { ok: r.status === 0, saida: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n').slice(-15).join('\n') };
+  const tudo = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), ok = r.status === 0;
+  // Máquina cheia não é defeito: o comando que não terminou, ou o teste que disse que passou do tempo.
+  const esgotou = !ok && (r.error?.code === 'ETIMEDOUT' || Boolean(r.signal) || ESGOTOU.test(tudo));
+  return { ok, esgotou, saida: tudo.split('\n').slice(-15).join('\n') };
+}
+const ESGOTOU = /\b(timed out (in|after)|exceeded timeout of|test timeout of|timeout of \d+ ?ms|timed out waiting)\b/i;
+
+// ---------- código que já veio pronto ----------
+
+const guardaDe = (raiz) => resolve(raiz, git(raiz, 'rev-parse', '--git-path', 'forja-tempo-guarda'));
+const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+/** Devolve o que um "--ja-existe" interrompido tenha deixado guardado. Roda antes de qualquer comando. */
+export function devolverGuarda(raiz) {
+  const pasta = tentar(() => guardaDe(raiz)), lista = join(pasta, 'lista.json');
+  if (!pasta || !existsSync(lista)) return false;
+  const g = JSON.parse(readFileSync(lista, 'utf8'));
+  if (g.pid !== process.pid && vivo(g.pid)) return false;
+  for (const [k, f] of g.arquivos.entries()) { mkdirSync(dirname(join(raiz, f)), { recursive: true }); copyFileSync(join(pasta, String(k)), join(raiz, f)); }
+  rmSync(pasta, { recursive: true, force: true });
+  return true;
 }
 
-const SKILL = { spec: 'spec', teste: 'testes', codigo: null, seguranca: 'seguranca', tela: 'gravar-demo', commit: 'commit', revisao: null };
+// Tira o código, vê o teste falhar e devolve. Quem tira e devolve é o script, para não virar atalho.
+function semOCodigo(raiz, i, lista, cmd) {
+  const arquivos = lista.split(',').map((f) => f.trim().replaceAll('\\', '/').replace(/^\.\//, '')).filter(Boolean), mexidos = mudados(raiz, i.desde);
+  if (!arquivos.length) falhar('Diga em --ja-existe os arquivos de código que já vieram prontos, separados por vírgula.');
+  for (const f of arquivos) {
+    if (!mexidos.includes(f) || !existsSync(join(raiz, f))) falhar(`${f} não é um arquivo criado ou mudado neste item.`);
+    if (TESTE.test(f) || !CODIGO.test(f)) falhar(`${f} não é código do produto. Tirar o teste não prova nada.`);
+  }
+  const pasta = guardaDe(raiz);
+  mkdirSync(pasta, { recursive: true });
+  for (const [k, f] of arquivos.entries()) copyFileSync(join(raiz, f), join(pasta, String(k)));
+  writeFileSync(join(pasta, 'lista.json'), JSON.stringify({ pid: process.pid, arquivos }));
+  try {
+    for (const f of arquivos) {
+      const antes = tentar(() => execFileSync('git', ['show', `${i.desde}:${f}`], { cwd: raiz, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }), null);
+      if (antes === null) rmSync(join(raiz, f)); else writeFileSync(join(raiz, f), antes);
+    }
+    return rodar(raiz, cmd);
+  } finally { devolverGuarda(raiz); }
+}
+
+const SKILL = { spec: 'spec', teste: 'testes', codigo: null, seguranca: 'seguranca', tela: 'gravar-demo', commit: 'commit', revisao: null, ci: 'babysit-pr' };
 const PEDE = {
   spec: (i, c) => `Escreva a spec curta em openspec/changes/${i.id}/. A aprovação do plano vale por ela: não pare para perguntar; o que decidir sozinho vai em "Decidido sem perguntar". Depois: ${c} feito`,
   teste: (i, c) => `Escreva o teste e veja falhar pelo motivo certo. Depois: ${c} feito --comando "<comando que roda só esse teste>"`,
@@ -153,6 +198,7 @@ const PEDE = {
   seguranca: (i, c) => `Confira o que esta mudança abre: quem pode ver e mudar, entrada de fora, segredo, dado de outra empresa. Depois: ${c} feito --nota "<o que conferiu e o que achou>"`,
   tela: (i, c) => `Abra a tela de verdade, no celular e no computador, e tire um print. Depois: ${c} feito --print <arquivo>`,
   commit: (i, c) => `Faça commits pequenos no padrão da skill. Depois: ${c} feito`,
+  ci: (i, c) => `Conserte o que o CI reprovou, sem afrouxar teste nem regra. Depois: ${c} feito, que roda todos os testes daqui`,
   revisao: (i, c) => `Procure defeito grave no que este bloco fez, medindo e testando, não só lendo. Leia references/revisao.md. Defeito grave: ${c} grave "<título>". Depois: ${c} feito --seguranca "..." --volume "..." --simultaneo "..." --arquitetura "..."`,
 };
 
@@ -168,15 +214,21 @@ function conferirPasso(raiz, t, i, v) {
   } else if (passo === 'teste') {
     if (!v.comando) falhar('Falta --comando com o comando que roda só esse teste.');
     if (!mudados(raiz, i.desde).some((f) => TESTE.test(f) && CODIGO.test(f))) falhar('Nenhum arquivo de teste mudou neste item.');
-    const r = rodar(raiz, v.comando);
-    if (r.ok) falhar('O teste já passa sem o código. Ele não prova nada: faça-o cobrar o que ainda não existe.');
+    const pronto = v['ja-existe'], r = pronto ? semOCodigo(raiz, i, pronto, v.comando) : rodar(raiz, v.comando);
+    if (r.esgotou) falhar(`O tempo do teste esgotou, e isso não mostra que ele falha pelo motivo certo. Rode de novo com a máquina mais livre:\n${r.saida}`);
+    if (r.ok) falhar(pronto ? 'O teste passa até sem esse código. Ele não prova nada: faça-o cobrar o que o código faz.'
+      : `O teste já passa sem o código. Ele não prova nada: faça-o cobrar o que ainda não existe. O código já veio pronto de um ajudante? Rode de novo com --ja-existe "<arquivos>", que o script tira, confere e devolve.`);
     i.comando = v.comando; i.casos = contarTestes(raiz).casos;
-    return `O teste falhou, como esperado. Confira se foi pelo motivo certo:\n${r.saida}`;
+    if (pronto) i.jaExistia = pronto;
+    return `${pronto ? 'Sem o código que já existia, o' : 'O'} teste falhou, como esperado${pronto ? '; o código foi devolvido' : ''}. Confira se foi pelo motivo certo:\n${r.saida}`;
   } else if (passo === 'codigo') {
     const c = contarTestes(raiz);
     if (c.casos < i.casos) falhar(`Há ${i.casos - c.casos} teste(s) a menos do que quando o teste foi escrito. Devolva antes de seguir.`);
     const r = rodar(raiz, i.comando);
-    if (!r.ok) return tentativa(raiz, t, i, r.saida);
+    if (!r.ok) return tentativa(raiz, t, i, r);
+  } else if (passo === 'ci') {
+    const r = rodar(raiz, t.testes);
+    if (!r.ok) return tentativa(raiz, t, i, r);
   } else if (passo === 'seguranca') i.seguranca = nota('nota');
   else if (passo === 'tela') {
     const f = v.print && resolve(raiz, v.print);
@@ -193,12 +245,19 @@ function conferirPasso(raiz, t, i, v) {
   return '';
 }
 
-function tentativa(raiz, t, i, saida) {
+function tentativa(raiz, t, i, { saida, esgotou }) {
+  const guarde = `Guarde o que fez com: git stash push -u -m "tempo: ${i.id}" -- . ":!${PASTA}" ":!${DIARIO}"\nDepois: ${comando(raiz)} proximo`;
+  if (esgotou) {
+    i.esgotou = (i.esgotou ?? 0) + 1;
+    if (i.esgotou < TENTATIVAS) { salvar(raiz, t); return { falhou: `O tempo esgotou (${i.esgotou} de ${TENTATIVAS}). Não conta como teste que falhou. Feche o que estiver pesado (servidor, navegador, outro teste) e rode de novo.\n${saida}` }; }
+    estacionar(raiz, t, i, `o tempo do teste esgotou ${i.esgotou} vezes; pode ser a máquina, não o código`);
+    return { falhou: `O tempo esgotou ${i.esgotou} vezes. "${i.titulo}" ficou estacionado; quando a máquina estiver livre, use: ${comando(raiz)} devolver ${i.id} "<motivo>".\n${guarde}\n${saida}` };
+  }
   i.falhas++; i.primeiraFalha ??= agora();
   const insistiu = min(agora() - i.primeiraFalha);
   if (i.falhas < TENTATIVAS && insistiu < INSISTENCIA) { salvar(raiz, t); return { falhou: `Ainda falha (tentativa ${i.falhas} de ${TENTATIVAS}).\n${saida}` }; }
   estacionar(raiz, t, i, `${i.falhas} tentativas em ${insistiu} min`);
-  return { falhou: `Falhou ${i.falhas} vez(es) em ${insistiu} min. Pare de insistir: "${i.titulo}" ficou estacionado e vai para o relatório.\nGuarde o que fez com: git stash push -u -m "tempo: ${i.id}" -- . ":!${PASTA}" ":!${DIARIO}"\nDepois: ${comando(raiz)} proximo\n${saida}` };
+  return { falhou: `Falhou ${i.falhas} vez(es) em ${insistiu} min. Pare de insistir: "${i.titulo}" ficou estacionado e vai para o relatório.\n${guarde}\n${saida}` };
 }
 
 function estacionar(raiz, t, i, motivo) {
@@ -207,12 +266,15 @@ function estacionar(raiz, t, i, motivo) {
 
 // ---------- trilho ----------
 
+const noFim = (b) => agora() >= b.fim - (b.fim - b.inicio) * FECHAMENTO;
+const faltaCi = (b) => Boolean(b.fechadoEm && b.commit && !b.ci);
+
 export function proximo(raiz, t = aberto(raiz)) {
-  const c = comando(raiz), b = blocoAtual(t);
-  if (!b) return `Todos os blocos estão fechados. Agora: ${c} encerrar`;
+  const c = comando(raiz), b = blocoAtual(t), semCi = t.blocos.filter(faltaCi).map((x) => t.blocos.indexOf(x) + 1);
+  if (!b) return semCi.length ? `Todos os blocos estão fechados. Falta conferir o CI do PR (bloco ${semCi.join(', ')}): ${c} pr` : `Todos os blocos estão fechados. Agora: ${c} encerrar`;
   if (t.pausadoEm) return `Turno em pausa. Para voltar: ${c} retomar`;
   let i = itemAtual(t);
-  const n = t.blocos.indexOf(b) + 1, fechando = agora() >= b.fim - (b.fim - b.inicio) * FECHAMENTO;
+  const n = t.blocos.indexOf(b) + 1, fechando = noFim(b);
   if (!i) {
     const s = soltos(raiz);
     if (s.length) return `Antes de pegar outro item, faça commit ou guarde com git stash o que está solto:\n${s.slice(0, 10).join('\n')}`;
@@ -228,14 +290,15 @@ export function proximo(raiz, t = aberto(raiz)) {
   return [`Objetivo: ${t.objetivo}`, `Bloco ${n} de ${t.blocos.length} · faltam ${dura(Math.max(0, min(b.fim - agora())))} neste bloco e ${dura(Math.max(0, resta(t)))} no turno`,
     `Item: ${i.titulo} (${i.id})`, ...i.passos.map((p, k) => `${k < i.passo ? '✅' : k === i.passo ? '👉' : '⏳'} ${p}`), '',
     `Agora: ${PEDE[passo](i, c)}`, ...(!skill ? [] : [temSkill(raiz, skill) ? `Abra e siga a skill ${skill}.` : `A skill ${skill} não está instalada: siga só o texto acima. Não precisa anotar.`]),
-    `Não pode quebrar: ${t.naoQuebrar.join('; ') || '-'} · Fora: ${t.foraDeEscopo.join('; ') || '-'}`].join('\n');
+    `Não pode quebrar: ${t.naoQuebrar.join('; ') || '-'} · Fora: ${t.foraDeEscopo.join('; ') || '-'}`,
+    ...(semCi.length ? [`O PR do bloco ${semCi.join(', ')} ainda não foi visto verde. Entre um passo e outro: ${c} pr`] : [])].join('\n');
 }
 
 function feito(raiz, v) {
   const t = aberto(raiz), i = itemAtual(t) ?? falhar(`Nenhum item andando. Rode: ${comando(raiz)} proximo`);
   const r = conferirPasso(raiz, t, i, v);
   if (r?.falhou) { console.log(r.falhou); process.exitCode = 1; return; }
-  i.passo++; i.falhas = 0; delete i.primeiraFalha; t.empurroes = 0;
+  i.passo++; i.falhas = 0; delete i.primeiraFalha; delete i.esgotou; t.empurroes = 0;
   if (i.passo >= i.passos.length) { i.estado = 'feito'; i.ate = git(raiz, 'rev-parse', 'HEAD'); registrar(t, 'feito', i.titulo); }
   salvar(raiz, t);
   console.log([r, proximo(raiz, t)].filter(Boolean).join('\n\n'));
@@ -280,10 +343,11 @@ function fecharBloco(raiz) {
   if (c.casos < t.base.casos) falhar(`O projeto tem ${t.base.casos - c.casos} teste(s) a menos do que no começo. Devolva.`);
   if (c.pulados > t.base.pulados) falhar('Há teste novo pulado ou com .only. Tire.');
   const r = rodar(raiz, t.testes);
+  if (r.esgotou && (b.esgotou = (b.esgotou ?? 0) + 1) < TENTATIVAS) { salvar(raiz, t); falhar(`O tempo dos testes esgotou (${b.esgotou} de ${TENTATIVAS}). Não conta como falha. Feche o que estiver pesado e rode de novo:\n${r.saida}`); }
   if (!r.ok) {
-    b.falhas = (b.falhas ?? 0) + 1;
+    b.falhas = r.esgotou ? TENTATIVAS : (b.falhas ?? 0) + 1;
     if (b.falhas < TENTATIVAS) { salvar(raiz, t); falhar(`O bloco não fecha com teste falhando (tentativa ${b.falhas} de ${TENTATIVAS}):\n${r.saida}`); }
-    t.interrompido = 'Os testes continuaram falhando no fim do bloco'; registrar(t, 'interrompido', t.interrompido);
+    t.interrompido = r.esgotou ? 'O tempo dos testes esgotou várias vezes no fim do bloco' : 'Os testes continuaram falhando no fim do bloco'; registrar(t, 'interrompido', t.interrompido);
     for (const x of t.blocos) if (!x.fechadoEm) { x.fechadoEm = agora(); x.vermelho = x === b; for (const y of x.itens) if (y.estado === 'fila') { y.estado = 'adiado'; y.motivo = 'turno interrompido'; } }
     salvar(raiz, t);
     console.log(`O turno para aqui: ${t.interrompido}. Nada novo entra. Rode: ${comando(raiz)} encerrar\n${r.saida}`);
@@ -297,16 +361,72 @@ function fecharBloco(raiz) {
   t.regrasMostradas = [...(t.regrasMostradas ?? []), ...regras.map((r) => r.codigo)];
   abrirBloco(t); salvar(raiz, t);
   if (regras.length) console.log(`Regras de negócio que a IA criou neste bloco. Ponha no resumo e peça para o usuário confirmar quando puder, sem parar o turno:\n${regras.map((r) => `- ${r.codigo}: ${r.regra}`).join('\n')}\n`);
-  console.log(`Bloco fechado: testes passando, ${c.casos} casos.\nFaça commit de docs/forja/, suba a branch e abra (ou atualize) o PR deste bloco, com um resumo curto. O merge é do usuário.\n\n${proximo(raiz, t)}`);
+  console.log(`Bloco fechado: testes passando, ${c.casos} casos.\nFaça commit de docs/forja/, suba a branch e abra (ou atualize) o PR deste bloco, com um resumo curto. O merge é do usuário.\nDepois acompanhe até o CI ficar verde, sem parar o turno: ${comando(raiz)} pr\n\n${proximo(raiz, t)}`);
 }
+
+// ---------- PR e itens de volta ----------
+
+// O script lê o CI: não vale o "está verde" de ninguém.
+function conferirPr(raiz, v) {
+  const t = aberto(raiz), faltam = t.blocos.filter(faltaCi), c = comando(raiz);
+  if (!faltam.length) falhar('Nenhum bloco fechado esperando o CI.');
+  const marcar = (estado, nota = '') => { for (const b of faltam) b.ci = { estado, nota }; t.empurroes = 0; registrar(t, 'ci', `${estado} ${nota}`.trim()); salvar(raiz, t); };
+  if (v.sem !== undefined) {
+    if (v.sem.trim().length < 10) falhar('Diga em --sem por que não há CI para conferir.');
+    marcar('não conferido', v.sem.trim()); console.log(`Anotado para o relatório: ${v.sem.trim()}\n\n${proximo(raiz, t)}`); return;
+  }
+  const sha = git(raiz, 'rev-parse', 'HEAD');
+  let runs;
+  try { runs = JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=100`], { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60_000 })).check_runs; }
+  catch { falhar(`Não consegui ler o CI do commit ${sha.slice(0, 7)}. Já subiu a branch? Sem remoto, sem gh ou sem CI: ${c} pr --sem "<motivo>"`); }
+  if (!runs.length) falhar(`O CI ainda não começou neste commit. Siga trabalhando e confira depois. O projeto não tem CI? ${c} pr --sem "o projeto não tem CI"`);
+  if (runs.some((r) => r.status !== 'completed')) { console.log('O CI ainda está rodando. Siga o trilho e confira de novo daqui a pouco.'); process.exitCode = 1; return; }
+  const ruins = runs.filter((r) => !['success', 'neutral', 'skipped'].includes(r.conclusion)).map((r) => r.name);
+  if (!ruins.length) { marcar('verde'); console.log(`CI verde: ${runs.length} verificação(ões).\n\n${proximo(raiz, t)}`); return; }
+  // Cada commit vermelho conta uma vez. Mesmo limite da babysit-pr.
+  t.ciVermelho = [...new Set([...(t.ciVermelho ?? []), sha])];
+  if (t.ciVermelho.length >= TENTATIVAS) { marcar('vermelho', ruins.join(', ')); console.log(`O CI continua vermelho depois de ${TENTATIVAS} envios (${ruins.join(', ')}). Pare de insistir: vai para o relatório, e o usuário decide.\n\n${proximo(raiz, t)}`); return; }
+  salvar(raiz, t);
+  console.log(`CI vermelho (${t.ciVermelho.length} de ${TENTATIVAS}): ${ruins.join(', ')}.\nLeia a falha e conserte como na skill babysit-pr. Abra o conserto com: ${c} ci "<o que falhou>"`);
+  process.exitCode = 1;
+}
+
+function abrirConserto(raiz, texto) {
+  const t = aberto(raiz), i = novoItem({ titulo: `CI: ${texto}`, tipo: 'ci', porque: 'PR vermelho' });
+  if (itensDe(t).some((x) => x.id === i.id)) i.id = `${i.id}-${itensDe(t).length}`;
+  i.grave = true;
+  let b = blocoAtual(t);
+  // Todos os blocos fechados: o conserto ganha um bloco curto só dele.
+  if (!b) { b = { pronto: 'CI do PR verde', itens: [], inicio: agora(), fim: agora() + 30 * 60_000 }; t.blocos.push(b); }
+  const k = b.itens.findIndex((x) => x.estado === 'fila');
+  b.itens.splice(k < 0 ? b.itens.length : k, 0, i); registrar(t, 'ci', i.titulo); salvar(raiz, t); console.log(proximo(raiz, t));
+}
+
+function devolver(raiz, id, motivo) {
+  const t = aberto(raiz), i = itensDe(t).find((x) => x.id === id), b = blocoAtual(t) ?? falhar('Todos os blocos estão fechados: o item fica para o próximo turno.');
+  if (!i || !['estacionado', 'adiado'].includes(i.estado)) falhar(`Não achei item estacionado com o id "${id ?? ''}". Os que há: ${itensDe(t).filter((x) => ['estacionado', 'adiado'].includes(x.estado)).map((x) => x.id).join(', ') || 'nenhum'}.`);
+  if ((motivo ?? '').length < 10) falhar('Diga o que mudou para valer tentar de novo, entre aspas.');
+  if (i.devolvido) falhar(`"${i.titulo}" já voltou uma vez. Agora quem decide é o usuário, no relatório.`);
+  if (noFim(b)) falhar('O bloco está no fim, e nada novo entra. Devolva no próximo bloco.');
+  const dono = t.blocos.find((x) => x.itens.includes(i));
+  dono.itens.splice(dono.itens.indexOf(i), 1);
+  Object.assign(i, { estado: 'fila', falhas: 0, devolvido: motivo, passo: Math.max(0, i.passos.indexOf('spec') === 0 && i.passo > 0 ? 1 : 0) });
+  for (const x of ['motivo', 'primeiraFalha', 'esgotou', 'comando', 'casos']) delete i[x];
+  // Antes da última revisão, para também ser revisado.
+  const k = b.itens.findLastIndex((x) => x.tipo === 'revisao' && x.estado === 'fila');
+  b.itens.splice(k < 0 ? b.itens.length : k, 0, i); registrar(t, 'devolvido', `${i.titulo}: ${motivo}`); salvar(raiz, t);
+  console.log(`"${i.titulo}" voltou para a fila. Guardou o trabalho com git stash? Quando chegar a vez dele: git stash list e git stash pop. O código que voltar já pronto entra com --ja-existe.\n\n${proximo(raiz, t)}`);
+}
+
 
 const FALTA = '<!-- preencher -->';
 export function relatorio(t, regras = []) {
   const lista = (e) => itensDe(t).filter((i) => i.estado === e && i.tipo !== 'revisao');
   const l = (x, f) => (x.length ? x.map(f) : ['- Nada.']);
   return [`# Turno de ${dura(t.horas * 60)} · ${t.id.slice(0, 10)}`, '', `**Objetivo:** ${t.objetivo}`, `**Tempo usado:** ${dura(min((t.encerradoEm ?? agora()) - t.inicio))} · **Branch:** \`${t.branch}\`${t.interrompido ? ` · **Interrompido:** ${t.interrompido}` : ''}`, '',
-    '## Feito', '', ...l(lista('feito'), (i) => `- ${i.titulo}${i.grave ? ' (defeito grave, passou na frente)' : ''}`), '',
+    '## Feito', '', ...l(lista('feito'), (i) => `- ${i.titulo}${i.grave ? ' (defeito grave, passou na frente)' : ''}${i.jaExistia ? ' (código já veio pronto; o teste foi visto falhar sem ele)' : ''}${i.devolvido ? ` (voltou para a fila: ${i.devolvido})` : ''}`), '',
     '## Não feito', '', ...l([...lista('estacionado'), ...lista('adiado')], (i) => `- ${i.titulo}: ${i.motivo}`), '',
+    '## CI do PR', '', ...l(t.blocos.filter((b) => b.ci), (b) => `- Bloco ${t.blocos.indexOf(b) + 1}: ${b.ci.estado}${b.ci.nota ? `, ${b.ci.nota}` : ''}`), '',
     '## O que a revisão achou', '', ...l(itensDe(t).filter((i) => i.revisao), (i) => `- ${Object.entries(i.revisao).map(([k, v]) => `**${k}:** ${v}`).join(' ')}`), '',
     '## Ideias para você decidir', '', ...l(t.ideias, (i) => `- ${i}`), '',
     ...(regras.length ? ['## Regras de negócio que a IA criou', '', 'Valem no sistema, mas você ainda não confirmou:', '', ...regras.map((r) => `- ${r.codigo}: ${r.regra}`), ''] : []),
@@ -317,6 +437,7 @@ export function relatorio(t, regras = []) {
 function encerrar(raiz) {
   const t = aberto(raiz), arq = join(raiz, PASTA, `${t.id}.md`);
   if (blocoAtual(t)) falhar(`Ainda há bloco aberto. Rode: ${comando(raiz)} proximo. Se o usuário pediu para parar: pausar.`);
+  if (t.blocos.some(faltaCi)) falhar(`Falta conferir o CI do PR. Rode: ${comando(raiz)} pr. Sem remoto ou sem CI: pr --sem "<motivo>"`);
   if (!existsSync(arq)) { writeFileSync(arq, relatorio(t, regrasDaIa(raiz, t))); console.log(`Criei ${PASTA}/${t.id}.md. Troque cada "${FALTA}" pelo que é verdade (ou "Nada."), e rode encerrar de novo.`); process.exitCode = 1; return; }
   if (readFileSync(arq, 'utf8').includes(FALTA)) falhar(`O relatório ainda tem parte por preencher: ${PASTA}/${t.id}.md.`);
   t.estado = 'encerrado'; t.encerradoEm = agora(); registrar(t, 'encerrado', ''); salvar(raiz, t);
@@ -420,9 +541,10 @@ export function ligar(raiz) {
 // ---------- linha de comando ----------
 
 function principal() {
-  const opcoes = Object.fromEntries(['comando', 'nota', 'print', 'seguranca', 'volume', 'simultaneo', 'arquitetura'].map((o) => [o, { type: 'string' }]));
+  const opcoes = Object.fromEntries(['ja-existe', 'sem', 'comando', 'nota', 'print', 'seguranca', 'volume', 'simultaneo', 'arquitetura'].map((o) => [o, { type: 'string' }]));
   const { values: v, positionals: [cmd, ...resto] } = parseArgs({ allowPositionals: true, options: opcoes });
   const raiz = raizDe(process.cwd()), texto = resto.join(' ').trim();
+  if (devolverGuarda(raiz)) console.log('Um teste sem o código foi interrompido antes. Devolvi os arquivos ao lugar.\n');
   const precisa = () => texto || falhar('Falta o texto, entre aspas.');
   if (cmd === 'ligar') console.log(ligar(raiz) ? 'Travas ligadas em .claude/settings.json. Valem a partir da próxima sessão.' : 'As travas já estavam ligadas.');
   else if (cmd === 'planejar') {
@@ -442,12 +564,15 @@ function principal() {
     if (b.itens[k]?.estado === 'andando') b.itens[k].estado = 'fila';
     b.itens.splice(k < 0 ? b.itens.length : k, 0, i); registrar(t, 'grave', i.titulo); salvar(raiz, t); console.log(proximo(raiz, t));
   } else if (cmd === 'ideia') { const t = aberto(raiz); t.ideias.push(precisa()); salvar(raiz, t); console.log('Anotado para o usuário decidir. Não faça agora.'); }
+  else if (cmd === 'devolver') devolver(raiz, resto[0], resto.slice(1).join(' ').trim());
+  else if (cmd === 'pr') conferirPr(raiz, v);
+  else if (cmd === 'ci') abrirConserto(raiz, precisa());
   else if (cmd === 'fechar-bloco') fecharBloco(raiz);
   else if (cmd === 'pausar') { pausar(raiz, aberto(raiz), 'IA'); console.log('Turno em pausa: o relógio parou.'); }
   else if (cmd === 'retomar') retomar(raiz);
   else if (cmd === 'encerrar') encerrar(raiz);
   else if (cmd === 'status') { const t = turnoAtual(raiz); console.log(!t ? 'Nenhum turno.' : t.estado === 'proposto' ? mostrarPlano(t) : `${itensDe(t).map((i) => `${i.estado}: ${i.titulo}`).join('\n')}\n\nFaltam ${dura(Math.max(0, resta(t)))}.`); }
-  else falhar('Use: tempo.mjs ligar | planejar <plano.json> | comecar | proximo | feito | estacionar | grave | ideia | fechar-bloco | pausar | retomar | encerrar | status');
+  else falhar('Use: tempo.mjs ligar | planejar <plano.json> | comecar | proximo | feito | estacionar | devolver | grave | ideia | fechar-bloco | pr | ci | pausar | retomar | encerrar | status');
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(EU)) {

@@ -14,13 +14,15 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Merge com teste falhando | Barra | `setup-quality-gate`: só o robô faz merge, com o gate verde |
 | Merge de área sensível sem revisão | Barra | `setup-quality-gate`: risco alto espera uma pessoa |
 | Push direto ou forçado na principal | Barra | `setup-quality-gate` (guard). A proteção no próprio GitHub depende do plano |
-| Tecnologia escolhida sem perguntar ao usuário | Barra em parte | `tempo` recusa o turno sem resposta registrada; fora dele, a `rfc` orienta |
+| Tecnologia escolhida sem perguntar ao usuário | Barra | `forja` e `tempo`: sem resposta registrada, a RFC e o turno não passam (com os ganchos do Claude Code) |
 | Regra de negócio espalhada ou inventada pela IA | Orienta | `regras-de-negocio`: registro com origem, aviso no PR e confirmação do usuário |
-| Mudança de arquitetura sem RFC | Orienta | `rfc`, `commit`. O gate confere o PR contra a RFC **citada**; `n/a` passa |
-| Funcionalidade sem spec | Orienta | `spec`; o diário anota. O gate exige o campo `Spec:`, mas aceita `n/a` |
+| Mudança de arquitetura sem RFC | Barra em parte | `forja` exige RFC no risco alto, mas quem diz o risco é a IA. O gate confere o PR contra a RFC **citada**; `n/a` passa |
+| Funcionalidade sem spec | Barra | `forja` não deixa mexer no código sem spec aprovada, ou pulada com o sim do usuário. Sem ela, só orienta. O gate exige o campo `Spec:`, mas aceita `n/a` |
 | Código que não cumpre a spec citada | Barra | `setup-quality-gate` (job `avaliador`), com a chave da IA cadastrada |
 | Commit fora do padrão ou com atribuição de IA | Orienta | `commit`; o diário anota |
-| Skill usada no começo e largada depois | Orienta | `registrar-aprendizado`: a conferência por PR mostra |
+| PR aberto e largado vermelho | Barra em parte | `tempo` não encerra sem conferir o CI; fora do turno, `babysit-pr` só se pedirem |
+| Etapa pulada sem avisar | Barra | `forja`: pular pede a fala do usuário |
+| Skill usada no começo e largada depois | Barra em parte | `forja` devolve a etapa a cada mensagem; `registrar-aprendizado`: a conferência por PR mostra |
 | Insistência no mesmo erro | Orienta | `babysit-pr`: 3 rodadas por PR. No turno, `tempo` estaciona sozinho |
 | Funcionalidade de pouco valor, criada para preencher tempo | Orienta | `tempo`: item precisa servir ao objetivo aprovado. Fora do turno, passa |
 | Trabalho longo sozinho, sem plano por bloco nem hora de parar | Barra | `tempo`, com os ganchos ligados no Claude Code |
@@ -45,7 +47,8 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | --- | --- | --- |
 | Segredo no código, `.env` no git | Barra | `seguranca` |
 | Rota sem login | Barra | `seguranca`: teste de autorização, com a lista de rotas públicas protegida pelo gate |
-| Dependência vulnerável, maliciosa ou nova sem aprovação | Barra | `seguranca`, guard |
+| Dependência vulnerável ou maliciosa | Barra | `seguranca`: npm, Maven, Gradle com lockfile, Python e Go, em qualquer pasta |
+| Dependência nova sem aprovação | Barra em parte | `seguranca` confere só npm; o guard barra a instalação pelo agente |
 | Dado de uma empresa ou perfil visível a outro | Orienta | Revisão da `tempo`. Fora do turno, só se o cenário estiver na spec |
 | Migração de banco arriscada | Orienta | `setup-quality-gate`: risco alto |
 | Cópia de segurança e restauração | Passa | |
@@ -59,6 +62,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Lento com muito dado | Orienta | Revisão da `tempo`. Fora do turno, passa |
 | Duas pessoas ao mesmo tempo no mesmo registro | Orienta | Revisão da `tempo`. Fora do turno, passa |
 | Tela quebrada ou diferente da aprovada | Barra em parte | `gravar-demo`: compara as telas listadas |
+| Direção visual longe da referência do usuário, ou documento do cliente sem protótipo | Barra em parte | `design`: o script confere que foi perguntado e usado, não se ficou bom |
 | Tela fora do design system | Barra em parte | `design`, `setup-quality-gate` |
 | Acessibilidade da tela pronta | Passa | `design` confere só o contraste da direção visual |
 | Defeito em produção | Orienta | `observabilidade`: alerta, incidente e postmortem |

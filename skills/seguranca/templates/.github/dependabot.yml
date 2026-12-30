@@ -22,3 +22,12 @@ updates:
     cooldown:
       default-days: 3
     open-pull-requests-limit: 5
+
+  # Outra pasta ou outra stack: um bloco para cada. Exemplo de Java na pasta api/:
+  # - package-ecosystem: maven # ou gradle
+  #   directory: /api
+  #   schedule:
+  #     interval: weekly
+  #   cooldown:
+  #     default-days: 3
+  #   open-pull-requests-limit: 5

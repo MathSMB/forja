@@ -9,7 +9,7 @@ import { contraste, html, validar } from "../skills/design/scripts/design.mjs";
 const exemplo = JSON.parse(readFileSync("skills/design/references/direcoes.md", "utf8").match(/```json\n([\s\S]*?)```/)[1]).direcoes[0];
 const varia = (id, titulo, raio, densidade, cores = {}) => ({ ...structuredClone(exemplo), id, nome: id, raio, densidade, tipografia: { ...exemplo.tipografia, titulo }, cores: { ...exemplo.cores, ...cores } });
 const escuro = { fundo: "#101418", superficie: "#1b2127", texto: "#f2f4f6", textoSuave: "#b3bcc5", primaria: "#ffd23f", sobrePrimaria: "#101418", bordaCampo: "#8a949e", foco: "#7cc4ff", erro: "#ff9a8f", sucesso: "#7fdca0" };
-const cinco = () => ({ direcoes: [structuredClone(exemplo), varia("b", "Archivo", 12, "media"), varia("c", "Space Mono", 20, "compacta"), varia("d", "Oswald", 0, "compacta", escuro), varia("e", "Lora", 8, "media", { ...escuro, primaria: "#ff7ab6" })] });
+const cinco = () => ({ referencia: "", clienteRecebe: "", direcoes: [structuredClone(exemplo), varia("b", "Archivo", 12, "media"), varia("c", "Space Mono", 20, "compacta"), varia("d", "Oswald", 0, "compacta", escuro), varia("e", "Lora", 8, "media", { ...escuro, primaria: "#ff7ab6" })] });
 
 test("design: contraste segue a conta do WCAG", () => {
   assert.equal(contraste("#000000", "#ffffff").toFixed(1), "21.0");
@@ -39,4 +39,18 @@ test("design: html escapa o texto; escolher gera tokens e documento sem sobrescr
   assert.deepEqual(t.cor.primaria, { $type: "color", $value: "#ffd23f" }); assert.equal(t.espaco[2].$value, "8px");
   assert.match(readFileSync(join(d, "docs/design-system.md"), "utf8"), /Oswald[\s\S]*Lista de visitas/);
   assert.match(r("escolher", "d.json", "b").stderr, /já existe/);
+});
+
+test("design: com referência, 3 partem dela; o que o cliente recebe tem protótipo em todas", () => {
+  const e = (f) => { const x = cinco(); for (const d of x.direcoes) { delete d.daReferencia; delete d.documento; } f(x); return validar(x).join("\n"); };
+  assert.match(e((x) => { delete x.referencia; delete x.clienteRecebe; }), /falta "referencia"[\s\S]*falta "clienteRecebe"/);
+  assert.match(e((x) => { x.referencia = "foto.png"; x.direcoes[0].daReferencia = x.direcoes[1].daReferencia = "topo"; }), /só 2 direção/);
+  assert.equal(e((x) => { x.referencia = "foto.png"; for (const d of x.direcoes.slice(0, 3)) d.daReferencia = "topo"; }), "");
+  assert.match(e((x) => { x.clienteRecebe = "PDF"; }), /b: falta "documento"/);
+  const x = cinco(); x.clienteRecebe = "Orçamento em PDF"; for (const d of x.direcoes) d.documento = "direcoes/o.html";
+  assert.match(html(x), /O que o cliente recebe:<\/b> <a/);
+  const d = mkdtempSync(join(tmpdir(), "forja-design-"));
+  writeFileSync(join(d, "d.json"), JSON.stringify(x));
+  assert.equal(spawnSync(process.execPath, [resolve("skills/design/scripts/design.mjs"), "escolher", "d.json", "b"], { cwd: d }).status, 0);
+  assert.match(readFileSync(join(d, "docs/design-system.md"), "utf8"), /## O que o cliente final recebe\n\nOrçamento em PDF/);
 });

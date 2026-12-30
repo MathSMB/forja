@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Imagem do fluxo da skill forja. Edite aqui e rode `node docs/fluxo/gerar.mjs`. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>forja</title>
+<link rel="stylesheet" href="../../docs/fluxo/estilo.css"></head><body>
+<h1><code style="font-size:34px">forja</code><br>do pedido ao PR, <em>sem pular etapa</em></h1>
+<p class="sub">Você diz o que quer. Ela sabe a etapa, chama a skill certa e barra código fora de hora.</p>
+<div class="legenda"><span><span class="voce">VOCÊ</span> precisa da sua resposta</span></div>
+<section class="bloco roxo">
+  <div class="titulo"><b>1</b>Qual é o risco?</div>
+  <div class="linha" style="gap:10px">
+    <div class="cx branca"><h3 class="n">🟢 Baixo</h3>Texto, cor, bug localizado</div>
+    <div class="cx branca"><h3 class="n">🟡 Médio</h3>Funcionalidade nova no que já existe</div>
+    <div class="cx branca"><h3 class="n">🔴 Alto</h3>Projeto ou tecnologia nova, acesso, dinheiro de verdade</div>
+  </div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco azul">
+  <div class="titulo"><b>2</b>O caminho de cada um</div>
+  <div class="cx"><h3 class="n">🔴 Alto: decidir antes</h3>PRD → tecnologias <span class="voce">VOCÊ</span> → RFC <span class="voce">VOCÊ</span> → visual, se houver tela <span class="voce">VOCÊ</span></div>
+  <div class="desce">↓</div>
+  <div class="cx"><h3 class="n">🟡 Médio começa aqui</h3>spec da funcionalidade <span class="voce">VOCÊ</span></div>
+  <div class="desce">↓</div>
+  <div class="cx"><h3 class="n">🟢 Baixo começa aqui</h3>Código com teste → PR → uma linha no histórico</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco laranja">
+  <div class="titulo"><b>3</b>O que o script garante</div>
+  <div class="linha" style="gap:10px">
+    <div class="cx"><h3 class="n">Trava</h3>Sem a etapa, não edita nem commita código</div>
+    <div class="cx"><h3 class="n">Aprovação real</h3>Confere que você disse aquilo</div>
+    <div class="cx"><h3 class="n">Risco que sobe</h3>Cresceu ou tocou em login? Sobe</div>
+  </div>
+  <div class="nota">💬 Etapa que não vale a pena? A IA <b>sugere</b> pular. Só pula com o seu sim, e fica registrado.</div>
+</section>
+<div class="entre">↓</div>
+<section class="bloco verde">
+  <div class="titulo"><b>+</b>Projeto que já existe</div>
+  <div class="linha">
+    <div class="cx"><h3 class="n">Mapa</h3>O que há hoje, com prova</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Testes</h3>Roda os que existem, propõe os que faltam</div>
+    <div class="seta">→</div>
+    <div class="cx"><h3 class="n">Pente fino</h3>O que passou despercebido</div>
+  </div>
+</section>
+<div class="rodape">Forja · forja · dezembro de 2026</div>
+</body></html>

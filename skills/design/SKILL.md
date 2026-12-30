@@ -19,6 +19,12 @@ caminho real, por exemplo `.agents/skills/design`.
 - Já existe design system (`design/tokens.json`, tema do Tailwind, biblioteca de componentes)? Então não
   recomece: diga o que achou e pergunte se é para trocar ou só completar. Marca existente (logo, cor, fonte)
   é limite, não sugestão.
+- **Pergunte pela referência:** "tem algum site, app, documento ou imagem que você quer que pareça?" Se já mandou no
+  pedido ou na conversa, use essa, sem perguntar de novo. Abra e anote a **estrutura** dela: o que vem primeiro, como
+  agrupa, densidade, hierarquia. Aproveite a estrutura, não copie marca, texto nem imagem de outra empresa.
+- **Pergunte o que o cliente final recebe:** tela, PDF, e-mail, mensagem, papel impresso. Quem usa o sistema e quem
+  recebe o resultado podem ser pessoas diferentes. Se esse documento é o centro do produto (a proposta, o orçamento, o
+  laudo), ele é a **primeira** coisa a desenhar, antes das telas.
 - Escolha as **2 ou 3 telas principais**: as que a pessoa mais usa, não a de login.
 
 ## 2. Onde desenhar
@@ -34,12 +40,15 @@ caminho real, por exemplo `.agents/skills/design`.
 ## 3. Criar as 5 direções
 
 Leia `${CLAUDE_SKILL_DIR}/references/direcoes.md`. Grave `design/direcoes.json` e desenhe as mesmas telas em
-todas, com **o mesmo conteúdo** e textos reais do produto, para a comparação ser justa. Confira:
+todas (e o documento do cliente final, se houver), com **o mesmo conteúdo** e textos reais do produto, para a comparação ser justa. Confira:
 
 ```bash
 node "${CLAUDE_SKILL_DIR}/scripts/design.mjs" validar design/direcoes.json
 node "${CLAUDE_SKILL_DIR}/scripts/design.mjs" html design/direcoes.json   # design/direcoes.html
 ```
+
+**Com referência, pelo menos três das cinco partem dela**, cada uma aproveitando uma parte diferente; as outras duas podem
+fugir, e dizem por quê. O script confere.
 
 O script reprova contraste abaixo do WCAG AA e direções parecidas demais. Corrija a direção, nunca a régua.
 Depois abra as telas e olhe cada uma: texto cortado, sobreposto, desalinhado? Corrija antes de mostrar. O script
@@ -47,7 +56,7 @@ só confere as cores da lista; o que você usar fora dela é com você.
 
 ## 4. Escolher (grill curto)
 
-Mostre as 5 com nome, uma frase e o que cada uma sacrifica. Diga qual recomenda e por quê. Depois, uma ou
+Mostre as 5 com nome, uma frase, o que aproveitou da referência e o que cada uma sacrifica. Diga qual recomenda e por quê. Depois, uma ou
 duas rodadas no formato da `grill` (abra e siga `../grill/SKILL.md`): qual direção? mistura alguma coisa de
 outra? o que incomodou? Misturou, ajuste o JSON da escolhida, rode `validar` e mostre de novo. **Não siga sem
 o "é essa".**
@@ -62,9 +71,11 @@ node "${CLAUDE_SKILL_DIR}/scripts/design.mjs" escolher design/direcoes.json <id>
    de componentes.
 2. **ADR** na pasta de ADR do projeto (`docs/adr/ADR-NNNN-direcao-visual.md`), no formato da `rfc`: a escolhida,
    as outras quatro com o motivo de cada recusa, e a consequência. Linha em `docs/decisoes.md`, se existir.
-3. **Referência das telas:** guarde a imagem de cada tela aprovada em `design/referencia/<tela>.png`, do
+3. **Documento do cliente final:** se houver, guarde o protótipo aprovado em `design/referencia/documento.html` e complete a
+   seção dele no `docs/design-system.md`.
+4. **Referência das telas:** guarde a imagem de cada tela aprovada em `design/referencia/<tela>.png`, do
    tamanho da gravação (1280x720 por padrão). É com ela que a `gravar-demo` compara os PRs.
-4. Apague as telas em HTML das que não foram escolhidas, se a pessoa concordar. O `direcoes.json` fica: é o registro.
+5. Apague as telas em HTML das que não foram escolhidas, se a pessoa concordar. O `direcoes.json` fica: é o registro.
 
 ## 6. Passar adiante
 

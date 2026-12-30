@@ -44,6 +44,9 @@ perguntas (1 rodada) → plano em blocos → você responde "aprovado"
 | Teste falhando não passa | O script roda o comando ele mesmo |
 | Teste não some nem é pulado | Conta antes e depois |
 | Não insiste no mesmo erro | 3 tentativas ou 15 minutos: estaciona o item |
+| Máquina cheia não vira defeito | Tempo esgotado é contado à parte; o item pode voltar para a fila uma vez |
+| Código que já veio pronto também prova o teste | O script tira o código, vê o teste falhar e devolve, mesmo se for interrompido |
+| PR não fica largado vermelho | Lê o CI ele mesmo; o turno não encerra sem conferir, e desiste depois de 3 envios vermelhos |
 | Nada novo no fim do bloco | Últimos 20% são só para fechar |
 | Merge e push na principal são seus | Barra o comando |
 | Não se perde quando o contexto é resumido | Devolve objetivo e passo atual |
@@ -84,6 +87,7 @@ Você: aprovado
 
 - [`grill`](grill.md), [`spec`](spec.md), [`testes`](testes.md), [`seguranca`](seguranca.md), [`gravar-demo`](gravar-demo.md) e
   [`commit`](commit.md): são os passos do trilho. Instale os blocos 1 e 4 junto.
+- [`babysit-pr`](babysit-pr.md): como ler e consertar o CI vermelho do PR do bloco.
 - [`registrar-aprendizado`](registrar-aprendizado.md): o que as travas barram vai para o diário.
 - [`analise`](analise.md): para olhar um turno que não saiu como o esperado.
 - [`setup-quality-gate`](setup-quality-gate.md): com ele, o robô continua fazendo o merge por risco.

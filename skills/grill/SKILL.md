@@ -25,14 +25,17 @@ Trate o assunto como uma árvore: cada decisão abre as decisões que dependem d
    resposta: aponte na hora, com um exemplo concreto.
 6. **"Não sei" é resposta válida.** Se conversar não resolve (como a tela deve ficar, por exemplo),
    pare e proponha um protótipo rápido ou uma pesquisa. Anote como pendente.
-
-7. **Regra do negócio se registra na hora.** Se a resposta diz como o negócio funciona (limite, prazo, quem pode, quanto
+7. **Toda pergunta traz um exemplo do projeto dele**, com nome, número ou situação de verdade. Pergunta abstrata ("qual o
+   critério de desistência?") vira concreta ("se depois de 2 meses nenhuma loja pagar, você para ou muda o preço?").
+   Ele não entendeu? O erro é da pergunta: refaça com outro exemplo, sem repetir as mesmas palavras.
+8. **Regra do negócio se registra na hora.** Se a resposta diz como o negócio funciona (limite, prazo, quem pode, quanto
    custa), siga `../regras-de-negocio/SKILL.md`, se a skill existir. Sem projeto ainda, ponha no resumo do acordo.
 
 Formato da rodada:
 
 ```
 ❓ **P1 · <título>**: <pergunta, com as opções se houver>
+   Por exemplo: <uma situação do projeto dele>
 ➡️ <recomendação e motivo curto>
 
 ❓ **P2 · <título>**: ...

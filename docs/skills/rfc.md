@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Bloco | 4 · Documentação e decisão |
-| Como chamar | `/rfc <assunto>` (só quando você chama) |
+| Como chamar | `/rfc <assunto>` ; a [`forja`](forja.md) também chega nela sozinha |
 | Onde roda | Na conversa; grava em `docs/` e abre PR e issues no GitHub |
 | Usa IA no CI? | Não (quem confere o PR contra a RFC é o quality gate) |
 | Arquivos | [`skills/rfc/`](../../skills/rfc/) |

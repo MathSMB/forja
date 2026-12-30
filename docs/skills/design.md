@@ -30,9 +30,12 @@ gravados, para as próximas telas seguirem a mesma régua.
 PRD + RFC → 5 direções (Paper ou HTML) → script confere → você escolhe → ADR + tokens + design system
 ```
 
-1. **Entender** o PRD, a RFC e a marca que já existe. Escolher 2 ou 3 telas principais.
+1. **Entender** o PRD, a RFC e a marca que já existe. Perguntar pela sua **referência** e pelo que o **cliente final
+   recebe** (PDF, e-mail, mensagem). Escolher 2 ou 3 telas principais.
 2. **Criar 5 direções**, com conceito, o que transmite, tipografia, paleta, componentes base e as mesmas telas.
-3. **Conferir.** Um script, sem IA, reprova contraste abaixo do WCAG AA e direções parecidas demais.
+   Com referência, pelo menos 3 partem dela. O documento do cliente final ganha protótipo em todas.
+3. **Conferir.** Um script, sem IA, reprova contraste abaixo do WCAG AA, direções parecidas demais, referência
+   ignorada e documento sem protótipo.
 4. **Escolher** numa [`grill`](grill.md) curta. Dá para misturar.
 5. **Gravar** o ADR, os tokens, o documento e a imagem de cada tela aprovada.
 

@@ -2,11 +2,15 @@
 
 ```json
 {
+  "referencia": "https://exemplo.com ou o arquivo que a pessoa mandou",
+  "clienteRecebe": "Orçamento em PDF, pelo WhatsApp",
   "direcoes": [
     {
       "id": "caderno",
       "nome": "Caderno de campo",
       "conceito": "Uma frase: a ideia visual e de onde ela vem no produto.",
+      "daReferencia": "O resumo em destaque no topo e a lista em blocos",
+      "documento": "direcoes/caderno-orcamento.html",
       "transmite": "calma, cuidado",
       "publico": "quem usa e em que situação",
       "tipografia": { "titulo": "Fraunces", "corpo": "Source Sans 3", "escala": [14, 16, 20, 28, 44] },
@@ -23,6 +27,10 @@
 }
 ```
 
+- `referencia`: o que a pessoa mandou, ou `""` se ela disse que não tem. Com referência, pelo menos 3 direções preenchem
+  `daReferencia` com o que aproveitaram **da estrutura**.
+- `clienteRecebe`: o documento ou a mensagem que chega ao cliente final, ou `""` se ele só usa as telas. Se houver, toda
+  direção traz `documento`, com o protótipo dele.
 - `densidade`: `compacta`, `media` ou `arejada`. `raio`, `espacamento` e `escala` em px.
 - `telas`: arquivos HTML (relativos a `design/`) ou o nome do quadro no Paper (`Paper: Caderno / Início`).
 - O script exige os pares de contraste: texto 4,5; botão, borda de campo e foco 3.

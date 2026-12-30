@@ -36,6 +36,11 @@ export function validar(dados) {
   const erros = [], lista = dados?.direcoes;
   if (!Array.isArray(lista)) return ['falta a lista "direcoes"'];
   if (lista.length !== 5) erros.push(`são 5 direções; há ${lista.length}`);
+  for (const [c, p] of [['referencia', 'a pessoa tem alguma referência?'], ['clienteRecebe', 'o que o cliente final recebe?']])
+    if (typeof dados[c] !== 'string') erros.push(`falta "${c}": pergunte ${p} (use "" se a resposta for nenhuma)`);
+  const dela = lista.filter((d) => String(d?.daReferencia ?? '').trim()).length;
+  if (dados.referencia?.trim?.() && dela < 3) erros.push(`há referência, e só ${dela} direção(ões) partem dela; o mínimo é 3 ("daReferencia")`);
+  if (dados.clienteRecebe?.trim?.()) for (const d of lista) if (!String(d?.documento ?? '').trim()) erros.push(`${d?.id || 'direção'}: falta "documento", o protótipo do que o cliente final recebe`);
   const boas = [];
   for (const [i, d] of lista.entries()) {
     const nome = d?.id || `direção ${i + 1}`, antes = erros.length;
@@ -66,6 +71,7 @@ export function validar(dados) {
 
 const h = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fonte = (t) => String(t).replace(/[^\p{L}\p{N} _,-]/gu, '');
+const link = (t, cor) => (/^(?!.*\.\.)[\w./-]+\.html$/.test(t) ? `<a style="color:${cor}" href="${h(t)}">${h(t)}</a>` : h(t));
 const PAD = { compacta: 1.5, media: 2, arejada: 3 };
 
 export function html(dados) {
@@ -82,7 +88,9 @@ export function html(dados) {
 <div class="cartao" style="background:${c.superficie}"><label>E-mail<input value="ana@exemplo.com" style="border:1px solid ${c.bordaCampo};color:${c.texto};background:${c.fundo}"></label>
 <button style="background:${c.primaria};color:${c.sobrePrimaria}">Salvar</button><button style="background:${c.superficie};color:${c.texto};border:1px solid ${c.bordaCampo};outline:3px solid ${c.foco};outline-offset:2px">Em foco</button>
 <p style="color:${c.erro}">Erro: confira o e-mail.</p><p style="color:${c.sucesso}">Salvo com sucesso.</p></div>
-<p>Telas: ${d.telas.map((t) => (/^(?!.*\.\.)[\w./-]+\.html$/.test(t) ? `<a style="color:${c.texto}" href="${h(t)}">${h(t)}</a>` : h(t))).join(' · ')}</p></section>`;
+${d.daReferencia ? `<p style="color:${c.textoSuave}"><b>Da sua referência:</b> ${h(d.daReferencia)}</p>` : ''}
+${d.documento ? `<p><b>O que o cliente recebe:</b> ${link(d.documento, c.texto)}</p>` : ''}
+<p>Telas: ${d.telas.map((t) => link(t, c.texto)).join(' · ')}</p></section>`;
   });
   return `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direções visuais</title>
@@ -107,7 +115,7 @@ export function tokens(d) {
   };
 }
 
-export function documento(d) {
+export function documento(d, clienteRecebe = '') {
   return `# Design system
 
 Direção escolhida: **${d.nome}**. ${d.conceito}
@@ -142,7 +150,11 @@ Pares conferidos no contraste WCAG AA: ${PARES.map(([f, t]) => `${f} sobre ${t} 
 | --- | --- | --- |
 ${(d.componentes?.length ? d.componentes : ['Botão', 'Campo de texto', 'Cartão', 'Aviso']).map((c) => `| ${String(c).replace(/[|\n]/g, ' ')} | ainda não criado | |`).join('\n')}
 
-## Regras
+${clienteRecebe.trim() ? `## O que o cliente final recebe
+
+${clienteRecebe.trim()}. Usa as mesmas cores, fontes e espaços. Protótipo aprovado: \`design/referencia/documento.html\`.
+
+` : ''}## Regras
 
 - Antes de criar componente, procure nesta tabela. Componente novo entra aqui no mesmo PR.
 - Todo componente funciona só com o teclado e mostra o foco.
@@ -157,7 +169,7 @@ function principal([acao, arquivo, extra]) {
   if (acao === 'html') { const s = extra ?? join(dirname(arquivo), 'direcoes.html'); writeFileSync(s, html(dados)); console.log(s); return 0; }
   const d = dados.direcoes.find((x) => x.id === extra);
   if (!d) { console.error(`✗ não achei a direção "${extra ?? ''}"`); return 1; }
-  const saidas = [['design/tokens.json', `${JSON.stringify(tokens(d), null, 2)}\n`], ['docs/design-system.md', documento(d)]];
+  const saidas = [['design/tokens.json', `${JSON.stringify(tokens(d), null, 2)}\n`], ['docs/design-system.md', documento(d, dados.clienteRecebe)]];
   const jaTem = saidas.find(([c]) => existsSync(c));
   if (jaTem) { console.error(`✗ ${jaTem[0]} já existe; não sobrescrevi nada. Compare e ajuste à mão.`); return 1; }
   for (const [caminho, texto] of saidas) {

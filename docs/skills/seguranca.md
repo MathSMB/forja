@@ -26,7 +26,7 @@ cada um, olhando só o que o PR mudou, para não travar projeto antigo.
 | Grupo | Verificações | Reprova quando |
 | --- | --- | --- |
 | 1. Segredos | `.env` fora do git, Gitleaks | Achar `.env` (o `.env.exemplo` pode) ou um segredo |
-| 2. Cadeia de pacotes | `npm ci --ignore-scripts`, lockfile-lint, `npm audit signatures`, OSV-Scanner, `pacotes-novos.mjs`, `npm audit`, Dependabot | Lockfile divergente ou fora do registro, pacote adulterado ou malicioso, pacote novo com script de instalação ou publicado há menos de 3 dias, vulnerabilidade crítica |
+| 2. Cadeia de pacotes (npm, Maven e Gradle, em qualquer pasta) | `npm ci --ignore-scripts`, lockfile-lint, `npm audit signatures`, OSV-Scanner, `pacotes-novos.mjs`, `npm audit`, Dependabot | Lockfile divergente ou fora do registro, pacote adulterado ou malicioso, pacote novo com script de instalação ou publicado há menos de 3 dias, vulnerabilidade crítica |
 | 3. Código | Semgrep | Achado **novo** em relação à principal |
 | 4. Workflows do GitHub | zizmor | Achado alto num workflow que o PR criou ou mudou |
 | Workflows com IA | Revisão contra prompt injection, na instalação | Não reprova: a skill mostra o que corrigir |

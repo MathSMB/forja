@@ -17,6 +17,8 @@ para pessoas e para IAs que precisam descobrir qual skill usar.
 A mesma coisa em texto, para quem lê sem imagem:
 
 ```text
+ a skill forja conduz: escolhe o caminho pelo risco, chama cada etapa e não deixa pular calado
+
  ideia ──► brainstorm ──► rfc ──► design ──► spec ─► código ──► commit ──► PR ──► preview (deploy) ──► gravar-demo
             (pesquisa)    (decisões)  (telas)   (contrato) │             │     (prints de antes/depois e vídeo no PR)
               └── grill ──┘                 │ orquestrar-ias     ▼
@@ -58,9 +60,10 @@ Comando entre parênteses = a skill só roda quando você chama.
 
 | Skill | Em uma linha | Como chamar |
 | --- | --- | --- |
+| [forja](skills/forja.md) | Conduz do pedido ao PR pelo risco, barra código fora de hora, mapeia projeto que já existe e liga o que está desligado | sozinha, em todo pedido que muda o produto; `/forja` |
 | [brainstorm](skills/brainstorm.md) | Estudo de produto com pesquisa real e stack por camada | `/brainstorm <ideia>` |
 | [grill](skills/grill.md) | Entrevista em rodadas, com recomendação, até fechar as decisões | `/grill` |
-| [rfc](skills/rfc.md) | PRD, RFC, ADR, registro de decisões, issues e revisão pós-implementação | (`/rfc`) |
+| [rfc](skills/rfc.md) | PRD, RFC, ADR, registro de decisões, issues e revisão pós-implementação | quando a `forja` chega nela, ou `/rfc` |
 | [design](skills/design.md) | 5 direções visuais, a escolhida em ADR, tokens e o design system | `/design` |
 | [spec](skills/spec.md) | Proposta, contrato em cenários e tarefas de uma funcionalidade, aprovados antes do código | `/spec <funcionalidade>` |
 | [features](skills/features.md) | Quadro do que foi feito e do que falta, por fase | `/features` |
@@ -93,6 +96,7 @@ Comando entre parênteses = a skill só roda quando você chama.
 
 | Se o pedido é... | Use |
 | --- | --- |
+| Construir ou mudar qualquer coisa no produto; entender um projeto que já existe | [forja](skills/forja.md) |
 | "Quero fazer um app tipo X", "pesquisa essa ideia" | [brainstorm](skills/brainstorm.md) |
 | "Me questiona", "testa essa ideia", fechar decisões | [grill](skills/grill.md) |
 | Mudança grande, de arquitetura ou de stack | [rfc](skills/rfc.md) |
