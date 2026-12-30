@@ -7,6 +7,7 @@ Só entra aqui o que vale para outros projetos. O que é de um projeto só fica 
 
 | Data | Origem | O que aconteceu | O que mudou na skill |
 | --- | --- | --- | --- |
+| 2026-12-30 | Revisão da própria Forja | A ADR registrava a decisão de camadas, e nada conferia se o código seguia | `arquitetura.mjs` e `docs/adr/regras.json`: import novo que fura a ADR reprova; o antigo não trava |
 | 2026-12-30 | Revisão da própria Forja | Migração era risco alto, mas nada dizia a quem revisa se ela apagava dado | `migracoes.mjs`: aponta arquivo, linha, risco e o caminho em etapas; justificativa no PR para o que é de propósito |
 | 2026-12-30 | Projetos feitos com o Gemini | As travas só ligavam no Claude Code; no Antigravity, tudo era orientação | `antigravity.mjs` traduz os ganchos dele; os mesmos scripts decidem nas duas ferramentas |
 | 2026-12-30 | Revisão da própria Forja | Nada barrava apagar pasta sem cópia, tabela ou trabalho sem commit, e projeto sem quality gate não tinha trava nenhuma | `trava.mjs`, ligada na instalação: barra o que não tem volta e só libera com a resposta do usuário |
