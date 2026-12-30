@@ -27,6 +27,7 @@ Opções do init:
   --sem-diario    não liga o diário da Forja (docs/forja/diario.md, gancho e regra no CLAUDE.md)
   --sem-regras    não liga o registro de regras de negócio (instrução no CLAUDE.md e gancho)
   --sem-tempo     não liga as travas do /tempo
+  --sem-trava     não liga a trava contra comando que apaga sem volta
   --sem-trilho    não liga a condução por etapas (ganchos e instrução no CLAUDE.md)
   --sem-aviso     não avisa, ao abrir a sessão, que saiu versão nova da Forja
   --forcar        troca skills que já existem e estão diferentes
@@ -41,7 +42,7 @@ function lerArgs() {
       options: {
         tudo: { type: "boolean" }, blocos: { type: "string" }, global: { type: "boolean" },
         ia: { type: "string", default: "claude,agents" }, forcar: { type: "boolean" },
-        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, "sem-aviso": { type: "boolean" }, "sem-regras": { type: "boolean" }, "sem-trilho": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
+        "sem-diario": { type: "boolean" }, "sem-tempo": { type: "boolean" }, "sem-aviso": { type: "boolean" }, "sem-regras": { type: "boolean" }, "sem-trilho": { type: "boolean" }, "sem-trava": { type: "boolean" }, simular: { type: "boolean" }, ajuda: { type: "boolean", short: "h" }, help: { type: "boolean" },
       },
     });
   } catch (e) { throw new ErroDeUso(e.message); }
@@ -130,7 +131,7 @@ function mostrarLigados(base, vistas) {
   const partes = LIGAR.filter(([skill]) => vistas.has(skill)).map(([, nome, wf, como]) =>
     ({ nome, como, ligado: wf.some((w) => existsSync(join(base, `.github/workflows/${w}.yml`))) }));
   const ligados = [...(existsSync(join(base, "docs/forja/diario.md")) ? ["Diário da Forja"] : []),
-    ...(settings.includes("trilho.mjs") ? ["Condução por etapas"] : []), ...(settings.includes("atualizar.mjs") ? ["Aviso de versão nova"] : []), ...(settings.includes("tempo.mjs") ? ["Travas do /tempo"] : []),
+    ...(settings.includes("trava.mjs") ? ["Trava contra comando que apaga sem volta"] : []), ...(settings.includes("trilho.mjs") ? ["Condução por etapas"] : []), ...(settings.includes("atualizar.mjs") ? ["Aviso de versão nova"] : []), ...(settings.includes("tempo.mjs") ? ["Travas do /tempo"] : []),
     ...(["CLAUDE.md", "AGENTS.md"].some((f) => existsSync(join(base, f)) && readFileSync(join(base, f), "utf8").includes("forja:regras:inicio")) ? ["Registro de regras de negócio"] : []),
     ...partes.filter((p) => p.ligado).map((p) => p.nome)];
   const falta = partes.filter((p) => !p.ligado);
@@ -167,6 +168,7 @@ async function init(op) {
       registrarVersao(base, { commit: git || undefined, blocos: escolha.map((b) => b.id), ias });
     }
     if (!op["sem-aviso"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "atualizar.mjs", "ligar");
+    if (!op["sem-trava"] && vistas.has("registrar-aprendizado") && ias.includes("claude")) ligar(base, ["claude"], "registrar-aprendizado", "trava.mjs", "ligar");
     if (!op["sem-diario"] && vistas.has("registrar-aprendizado")) ligar(base, ias, "registrar-aprendizado", "diario.mjs", "instalar");
     if (!op["sem-regras"] && vistas.has("regras-de-negocio")) ligar(base, ias, "regras-de-negocio", "regras.mjs", "ligar");
     if (!op["sem-trilho"] && vistas.has("forja")) ligar(base, ias, "forja", "trilho.mjs", "ligar");

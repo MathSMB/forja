@@ -14,6 +14,7 @@ velho: antes de dizer "a Forja barra" ou "passa batido", abra a skill citada e c
 | Merge com teste falhando | Barra | `setup-quality-gate`: só o robô faz merge, com o gate verde |
 | Merge de área sensível sem revisão | Barra | `setup-quality-gate`: risco alto espera uma pessoa |
 | Push direto ou forçado na principal | Barra | `setup-quality-gate` (guard). A proteção no próprio GitHub depende do plano |
+| Comando que apaga dado ou trabalho sem volta | Barra em parte | `registrar-aprendizado` (`trava.mjs`), ligada na instalação: `rm -rf`, SQL, reset de banco, git, nuvem. Um programa que apaga por dentro passa |
 | Tecnologia escolhida sem perguntar ao usuário | Barra | `forja` e `tempo`: sem resposta registrada, a RFC e o turno não passam (com os ganchos do Claude Code) |
 | Regra de negócio espalhada ou inventada pela IA | Orienta | `regras-de-negocio`: registro com origem, aviso no PR e confirmação do usuário |
 | Mudança de arquitetura sem RFC | Barra em parte | `forja` exige RFC no risco alto, mas quem diz o risco é a IA. O gate confere o PR contra a RFC **citada**; `n/a` passa |

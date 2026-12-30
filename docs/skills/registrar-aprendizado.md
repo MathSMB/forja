@@ -75,7 +75,26 @@ Você: sim
 | `docs/forja/diario.md` | O diário, uma linha por acontecido |
 | `CLAUDE.md` e `AGENTS.md` | A regra de quando anotar, entre marcas `forja:diario` |
 | `docs/forja/versao.json` | Que versão e que blocos da Forja estão aqui |
-| `.claude/settings.json` | Os ganchos: conferir quando um PR é aberto e avisar de versão nova |
+| `.claude/settings.json` | Os ganchos: conferir quando um PR é aberto, avisar de versão nova e barrar comando que apaga sem volta |
+
+## A trava contra comando que apaga sem volta
+
+Vem junto na instalação, em qualquer bloco que traga esta skill (1, 4 ou 5), e vale a partir da sessão seguinte.
+
+| Barra | Passa |
+| --- | --- |
+| Apagar pasta que **não está salva no git** | Apagar `dist`, `node_modules`, temporários ou o que está igual no git |
+| `DROP`, `TRUNCATE`, `DELETE` e `UPDATE` sem `WHERE`, recriar o banco | Consulta, `DELETE` com `WHERE`, banco de teste |
+| `git reset --hard`, `git clean` e `git checkout .` com trabalho sem commit | Os mesmos comandos quando não há nada a perder |
+| Destruir infraestrutura, volume do Docker, repositório | Ver o plano, parar o serviço |
+
+- **É para apagar mesmo?** Responda **"libera apagar"**. Vale para aquele comando exato, uma vez, por 30 minutos.
+- **Sem quality gate**, ela também impede ler o `.env`, push forçado e push direto na principal. Com o gate, isso é dele.
+- **Conferir sem executar:** `node .claude/skills/registrar-aprendizado/scripts/trava.mjs testar "rm -rf dados"`.
+- **Desligar:** `trava.mjs desligar`, ou instale com `--sem-trava`.
+
+**Limite:** ela lê o comando. Um programa que apaga por dentro, ou um banco acessado pelo próprio código, passa. Backup continua
+necessário. Só funciona no Claude Code.
 
 ## O que precisa de você
 

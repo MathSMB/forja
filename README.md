@@ -93,6 +93,10 @@ Cada projeto fica com uma **cópia** das skills. Depois de 30 dias, ao abrir uma
 se saiu versão nova e pergunta se você quer atualizar; aceitou, troca tudo (`--sem-aviso` desliga). Projeto instalado
 antes de existir esse aviso precisa rodar o `init --forcar` mais uma vez.
 
+Os mesmos blocos ligam a **trava contra comando que apaga sem volta** (`rm -rf` do que não está no git, `DROP TABLE`,
+`git reset --hard` com trabalho solto...). Enquanto não há quality gate, ela também impede ler o `.env`, push forçado e push
+direto na principal. Se for mesmo para apagar, responda "libera apagar". `--sem-trava` deixa de fora.
+
 O bloco 4 liga a **condução por etapas**: ganchos e uma instrução que fazem todo pedido passar pela skill
 [forja](docs/skills/forja.md), com o caminho escolhido pelo risco (`--sem-trilho` deixa de fora). Vale a partir da sessão seguinte.
 

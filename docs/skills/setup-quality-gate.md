@@ -96,7 +96,7 @@ IA:   PR #18 aberto (alto risco, é seu). Baseline: cobertura 71%, 0 duplicaçã
 | `.github/workflows/resumo-rfc-adr.yml` | Resume em uma tela um RFC/ADR novo ou alterado |
 | `.github/pull_request_template.md` | Primeira linha `RFC/ADR:`, segunda `Spec:` |
 | `quality/` | Config, lista de risco, classificador, catraca, coletor de métricas, baseline |
-| `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge, não lê `.env`, não manda dado para domínio fora da lista |
+| `.claude/hooks/guard.mjs` + `.claude/settings.json` | Trava o agente: não mexe nas regras, não faz merge, não lê `.env`, não manda dado para domínio fora da lista. A trava contra comando que apaga sem volta vem na instalação da Forja ([registrar-aprendizado](registrar-aprendizado.md)) |
 | `.claude/skills/conferir-adr/`, `avaliar-contrato/`, `resumo-adr/` | Skills que rodam no CI (veja o [índice](../README.md#skills-que-vão-para-o-projeto)) |
 | `CLAUDE.md` (bloco anexado), `REVIEW.md` | Regras para o agente e para o revisor |
 

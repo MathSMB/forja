@@ -41,6 +41,10 @@ Ele cria `docs/forja/diario.md`, põe a regra no `CLAUDE.md` (e no `AGENTS.md`, 
 `.agents`) e liga um gancho em `.claude/settings.json`. Se o projeto tem o quality gate, esses arquivos são
 protegidos: peça para o usuário rodar o comando. O gancho vale a partir da próxima sessão.
 
+**Trava contra comando que apaga sem volta:** o `init` liga junto (`scripts/trava.mjs`). Barrou? Procure um jeito que tenha volta
+(commit, `git stash`, backup, apagar só o necessário). Se for mesmo preciso apagar, diga ao usuário o que será perdido, peça
+"libera apagar" e espere; não reescreva o comando para passar. Barrou algo que tinha volta? Anote como `atrapalhou`.
+
 ## 2. Anotar durante o trabalho
 
 Na hora em que acontecer, uma linha:
