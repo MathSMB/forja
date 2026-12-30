@@ -110,7 +110,8 @@ e o script para de oferecer. Não interrompa um trabalho aberto para isso: ofere
 
 ## Limites, para dizer quando perguntarem
 
-- As travas são ganchos do Claude Code e valem a partir da sessão seguinte à instalação. Em outra IA, isto é orientação.
+- As travas são ganchos do Claude Code e do Antigravity (Gemini), e valem a partir da sessão seguinte à instalação. No Codex e em
+  outras IAs, isto é orientação. No Antigravity, peça aprovação em mensagem comum: a escolha em `ask_question` não conta.
 - O script confere que a etapa aconteceu e que o usuário respondeu. Ele não sabe se o documento ficou bom.
 - O comando é lido como texto: barra o descuido, não quem programa a fuga.
 - Quem decide o risco é a IA; o script só corrige para cima (tamanho e área sensível). Por isso ele é dito ao usuário.

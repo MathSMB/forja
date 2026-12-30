@@ -75,6 +75,7 @@ Você: sim
 | `docs/forja/diario.md` | O diário, uma linha por acontecido |
 | `CLAUDE.md` e `AGENTS.md` | A regra de quando anotar, entre marcas `forja:diario` |
 | `docs/forja/versao.json` | Que versão e que blocos da Forja estão aqui |
+| `.agents/hooks.json` | No Antigravity (Gemini): a trava contra comando que apaga sem volta |
 | `.claude/settings.json` | Os ganchos: conferir quando um PR é aberto, avisar de versão nova e barrar comando que apaga sem volta |
 
 ## A trava contra comando que apaga sem volta
@@ -94,7 +95,7 @@ Vem junto na instalação, em qualquer bloco que traga esta skill (1, 4 ou 5), e
 - **Desligar:** `trava.mjs desligar`, ou instale com `--sem-trava`.
 
 **Limite:** ela lê o comando. Um programa que apaga por dentro, ou um banco acessado pelo próprio código, passa. Backup continua
-necessário. Só funciona no Claude Code.
+necessário. Funciona no Claude Code e no Antigravity (Gemini); nas outras IAs, não.
 
 ## O que precisa de você
 

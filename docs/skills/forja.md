@@ -6,7 +6,7 @@
 | --- | --- |
 | Bloco | 4 · Documentação e decisão |
 | Como chamar | Sozinha, em todo pedido que muda o produto; `/forja`, `/forja mapa` ou `/forja ligar` |
-| Onde roda | Na conversa, com ganchos do Claude Code |
+| Onde roda | Na conversa, com ganchos do Claude Code e do Antigravity (Gemini) |
 | Usa IA no CI? | Não |
 | Arquivos | [`skills/forja/`](../../skills/forja/) |
 
@@ -65,7 +65,7 @@ IA:   (só agora consegue mexer no código)
 | `docs/forja/trilho.md` | O histórico: o que foi feito, com que risco, o que foi pulado e por quê |
 | `docs/mapa-do-projeto.md` | O mapa, em projeto que já existia |
 | `CLAUDE.md` e `AGENTS.md` | A instrução permanente, entre marcas `forja:trilho` |
-| `.claude/settings.json` | Os ganchos |
+| `.claude/settings.json` e `.agents/hooks.json` | Os ganchos, do Claude Code e do Antigravity |
 
 O trecho da mensagem em que você aprovou ou pulou fica no estado do trabalho, que vai para o repositório. O resto da conversa
 fica só dentro do `.git`, na máquina.
@@ -76,9 +76,10 @@ fica só dentro do `.git`, na máquina.
 - Responder as tecnologias, a RFC, o visual e a spec.
 - Discordar do risco, se a IA errou.
 
-**Limites:** as travas só existem no Claude Code; em outra IA, é orientação. O script garante que a etapa aconteceu e que você
+**Limites:** as travas existem no Claude Code e no Antigravity; em outra IA, é orientação. No Antigravity elas seguem a documentação oficial e
+passam nos testes simulados, mas ainda falta a prova ao vivo ([#48](https://github.com/MathSMB/forja/issues/48)). O script garante que a etapa aconteceu e que você
 respondeu, não que o documento ficou bom. Ele barra o descuido, não quem programa a fuga. Para desligar, instale com
-`--sem-trilho`, ou apague os ganchos com `trilho.mjs` do `.claude/settings.json` e o bloco `forja:trilho` do `CLAUDE.md`.
+`--sem-trilho`, ou apague os ganchos com `trilho.mjs` do `.claude/settings.json`, o item `forja-trilho` do `.agents/hooks.json` e o bloco `forja:trilho` do `CLAUDE.md`.
 
 ## Conversa com outras skills
 
